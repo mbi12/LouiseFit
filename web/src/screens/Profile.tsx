@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useStore } from '../store';
 import { Card, Group, Row, Section, Stepper, Switch } from '../components/ui';
 import { DASHBOARD_CARDS } from '../types';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { dayRange, greeting } from '../date';
-import { studyMinutes } from '../logic';
+import { greeting } from '../date';
 import { backupIsDue } from '../backup';
 import { haptic } from '../haptics';
 import { readPhoto } from '../avatar';
 import { STORAGE_KEYS, privacyInventory, presentKeys, sensitiveThings } from '../privacy';
-
-const REMINDER_FLAG = 'louisefit:lastReminder';
+import { RemindersSheet } from '../components/RemindersSheet';
+import { nextUp, describeNext } from '../reminders';
 
 /** One line under the photo buttons, so the state is never a guess. */
 function _settingsLine(avatar: string | undefined, busy: boolean, error: string | null): string {
@@ -23,7 +22,7 @@ function _settingsLine(avatar: string | undefined, busy: boolean, error: string 
 export function ProfileScreen() {
   const { settings, updateSettings, entries, clearAllData, exportData, importData, setCycle } =
     useStore();
-  const { checkins, habits, assignments, exams, notes, slots } = useStore();
+  const { checkins, habits, assignments, exams, notes, slots, reminders } = useStore();
   const notify = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -69,56 +68,12 @@ export function ProfileScreen() {
     if (result.skipped > 0) parts.push(`${result.skipped} already here`);
     notify(parts.join(' · '));
   }
-  const [permission, setPermission] = useState<string>(
-    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported',
-  );
-
-  // Honest reminder behaviour: iOS will not let an installed web app schedule a
-  // background local notification without a push server, so we check on open.
-  useEffect(() => {
-    if (!settings.remindersEnabled) return;
-    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-
-    const now = new Date();
-    const [h, m] = settings.reminderTime.split(':').map(Number);
-    const due = new Date(now);
-    due.setHours(h, m, 0, 0);
-    if (now < due) return;
-
-    const todayKey = now.toISOString().slice(0, 10);
-    if (localStorage.getItem(REMINDER_FLAG) === todayKey) return;
-    if (studyMinutes(entries, dayRange(now)) >= settings.dailyStudyGoal) return;
-
-    new Notification('LouiseFit', {
-      body: "You haven't logged any study time today. A 15-minute session still counts.",
-      icon: '/icon-192.png',
-    });
-    localStorage.setItem(REMINDER_FLAG, todayKey);
-  }, [settings.remindersEnabled, settings.reminderTime, settings.dailyStudyGoal, entries]);
-
-  async function toggleReminders(next: boolean) {
-    if (!next) {
-      updateSettings({ remindersEnabled: false });
-      return;
-    }
-    if (typeof Notification === 'undefined') {
-      notify('This browser cannot show notifications');
-      return;
-    }
-    let result = Notification.permission;
-    if (result === 'default') result = await Notification.requestPermission();
-    setPermission(result);
-    if (result !== 'granted') {
-      notify('Notifications are blocked in Settings');
-      updateSettings({ remindersEnabled: false });
-      return;
-    }
-    updateSettings({ remindersEnabled: true });
-    notify('Reminder on');
-  }
+  const [remindersOpen, setRemindersOpen] = useState(false);
+  const upcoming = nextUp(reminders, new Date());
+  const remindersOn = reminders.filter((r) => r.enabled).length + (settings.remindersEnabled ? 1 : 0);
 
   const initial = (settings.name.trim() || 'L').slice(0, 1).toUpperCase();
-  const privacy = { entries, settings, checkins, habits, assignments, exams, notes, slots };
+  const privacy = { entries, settings, checkins, habits, assignments, exams, notes, slots, reminders };
   const sensitive = sensitiveThings(privacy);
 
   return (
@@ -461,39 +416,31 @@ export function ProfileScreen() {
       </Section>
 
       <Section title="Reminders">
-        <Card>
-          <div className="row-between">
-            <div className="row" style={{ gap: 10, padding: 0, border: 'none' }}>
-              <span className="row__icon row__icon--accent">
-                <Icon name="bell" size={17} />
-              </span>
-              <span className="stepper__label">Evening reminder</span>
-            </div>
-            <Switch
-              checked={settings.remindersEnabled}
-              onChange={(v) => void toggleReminders(v)}
-              label="Evening study reminder"
-            />
-          </div>
-
-          <div className="field">
-            <label className="field__label" htmlFor="reminder-time">
-              Reminder time
-            </label>
-            <input
-              id="reminder-time"
-              className="input"
-              type="time"
-              value={settings.reminderTime}
-              onChange={(e) => updateSettings({ reminderTime: e.target.value })}
-            />
-          </div>
-
-          <p className="note">
-            iOS limitation: an installed web app cannot fire a notification while it is closed
-            without a push server. This reminder appears the next time you open LouiseFit after
-            your reminder time, if you are behind your goal.
-            {permission === 'denied' ? ' Notifications are currently blocked in iOS Settings.' : ''}
+        <Card flat>
+          <Row
+            icon="bell"
+            tone="accent"
+            title="Reminders"
+            sub={
+              upcoming
+                ? `Next: ${upcoming.reminder.title}, ${describeNext(upcoming.reminder, upcoming.at, new Date())}`
+                : remindersOn > 0
+                  ? 'Nothing else scheduled in the next month'
+                  : 'Workout, study, water — your own times'
+            }
+            value={remindersOn > 0 ? `${remindersOn} on` : 'Off'}
+            valueTone={remindersOn > 0 ? 'pink' : undefined}
+            onClick={() => {
+              setRemindersOpen(true);
+              haptic('light');
+            }}
+            chevron
+            ariaLabel="Open reminders"
+          />
+          <p className="tiny" style={{ marginTop: 10 }}>
+            A reminder appears while LouiseFit is open, and the first time you open it after its
+            time. It cannot wake the phone while the app is closed — no web app can, and this one
+            says so rather than pretending.
           </p>
         </Card>
       </Section>
@@ -538,9 +485,10 @@ export function ProfileScreen() {
           <p className="tiny">
             Everything above is one entry in this browser's storage on this phone, under the key{' '}
             <strong>louisefit:state</strong>. {presentKeys(localStorage).length} of the app's{' '}
-            {STORAGE_KEYS.length} keys have anything in them right now. The other three hold a single
-            date each: when the reminder last ran, when the goal celebration last fired, and whether
-            today's loading screen has been seen.
+            {STORAGE_KEYS.length} keys have anything in them right now. The other two hold a single
+            date each: when the goal celebration last fired, and whether today's loading screen has
+            been seen. Which reminders have already been shown is kept inside the main entry, not
+            on its own.
           </p>
           <p className="tiny">
             Anyone who can unlock this phone and open this browser can read the app. It is not
@@ -709,6 +657,7 @@ export function ProfileScreen() {
           </p>
         </Card>
       </Section>
+      {remindersOpen && <RemindersSheet onClose={() => setRemindersOpen(false)} />}
     </>
   );
 }

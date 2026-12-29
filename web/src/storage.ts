@@ -23,6 +23,8 @@ import type {
   LoggedMove,
   PersistedState,
   Pomodoro,
+  Reminder,
+  ReminderKind,
   RevisionItem,
   Routine,
   RoutineExercise,
@@ -38,7 +40,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -678,6 +680,8 @@ export function emptyState(): PersistedState {
     slots: [],
     checkins: [],
     habits: [],
+    reminders: [],
+    firedReminders: [],
   };
 }
 
@@ -700,6 +704,63 @@ function readWellness(raw: Record<string, unknown>): Pick<PersistedState, 'check
     checkins,
     habits: sanitizeList(raw.habits, sanitizeHabit, MAX_HABITS),
   };
+}
+
+const REMINDER_KINDS: ReminderKind[] = [
+  'workout',
+  'study',
+  'assignment',
+  'exam',
+  'habit',
+  'water',
+  'custom',
+];
+
+const MAX_REMINDERS = 30;
+const MAX_FIRED = 200;
+
+/** A reminder is only real if it has a label, a time and a day it belongs to. */
+export function sanitizeReminder(raw: unknown): Reminder | null {
+  if (!isRecord(raw)) return null;
+  const kind = REMINDER_KINDS.find((k) => k === raw.kind);
+  if (!kind) return null;
+  const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 60) : '';
+  if (!title) return null;
+  const time = typeof raw.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.time) ? raw.time : null;
+  if (!time) return null;
+  const date =
+    typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : undefined;
+  const days = Array.isArray(raw.days)
+    ? [...new Set(raw.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))]
+        .sort((a, b) => a - b)
+        .slice(0, 7)
+    : [];
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    kind,
+    title,
+    time,
+    days: date ? [] : days,
+    date,
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
+  };
+}
+
+function readReminders(raw: Record<string, unknown>): Pick<PersistedState, 'reminders' | 'firedReminders'> {
+  const reminders: Reminder[] = [];
+  if (Array.isArray(raw.reminders)) {
+    for (const item of raw.reminders) {
+      const reminder = sanitizeReminder(item);
+      if (reminder) reminders.push(reminder);
+      if (reminders.length >= MAX_REMINDERS) break;
+    }
+  }
+  const firedReminders = Array.isArray(raw.firedReminders)
+    ? raw.firedReminders
+        .filter((k): k is string => typeof k === 'string' && k.length <= 80)
+        .slice(-MAX_FIRED)
+    : [];
+  return { reminders, firedReminders };
 }
 
 export function loadState(): PersistedState {
@@ -729,6 +790,7 @@ export function loadState(): PersistedState {
     workout: sanitizeWorkout(parsed.workout, base.workout),
     ...readStudy(parsed),
     ...readWellness(parsed),
+    ...readReminders(parsed),
   });
 }
 
@@ -750,6 +812,7 @@ export function sanitizeState(raw: unknown): PersistedState | null {
     workout: sanitizeWorkout(raw.workout, base.workout),
     ...readStudy(raw),
     ...readWellness(raw),
+    ...readReminders(raw),
   });
 }
 
@@ -847,6 +910,10 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
       slots: merged(current.slots, incoming.slots),
       checkins: mergedCheckins(current.checkins, incoming.checkins),
       habits: mergedHabits(current.habits, incoming.habits),
+      // Reminders the file knows that she doesn't are added; hers are never
+      // changed, and nothing is re-announced just because a backup arrived.
+      reminders: merged(current.reminders, incoming.reminders),
+      firedReminders: current.firedReminders,
     }),
     added,
     skipped,

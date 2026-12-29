@@ -292,17 +292,26 @@ lives: no account, no server, no analytics, no crash reporting, no tracking scri
 request at all once the app has loaded (the reason it works in flight mode). Under it,
 **What is on this phone** counts what is actually stored right now — study sessions, workouts,
 sessions with a note, days checked in, habits, assignments, exams, notes, timetable slots,
-subjects, routines — and marks her name, photo, message and cycle dates as saved or not entered.
-**Where it lives** names the storage key and the three one-date keys the app also writes. Three
+subjects, routines, reminders — and marks her name, photo, message and cycle dates as saved or not
+entered. **Where it lives** names the storage key and the two one-date keys the app also writes
+(which reminders have been shown is kept inside the main entry, not in a key of its own). Three
 buttons under **Delete just this** clear the photo, the message on Home or the cycle dates
 **one at a time**, leaving every entry, her name and everything else intact — the alternative to
 the all-or-nothing "Clear all data". It also admits what it cannot promise: the app is not
 separately password-protected, an exported backup is unencrypted JSON, and clearing website data
 loses the only copy.
 
-**Profile** — display name, daily goal, the focus/break/long-break rhythm, reminder toggle with real notification permission
-handling, JSON export, and a clear-all-data action behind a confirmation. Data never leaves the
-device.
+**Reminders** — a screen of their own, opened from Profile, holding every reminder in the app:
+the evening study nudge as a built-in (switch plus time, and it only speaks if she is behind her
+goal) and as many of her own as she wants, each with a kind (workout, study, assignment, exam,
+habit, water, something else), a title, a time, and either weekdays or a single date. Rows show
+"Weekdays · 6:30 pm", switch off without being deleted, and delete on a second tap. **Next up** is
+written in words ("tomorrow at 7:00 am"), and the notification card is honest about permission:
+allowed, blocked (with where to unblock it on an iPhone), unsupported, or not asked yet — plus a
+**Send a test** button so the permission is checkable rather than mysterious.
+
+**Profile** — display name, daily goal, the focus/break/long-break rhythm, a way into Reminders,
+JSON export, and a clear-all-data action behind a confirmation. Data never leaves the device.
 
 **Editing** — every logged entry can be edited (including its date and time) or deleted with
 confirmation. The SwiftUI starter could only ever append.
@@ -345,9 +354,17 @@ Honest list, because faked functionality is worse than none:
   notifications: with the screen locked iOS will not deliver anything, so she gets the clock right
   and the words when she looks. Everything is timestamped, so nothing is lost — it just waits.
 - ⚠️ **Reminders are not push notifications.** iOS will not let an installed web app fire a
-  notification while it is closed without a push server, and no server is invented here. The
-  reminder fires the next time you open the app after your reminder time, if you are behind your
-  goal. The UI says this in plain words.
+  notification while it is closed without a push server, and no server is invented here. One
+  runner, mounted over every screen, checks the clock every half minute while the app is open and
+  once more the moment it opens — so a reminder whose time passed overnight is waiting, and one
+  that comes due mid-session arrives without a reload. Inside the app it is always a toast; the
+  system notification is a bonus when the permission is granted. Each fires once a day and that is
+  recorded, so a reload cannot repeat one. The screen says all of this in plain words, including
+  that the phone's own time zone governs the times.
+- ✅ **Reminders she owns.** Seven kinds, a time, weekdays or one date, edited and deleted in
+  place, with the next one written in words. The due-check is a pure function (`reminders.ts`) and
+  the only place a notification is raised is one runner mounted over every screen — so there is no
+  second, quieter reminder system hiding in a component.
 - ✅ Light only, on purpose: the blush canvas is the design. `color-scheme: light` is pinned so
   native pickers and the date/time wheels don't flip to dark under a dark-mode phone.
 - ⚠️ **Wellness is what she types in, nothing more.** There is no HealthKit, no watch and no

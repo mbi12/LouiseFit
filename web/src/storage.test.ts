@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
+  SCHEMA_VERSION,
+  emptyState,
   loadState,
   mergeImport,
   sanitizeEntry,
+  sanitizeReminder,
   saveState,
 } from './storage';
 import { DEFAULT_DASHBOARD } from './types';
@@ -88,6 +91,8 @@ describe('persistence round trip', () => {
       slots: [],
       checkins: [],
       habits: [],
+      reminders: [],
+      firedReminders: [],
     });
 
     const loaded = loadState();
@@ -96,6 +101,51 @@ describe('persistence round trip', () => {
     expect(loaded.settings.name).toBe('Louise');
     expect(loaded.settings.dailyStudyGoal).toBe(90);
     expect(loaded.settings.reminderTime).toBe('19:30');
+  });
+
+  it('keeps her reminders across a save and reload', () => {
+    const state = emptyState();
+    saveState({
+      ...state,
+      reminders: [
+        {
+          id: 'r1',
+          kind: 'water',
+          title: 'Water',
+          time: '15:00',
+          days: [1, 3, 5],
+          enabled: true,
+        },
+        { id: 'r2', kind: 'exam', title: 'Biology paper', time: '07:30', days: [], date: '2026-06-04', enabled: false },
+      ],
+    });
+    const loaded = loadState();
+    expect(loaded.reminders).toHaveLength(2);
+    expect(loaded.reminders[0]).toMatchObject({ title: 'Water', days: [1, 3, 5], time: '15:00' });
+    expect(loaded.reminders[1]).toMatchObject({ date: '2026-06-04', enabled: false, days: [] });
+  });
+
+  it('refuses a reminder without a time, a title or a real kind', () => {
+    expect(sanitizeReminder({ kind: 'water', title: 'Water', time: '3pm' })).toBeNull();
+    expect(sanitizeReminder({ kind: 'water', title: '   ', time: '15:00' })).toBeNull();
+    expect(sanitizeReminder({ kind: 'sleep', title: 'Sleep', time: '22:00' })).toBeNull();
+    expect(sanitizeReminder({ kind: 'water', title: 'Water', time: '15:00', days: [9, 1, 1] })).toMatchObject({
+      days: [1],
+      enabled: true,
+    });
+  });
+
+  it('drops a reminder with a broken date instead of guessing', () => {
+    const reminder = sanitizeReminder({
+      kind: 'exam',
+      title: 'Maths',
+      time: '08:00',
+      days: [2],
+      date: '4 June',
+    });
+    expect(reminder?.date).toBeUndefined();
+    // The weekday list survives, so the reminder still runs rather than vanishing.
+    expect(reminder?.days).toEqual([2]);
   });
 
   it('falls back to safe defaults on corrupt JSON', () => {
@@ -282,7 +332,7 @@ describe('study data (v8)', () => {
 
   it('gives an older file empty study lists and the default rhythm', () => {
     const s = put({ version: 7 });
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(SCHEMA_VERSION);
     expect(s.assignments).toEqual([]);
     expect(s.exams).toEqual([]);
     expect(s.notes).toEqual([]);
@@ -374,7 +424,7 @@ describe('wellness data (v9)', () => {
 
   it('gives an older file nothing to show and the default water goal', () => {
     const s = put({ version: 8 });
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(SCHEMA_VERSION);
     expect(s.checkins).toEqual([]);
     expect(s.habits).toEqual([]);
     expect(s.settings.waterGoal).toBe(8);
@@ -467,7 +517,7 @@ describe('milestones (v10)', () => {
 
   it('starts with nothing acknowledged and a v9 file upgrades cleanly', () => {
     const s = put({ version: 9 });
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(SCHEMA_VERSION);
     expect(s.settings.seenMilestones).toEqual([]);
   });
 
@@ -494,7 +544,7 @@ describe('personalisation (v11)', () => {
 
   it('upgrades a v10 file with nothing set', () => {
     const s = put({ version: 10 });
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(SCHEMA_VERSION);
     expect(s.settings.avatar).toBeUndefined();
     expect(s.settings.letter).toBeUndefined();
     expect(s.settings.showLetter).toBe(false);
