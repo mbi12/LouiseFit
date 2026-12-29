@@ -1,13 +1,36 @@
-# Xcode
+# Build output
 build/
-DerivedData/
-*.xcuserstate
-xcuserdata/
-*.xccheckout
+dist/
+dist-ssr/
+dev-dist/
+*.local
 
-# macOS
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
 .DS_Store
+*.swp
 
-# Don't commit archives — source belongs in the repo, not zips
+# Vercel
+.vercel
+
+# Xcode / macOS
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Archives — source belongs in the repo, not zips
 *.zip
 *.ipa

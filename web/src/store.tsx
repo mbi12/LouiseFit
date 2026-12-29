@@ -1,0 +1,216 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { clearState, emptyState, loadState, newId, saveState } from './storage';
+import { draftToEntry, sessionFromTimer, validateDraft } from './logic';
+import { timerElapsedMs } from './logic';
+import type { Entry, EntryDraft, PersistedState, Settings, TimerState } from './types';
+
+interface StoreValue {
+  entries: Entry[];
+  settings: Settings;
+  timer: TimerState;
+  /** Ticking clock for the live timer; only advances while the timer runs. */
+  now: number;
+  timerMs: number;
+  addEntry: (draft: EntryDraft, date?: Date) => string | null;
+  updateEntry: (id: string, draft: EntryDraft, date?: Date) => string | null;
+  deleteEntry: (id: string) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  setTimerSubject: (subject: string) => void;
+  startTimer: () => void;
+  pauseTimer: () => void;
+  resumeTimer: () => void;
+  discardTimer: () => void;
+  finishTimer: () => Entry | null;
+  clearAllData: () => void;
+  exportData: () => void;
+}
+
+const StoreContext = createContext<StoreValue | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<PersistedState>(() => loadState());
+  const [now, setNow] = useState(() => Date.now());
+  const finishGuard = useRef(false);
+
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  // Tick only while a session is running, and derive elapsed from timestamps so
+  // backgrounding the app or locking the phone cannot lose time.
+  useEffect(() => {
+    if (!state.timer.running) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [state.timer.running]);
+
+  const patchTimer = useCallback((fn: (t: TimerState) => TimerState) => {
+    setState((s) => ({ ...s, timer: fn(s.timer) }));
+  }, []);
+
+  const addEntry = useCallback((draft: EntryDraft, date?: Date): string | null => {
+    const error = validateDraft(draft);
+    if (error) return error;
+    const entry = draftToEntry(draft, newId(), date ?? new Date());
+    setState((s) => ({ ...s, entries: [entry, ...s.entries] }));
+    return null;
+  }, []);
+
+  const updateEntry = useCallback((id: string, draft: EntryDraft, date?: Date): string | null => {
+    const error = validateDraft(draft);
+    if (error) return error;
+    setState((s) => ({
+      ...s,
+      entries: s.entries.map((e) =>
+        e.id === id
+          ? { ...draftToEntry(draft, e.id, date ?? new Date(e.date)) }
+          : e,
+      ),
+    }));
+    return null;
+  }, []);
+
+  const deleteEntry = useCallback((id: string) => {
+    setState((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== id) }));
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+  }, []);
+
+  const setTimerSubject = useCallback(
+    (subject: string) => patchTimer((t) => ({ ...t, subject })),
+    [patchTimer],
+  );
+
+  const startTimer = useCallback(() => {
+    const stamp = Date.now();
+    setNow(stamp);
+    patchTimer((t) => ({ ...t, running: true, startedAt: stamp }));
+  }, [patchTimer]);
+
+  const pauseTimer = useCallback(() => {
+    const stamp = Date.now();
+    patchTimer((t) =>
+      t.running && t.startedAt !== null
+        ? {
+            ...t,
+            running: false,
+            accumulatedMs: t.accumulatedMs + Math.max(0, stamp - t.startedAt),
+            startedAt: null,
+          }
+        : t,
+    );
+  }, [patchTimer]);
+
+  const resumeTimer = useCallback(() => {
+    const stamp = Date.now();
+    setNow(stamp);
+    patchTimer((t) =>
+      t.running ? t : { ...t, running: true, startedAt: stamp },
+    );
+  }, [patchTimer]);
+
+  const discardTimer = useCallback(() => {
+    patchTimer((t) => ({ ...t, running: false, startedAt: null, accumulatedMs: 0 }));
+  }, [patchTimer]);
+
+  const finishTimer = useCallback((): Entry | null => {
+    // Guard against a double tap writing two sessions before the state settles.
+    if (finishGuard.current) return null;
+    const stamp = Date.now();
+    const entry = sessionFromTimer(state.timer, stamp, newId());
+    if (!entry) return null;
+    finishGuard.current = true;
+    setState((s) => ({
+      ...s,
+      entries: [entry, ...s.entries],
+      timer: {
+        ...s.timer,
+        running: false,
+        startedAt: null,
+        accumulatedMs: 0,
+      },
+    }));
+    window.setTimeout(() => {
+      finishGuard.current = false;
+    }, 400);
+    return entry;
+  }, [state.timer]);
+
+  const clearAllData = useCallback(() => {
+    clearState();
+    setState(emptyState());
+  }, []);
+
+  const exportData = useCallback(() => {
+    const payload = JSON.stringify(
+      { app: 'LouiseFit', exportedAt: new Date().toISOString(), ...state },
+      null,
+      2,
+    );
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `louisefit-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [state]);
+
+  const value = useMemo<StoreValue>(
+    () => ({
+      entries: state.entries,
+      settings: state.settings,
+      timer: state.timer,
+      now,
+      timerMs: timerElapsedMs(state.timer, now),
+      addEntry,
+      updateEntry,
+      deleteEntry,
+      updateSettings,
+      setTimerSubject,
+      startTimer,
+      pauseTimer,
+      resumeTimer,
+      discardTimer,
+      finishTimer,
+      clearAllData,
+      exportData,
+    }),
+    [
+      state,
+      now,
+      addEntry,
+      updateEntry,
+      deleteEntry,
+      updateSettings,
+      setTimerSubject,
+      startTimer,
+      pauseTimer,
+      resumeTimer,
+      discardTimer,
+      finishTimer,
+      clearAllData,
+      exportData,
+    ],
+  );
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore(): StoreValue {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+}

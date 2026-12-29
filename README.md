@@ -1,28 +1,93 @@
-# LouiseFit — Native iOS SwiftUI starter
+# LouiseFit
 
-This is a native SwiftUI starter project based on the uploaded LouiseFit Stitch HTML screens and design-system notes. It is source code, not a compiled/signable IPA or an Xcode project bundle.
+A study and training tracker for students and young athletes — five sections (Home, Study,
+Sports, Progress, Profile), a live focus timer, and real persistence.
 
-## Included
-- Five native tabs: Home, Study, Sports, Progress, Profile
-- Soft blush/pink and lavender styling with rounded white cards
-- Study-session logging with subject and duration
-- Workout logging with activity, sets/rounds and reps/count
-- Home activity overview and progress totals/goal bar
-- Local persistence using Codable + UserDefaults
-- Editable daily study goal
+LouiseFit ships in two forms:
 
-## Open/build
-1. On a Mac, install Xcode.
-2. Create a new iOS App project named `LouiseFit`, Interface: SwiftUI, Language: Swift.
-3. Replace the generated app source with `LouiseFitApp.swift` (or add this file and remove duplicate `@main`).
-4. Select an iPhone Simulator and Run.
-5. For a physical iPhone, connect it and select it as the run destination; signing may require an Apple ID team in Xcode.
+| Path | What it is | Status |
+| --- | --- | --- |
+| `web/` | Installable PWA (React + Vite). Runs on any iPhone today. | **Working, tested, deployable** |
+| `ios-native/` | Original SwiftUI starter, kept for a future native build. | Source only — needs Xcode on a Mac |
 
-## Renamed from LumaTrack
-This project was previously named LumaTrack. The rename covers the app entry point (`LouiseFitApp`), the display strings, and the persistence key (`louisefit_entries_v1`). `TrackStore` still reads the legacy `lumatrack_entries_v1` key once on launch and re-saves it under the new key, so entries saved before the rename are not lost. That migration shim can be deleted once no installed build uses the old name.
+The web app is the shipping path. A native iOS build cannot be produced without macOS + Xcode,
+and a signed app cannot be installed on an iPhone without a desktop to sign it, so the PWA is how
+LouiseFit gets onto a phone today.
 
-## Starter limitations / next development tasks
-- Study timer currently logs a selected duration; it does not run a live countdown/background timer.
-- No calendar/week grouping, charts, reminders, editing/deleting entries, cloud sync, login, health integrations, or export yet.
-- UI is inspired by the design system and section structure; it is not a pixel-perfect conversion of every HTML detail.
-- Test on current iOS versions and tune accessibility, persistence, and layout before release.
+## Install on your iPhone
+
+1. Open the deployed URL in **Safari** (not Chrome — only Safari can install web apps on iOS).
+2. Tap **Share**, then **Add to Home Screen**.
+3. Launch it from the home screen: full screen, own icon, works offline.
+
+## Features
+
+**Home** — greeting with your name and the date, today's focus ring against your daily goal,
+weekly totals, quick actions, and recent activity. Tapping any entry opens an editor.
+
+**Study** — live focus timer with start / pause / resume / finish / discard, plus manual session
+logging. The timer derives elapsed time from timestamps, so backgrounding the app, locking the
+phone or closing the tab never loses time; the screen wake lock is held while a session runs
+(iOS 16.4+).
+
+**Sports** — activity picker that switches fields by type: sets × reps for strength work,
+duration + optional distance for cardio. Notes, sensible validation, full history.
+
+**Progress** — week-by-week navigation (this week, last week, further back), study and workout
+totals, a seven-day bar chart, weekly goal ring, day-by-day breakdown. **All totals are computed
+from each entry's date** — there are no hard-coded demo values and no all-time sums pretending to
+be weekly ones.
+
+**Profile** — display name, daily goal, reminder toggle with real notification permission
+handling, JSON export, and a clear-all-data action behind a confirmation. Data never leaves the
+device.
+
+**Editing** — every logged entry can be edited (including its date and time) or deleted with
+confirmation. The SwiftUI starter could only ever append.
+
+## What is genuinely implemented vs. limited
+
+Honest list, because faked functionality is worse than none:
+
+- ✅ Persistence via `localStorage`, validated on load, corrupt payloads fall back to safe defaults
+- ✅ Date-scoped totals, week arithmetic, timer math — covered by 27 unit tests
+- ✅ Offline support via a generated service worker (Workbox precache)
+- ✅ Edit / delete with confirmation, input validation, export
+- ⚠️ **Reminders are not push notifications.** iOS will not let an installed web app fire a
+  notification while it is closed without a push server, and no server is invented here. The
+  reminder fires the next time you open the app after your reminder time, if you are behind your
+  goal. The UI says this in plain words.
+- ⚠️ Light theme only, matching the design system.
+- ❌ No accounts, sync, HealthKit or App Store build. None are faked.
+
+## Development
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:5173
+npm test           # 27 unit tests (date maths, timer, validation, persistence)
+npm run build      # typecheck + production build + service worker
+```
+
+Deployment target: Vercel, project root `web/`, framework preset **Vite**.
+
+Icons are generated from `web/public/favicon.svg` with `node scripts/make-icons.mjs`, so the
+browser tab and the home-screen icon stay identical.
+
+### Verification I actually ran
+
+- `npx tsc --noEmit` — clean
+- `npx vitest run` — 27/27 passing
+- `npm run build` — production build + service worker generated
+
+I could not test on a real iPhone from here (no device in this environment), so treat touch feel
+and iOS Safari quirks as needing one pass on your phone.
+
+## The native path, later
+
+`ios-native/` contains the SwiftUI starter plus the original refinement brief. It compiles in
+Xcode on a Mac (deployment target iOS 17), but it has the known gaps listed in
+`ios-native/README.md` — notably `goalMinutes` was never persisted and study totals were all-time
+rather than day/week scoped. Both are fixed in the web app, so the web app is the reference
+behaviour to port.
