@@ -291,12 +291,14 @@ describe('LouiseFit app', () => {
     await waitFor(() => expect(screen.getByText('No workouts yet')).toBeTruthy());
   });
 
-  it('shows the weekly progress screen with an honest empty state', async () => {
+  it('opens Progress on real content instead of a wall of empty cards', async () => {
     render(<Root />);
     await openTab(/progress/i);
-    expect(screen.getByText('Nothing recorded this week')).toBeTruthy();
-    // "This week" now appears both as the section heading and the week switcher label.
+    // First run: the week, honest zeros and a way in — not six "nothing yet" cards.
+    expect(screen.getByText(/starting point/i)).toBeTruthy();
     expect(screen.getAllByText('This week').length).toBeGreaterThan(0);
+    expect(screen.getByText('Workouts')).toBeTruthy();
+    expect(screen.queryByText('Nothing recorded this week')).toBeNull();
   });
 
   it('builds a routine and starts it in one tap', async () => {

@@ -57,7 +57,14 @@ import {
   waterToday,
 } from '../wellness';
 
-export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
+export function ProgressScreen({
+  onEditEntry,
+  onStart,
+}: {
+  onEditEntry: (entry: Entry) => void;
+  /** Where "start something" goes: Progress can open the two places data comes from. */
+  onStart?: (tab: 'study' | 'sports') => void;
+}) {
   const {
     entries,
     settings,
@@ -141,6 +148,10 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   const fresh = unseen(myMilestones, settings.seenMilestones);
   const chartPeak = monthPeak(months);
   const monthStudy = monthMinutes(entries);
+  // Before anything is logged, six of these sections could only say "nothing yet
+  // here". They are held back until they have something real to show; the card at
+  // the top says where they went.
+  const hasLog = entries.length > 0;
   const studyDays = consistency(entries, 28);
   const movements = useMemo(() => movementHistory(entries), [entries]);
   const weightTrend = useMemo(() => weeklyTrend(entries, 8, heaviestSet), [entries]);
@@ -172,6 +183,41 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   return (
     <>
       <Section>
+        {entries.length === 0 && (
+          <Card tone="peach">
+            <div className="row-between">
+              <span className="hero__eyebrow">Starting point</span>
+              <Icon name="sparkle" size={18} />
+            </div>
+            <p className="wellness__line">
+              Nothing is logged yet, so the study and training figures here are honestly zero. One
+              session is enough to start the week's numbers, the streak and the calendar — and to
+              bring in personal bests, training trends, your subject split and the day-by-day
+              breakdown, which stay out of the way until there is something to put in them.
+            </p>
+            {onStart && (
+              <div className="btn-row" style={{ marginTop: 6 }}>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => onStart('study')}
+                >
+                  <Icon name="book" size={17} />
+                  Start studying
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => onStart('sports')}
+                >
+                  <Icon name="dumbbell" size={17} />
+                  Start training
+                </button>
+              </div>
+            )}
+          </Card>
+        )}
+
         <Card>
           <div className="week">
             <button
@@ -199,6 +245,25 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
             </button>
           </div>
         </Card>
+
+        {/* The two figures she came for, above the fold and in colour, rather than
+            three screens down under the wellness cards. */}
+        <div className="grid-2">
+          <Mini
+            tone="lavender"
+            icon="book"
+            label="Study"
+            value={formatMinutes(weekStudy)}
+            hint={`${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`}
+          />
+          <Mini
+            tone="pink"
+            icon="dumbbell"
+            label="Workouts"
+            value={String(weekWorkouts)}
+            hint={weekMove > 0 ? `${weekMove} min moved` : 'Sets and reps'}
+          />
+        </div>
       </Section>
 
       <Section title="Today">
@@ -276,38 +341,40 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         </Card>
       </Section>
 
-      <Section title="Mood and sleep">
-        <Card flat>
-          <span className="field__label">Last 14 days</span>
-          <div className="mood-row" role="img" aria-label="Mood for the last fourteen days">
-            {moodDays.map((d) => (
-              <span
-                key={d.key}
-                className={`mood-dot${d.mood ? ` mood-dot--${d.mood}` : ''}`}
-                title={`${d.date.toDateString()}: ${d.mood ? MOOD_LABELS[d.mood] : 'no check-in'}`}
-              />
-            ))}
-          </div>
-          <p className="tiny">
-            {moodAvg === null && sleepAvg === null
-              ? 'Check in a few days and the shape of your weeks shows up here — no scores, no targets.'
-              : [
-                  moodAvg !== null ? `Mood ${moodAvg.toFixed(1)} of 5 on average` : null,
-                  slept !== null ? `last night ${slept} h` : null,
-                  sleepAvg !== null ? `${sleepAvg.toFixed(1)} h a night` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-          </p>
-          {settings.cycle.enabled && (
+      {(checkins.length > 0 || settings.cycle.enabled) && (
+        <Section title="Mood and sleep">
+          <Card flat>
+            <span className="field__label">Last 14 days</span>
+            <div className="mood-row" role="img" aria-label="Mood for the last fourteen days">
+              {moodDays.map((d) => (
+                <span
+                  key={d.key}
+                  className={`mood-dot${d.mood ? ` mood-dot--${d.mood}` : ''}`}
+                  title={`${d.date.toDateString()}: ${d.mood ? MOOD_LABELS[d.mood] : 'no check-in'}`}
+                />
+              ))}
+            </div>
             <p className="tiny">
-              {cycle
-                ? `Day ${cycle.day} of your cycle · next expected in ${cycle.daysUntil} days, by your own ${cycle.length}-day length.`
-                : 'Add the first day of your last period in Profile and the day count appears here.'}
+              {moodAvg === null && sleepAvg === null
+                ? 'Check in a few days and the shape of your weeks shows up here — no scores, no targets.'
+                : [
+                    moodAvg !== null ? `Mood ${moodAvg.toFixed(1)} of 5 on average` : null,
+                    slept !== null ? `last night ${slept} h` : null,
+                    sleepAvg !== null ? `${sleepAvg.toFixed(1)} h a night` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
             </p>
-          )}
-        </Card>
-      </Section>
+            {settings.cycle.enabled && (
+              <p className="tiny">
+                {cycle
+                  ? `Day ${cycle.day} of your cycle · next expected in ${cycle.daysUntil} days, by your own ${cycle.length}-day length.`
+                  : 'Add the first day of your last period in Profile and the day count appears here.'}
+              </p>
+            )}
+          </Card>
+        </Section>
+      )}
 
       <Section
         title="Habits"
@@ -393,25 +460,6 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
             })}
           </div>
         )}
-      </Section>
-
-      <Section title="This week">
-        <div className="grid-2">
-          <Mini
-            tone="lavender"
-            icon="book"
-            label="Study"
-            value={formatMinutes(weekStudy)}
-            hint={`${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`}
-          />
-          <Mini
-            tone="pink"
-            icon="dumbbell"
-            label="Workouts"
-            value={String(weekWorkouts)}
-            hint={weekMove > 0 ? `${weekMove} min moved` : 'Sets and reps'}
-          />
-        </div>
       </Section>
 
       <Section title="Milestones">
@@ -508,35 +556,37 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         )}
       </Section>
 
-      <Section title="Personal bests">
-        {hasBest ? (
-          <Group>
-            {bestRows.map((r) =>
-              r.best ? (
-                <Row
-                  key={r.key}
-                  icon={r.icon}
-                  tone="pink"
-                  title={r.label}
-                  sub={`${r.best.title} · ${formatDayLabel(new Date(r.best.date))}`}
-                  value={`${Math.round(r.best.value * 10) / 10}${r.unit}`}
-                  valueTone="pink"
-                />
-              ) : (
-                <Row key={r.key} icon={r.icon} title={r.label} value="—" />
-              ),
-            )}
-          </Group>
-        ) : (
-          <Card>
-            <Empty
-              icon="bolt"
-              title="No bests yet"
-              body="Log a workout with a weight or a distance and your personal bests start here — they update the moment you beat one."
-            />
-          </Card>
-        )}
-      </Section>
+      {hasLog && (
+        <Section title="Personal bests">
+          {hasBest ? (
+            <Group>
+              {bestRows.map((r) =>
+                r.best ? (
+                  <Row
+                    key={r.key}
+                    icon={r.icon}
+                    tone="pink"
+                    title={r.label}
+                    sub={`${r.best.title} · ${formatDayLabel(new Date(r.best.date))}`}
+                    value={`${Math.round(r.best.value * 10) / 10}${r.unit}`}
+                    valueTone="pink"
+                  />
+                ) : (
+                  <Row key={r.key} icon={r.icon} title={r.label} value="—" />
+                ),
+              )}
+            </Group>
+          ) : (
+            <Card>
+              <Empty
+                icon="bolt"
+                title="No bests yet"
+                body="Log a workout with a weight or a distance and your personal bests start here — they update the moment you beat one."
+              />
+            </Card>
+          )}
+        </Section>
+      )}
 
       {movements.length > 0 && (
         <Section title="Movements">
@@ -564,54 +614,56 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         </Section>
       )}
 
-      <Section title="Training trends">
-        {hasWeightTrend || hasDistanceTrend || hasSetsTrend ? (
-          <Card flat>
-            {hasWeightTrend && (
-              <>
-                <span className="field__label">Heaviest set · last 8 weeks</span>
-                <WeekBars
-                  label="Heaviest working weight per week, last eight weeks"
-                  unit="kg"
-                  data={weightTrend}
-                />
-              </>
-            )}
-            {hasSetsTrend && (
-              <>
-                <span className="field__label" style={{ marginTop: 12 }}>
-                  Sets logged · last 8 weeks
-                </span>
-                <WeekBars label="Sets logged per week, last eight weeks" unit="sets" data={setsTrend} />
-              </>
-            )}
-            {hasDistanceTrend && (
-              <>
-                <span className="field__label" style={{ marginTop: 12 }}>
-                  Distance · last 8 weeks
-                </span>
-                <WeekBars
-                  label="Kilometres per week, last eight weeks"
-                  unit="km"
-                  data={distanceTrend}
-                />
-              </>
-            )}
-            <p className="tiny" style={{ marginTop: 6 }}>
-              Weight bars are the heaviest set in each week, not an average — one good set is the
-              thing worth seeing.
-            </p>
-          </Card>
-        ) : (
-          <Card>
-            <Empty
-              icon="chart"
-              title="No trends yet"
-              body="Add a weight, a distance or some sets to a workout and the last eight weeks appear here."
-            />
-          </Card>
-        )}
-      </Section>
+      {hasLog && (
+        <Section title="Training trends">
+          {hasWeightTrend || hasDistanceTrend || hasSetsTrend ? (
+            <Card flat>
+              {hasWeightTrend && (
+                <>
+                  <span className="field__label">Heaviest set · last 8 weeks</span>
+                  <WeekBars
+                    label="Heaviest working weight per week, last eight weeks"
+                    unit="kg"
+                    data={weightTrend}
+                  />
+                </>
+              )}
+              {hasSetsTrend && (
+                <>
+                  <span className="field__label" style={{ marginTop: 12 }}>
+                    Sets logged · last 8 weeks
+                  </span>
+                  <WeekBars label="Sets logged per week, last eight weeks" unit="sets" data={setsTrend} />
+                </>
+              )}
+              {hasDistanceTrend && (
+                <>
+                  <span className="field__label" style={{ marginTop: 12 }}>
+                    Distance · last 8 weeks
+                  </span>
+                  <WeekBars
+                    label="Kilometres per week, last eight weeks"
+                    unit="km"
+                    data={distanceTrend}
+                  />
+                </>
+              )}
+              <p className="tiny" style={{ marginTop: 6 }}>
+                Weight bars are the heaviest set in each week, not an average — one good set is the
+                thing worth seeing.
+              </p>
+            </Card>
+          ) : (
+            <Card>
+              <Empty
+                icon="chart"
+                title="No trends yet"
+                body="Add a weight, a distance or some sets to a workout and the last eight weeks appear here."
+              />
+            </Card>
+          )}
+        </Section>
+      )}
 
       <Section title="Momentum">
         <div className="grid-2">
@@ -722,44 +774,46 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         </Card>
       </Section>
 
-      <Section title="Study by subject">
-        {weekSubjects.length === 0 ? (
-          <Card>
-            <Empty
-              icon="book"
-              title="No study this week"
-              body="Log a session and the split between your subjects appears here."
-            />
-          </Card>
-        ) : (
-          <Card>
-            <div className="donut">
-              <Donut
-                size={112}
-                thickness={16}
-                centerValue={formatMinutes(weekStudy)}
-                centerLabel="Studied"
-                segments={weekSubjects.map((s) => ({
-                  value: s.minutes,
-                  color: `var(--subject-${settings.subjectInfo[s.subject]?.color ?? 'blush'})`,
-                }))}
+      {hasLog && (
+        <Section title="Study by subject">
+          {weekSubjects.length === 0 ? (
+            <Card>
+              <Empty
+                icon="book"
+                title="No study this week"
+                body="Log a session and the split between your subjects appears here."
               />
-              <Legend
-                items={weekSubjects.slice(0, 5).map((s) => ({
-                  color: `var(--subject-${settings.subjectInfo[s.subject]?.color ?? 'blush'})`,
-                  name: s.subject,
-                  value: formatMinutes(s.minutes),
-                }))}
-              />
-            </div>
-            <p className="tiny">
-              {monthStudy > 0
-                ? `${fmtMin(monthStudy)} studied this month · ${studyDays} of the last 28 days had a session.`
-                : 'Colours come from each subject — set them in Study → Subjects.'}
-            </p>
-          </Card>
-        )}
-      </Section>
+            </Card>
+          ) : (
+            <Card>
+              <div className="donut">
+                <Donut
+                  size={112}
+                  thickness={16}
+                  centerValue={formatMinutes(weekStudy)}
+                  centerLabel="Studied"
+                  segments={weekSubjects.map((s) => ({
+                    value: s.minutes,
+                    color: `var(--subject-${settings.subjectInfo[s.subject]?.color ?? 'blush'})`,
+                  }))}
+                />
+                <Legend
+                  items={weekSubjects.slice(0, 5).map((s) => ({
+                    color: `var(--subject-${settings.subjectInfo[s.subject]?.color ?? 'blush'})`,
+                    name: s.subject,
+                    value: formatMinutes(s.minutes),
+                  }))}
+                />
+              </div>
+              <p className="tiny">
+                {monthStudy > 0
+                  ? `${fmtMin(monthStudy)} studied this month · ${studyDays} of the last 28 days had a session.`
+                  : 'Colours come from each subject — set them in Study → Subjects.'}
+              </p>
+            </Card>
+          )}
+        </Section>
+      )}
 
       <Section title="Consistency">
         <Card flat>
@@ -936,66 +990,70 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         </Card>
       </Section>
 
-      <Section title="Day by day">
-        {activeDays === 0 ? (
-          <Card>
-            <Empty
-              icon="calendar"
-              title="Nothing recorded this week"
-              body="Log a study session or a workout and the breakdown appears here."
-            />
-          </Card>
-        ) : (
-          <Group>
-            {buckets
-              .filter((b) => b.studyMin > 0 || b.workouts > 0)
-              .map((b) => {
-                const bits: string[] = [];
-                if (b.studyMin > 0) bits.push(`${b.studyMin} min`);
-                if (b.workouts > 0)
-                  bits.push(`${b.workouts} ${b.workouts === 1 ? 'workout' : 'workouts'}`);
-                return (
-                  <Row
-                    key={b.date.toISOString()}
-                    icon="calendar"
-                    tone={b.isToday ? 'accent' : 'muted'}
-                    title={`${weekdayLong(b.date)}${b.isToday ? ' · today' : ''}`}
-                    sub={formatDayLabel(b.date)}
-                    value={bits.join(' · ')}
-                  />
-                );
-              })}
-          </Group>
-        )}
-      </Section>
-
-      <Section title="Sessions">
-        {sessions.length === 0 ? (
-          <Card>
-            <Empty
-              icon="flag"
-              title="No sessions in this week"
-              body="Use the arrows above to move between weeks."
-            />
-          </Card>
-        ) : (
-          <Group>
-            {sessions.map((e) => (
-              <Row
-                key={e.id}
-                icon={e.kind === 'study' ? 'book' : 'dumbbell'}
-                tone={e.kind === 'study' ? 'lavender' : 'pink'}
-                title={e.title}
-                sub={formatDayLabel(new Date(e.date))}
-                value={e.kind === 'study' ? `${e.minutes ?? 0} min` : 'Workout'}
-                chevron
-                onClick={() => onEditEntry(e)}
-                ariaLabel={`Edit ${e.title}`}
+      {hasLog && (
+        <Section title="Day by day">
+          {activeDays === 0 ? (
+            <Card>
+              <Empty
+                icon="calendar"
+                title="Nothing recorded this week"
+                body="Log a study session or a workout and the breakdown appears here."
               />
-            ))}
-          </Group>
-        )}
-      </Section>
+            </Card>
+          ) : (
+            <Group>
+              {buckets
+                .filter((b) => b.studyMin > 0 || b.workouts > 0)
+                .map((b) => {
+                  const bits: string[] = [];
+                  if (b.studyMin > 0) bits.push(`${b.studyMin} min`);
+                  if (b.workouts > 0)
+                    bits.push(`${b.workouts} ${b.workouts === 1 ? 'workout' : 'workouts'}`);
+                  return (
+                    <Row
+                      key={b.date.toISOString()}
+                      icon="calendar"
+                      tone={b.isToday ? 'accent' : 'muted'}
+                      title={`${weekdayLong(b.date)}${b.isToday ? ' · today' : ''}`}
+                      sub={formatDayLabel(b.date)}
+                      value={bits.join(' · ')}
+                    />
+                  );
+                })}
+            </Group>
+          )}
+        </Section>
+      )}
+
+      {hasLog && (
+        <Section title="Sessions">
+          {sessions.length === 0 ? (
+            <Card>
+              <Empty
+                icon="flag"
+                title="No sessions in this week"
+                body="Use the arrows above to move between weeks."
+              />
+            </Card>
+          ) : (
+            <Group>
+              {sessions.map((e) => (
+                <Row
+                  key={e.id}
+                  icon={e.kind === 'study' ? 'book' : 'dumbbell'}
+                  tone={e.kind === 'study' ? 'lavender' : 'pink'}
+                  title={e.title}
+                  sub={formatDayLabel(new Date(e.date))}
+                  value={e.kind === 'study' ? `${e.minutes ?? 0} min` : 'Workout'}
+                  chevron
+                  onClick={() => onEditEntry(e)}
+                  ariaLabel={`Edit ${e.title}`}
+                />
+              ))}
+            </Group>
+          )}
+        </Section>
+      )}
 
       {checkinSheet && <CheckinSheet onClose={() => setCheckinSheet(false)} />}
       {habitSheet.open && (

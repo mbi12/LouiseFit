@@ -271,6 +271,12 @@ ring on the days she planned a routine. **All totals are computed
 from each entry's date** — there are no hard-coded demo values and no all-time sums pretending to
 be weekly ones.
 
+Opened before anything is logged, Progress leads with the week's two figures as colour tiles and
+one **starting-point card** that says plainly that everything is zero and offers the two buttons
+that change it. The sections that could only read "nothing yet" — personal bests, training trends,
+subject split, day-by-day, sessions — are held back until the log has something to put in them, so
+a new phone never gets a scroll of dead cards.
+
 **Milestones** — eighteen statements of things that actually happened, from "First session" to
 "Fifty workouts", "Forty-two kilometres" and "A habit kept". They are worked out from the log every
 time Progress opens, not stored and not awarded for anything she did not do: delete the entry behind
@@ -397,7 +403,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 316 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
+npm test           # 317 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -410,7 +416,7 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 316/316 passing across 31 files, including DOM tests that mount the app,
+- `npx vitest run` — 317/317 passing across 31 files, including DOM tests that mount the app,
   start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
   assignment and tick it off, save an exam with a revision topic, write and search a note, add a
   timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break,
@@ -418,7 +424,7 @@ all the same artwork.
   from Progress and from Home, see the cycle day after turning it on, earn a milestone from a real
   entry, acknowledge it once, watch the badge disappear when its entry is deleted, add a photo,
   remove it, write a line from him and switch it on and off Home, and see the name prompt go away
-- `npm run build` — production build + service worker generated (18 precache files, 559 KiB;
+- `npm run build` — production build + service worker generated (18 precache files, 560 KiB;
   363 KiB of JS that gzips to 106, and 40 KiB of CSS that gzips to 9)
 - **Clean-room check** — the shipped archive extracted into an empty directory, `npm ci` (425
   packages, 4 s), then typecheck, the full suite and the production build: all green from a fresh
