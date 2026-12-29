@@ -67,8 +67,12 @@ offline instead of reaching for Google Fonts. The app icon is generated from
 
 ### Interface language
 
-- **Floating pill tab bar** — a centred, frosted white capsule of circular buttons, the active
-  one filled with the brand pink. Icon-only, with screen-reader labels preserved.
+- **Floating pill tab bar** — a centred, frosted white capsule of four circular buttons (Home,
+  Study, Sports, Progress), the active one filled with the brand pink. Icon-only, with
+  screen-reader labels preserved.
+- **Profile is not a tab.** It opens from the round button in the header's top-right corner and
+  closes from the chevron that replaces it, so the bar carries only the four sections she uses
+  daily. The section she opened it from stays lit underneath, and Back returns her there.
 - **Pill filters** for subject and activity selection — pale pink pills on the canvas, the
   selected one filled with brand pink — plus a pink segmented control for session length.
 - **Week strip** — Mon–Sun with the day number, today in a pink capsule, days with logged

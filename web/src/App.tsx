@@ -21,7 +21,15 @@ export function Wordmark() {
   );
 }
 
-function Header({ tab, onNavigate }: { tab: TabKey; onNavigate: (t: TabKey) => void }) {
+function Header({
+  tab,
+  onNavigate,
+  onBack,
+}: {
+  tab: TabKey;
+  onNavigate: (t: TabKey) => void;
+  onBack: () => void;
+}) {
   const { settings } = useStore();
   const now = new Date();
   const name = settings.name.trim();
@@ -44,8 +52,12 @@ function Header({ tab, onNavigate }: { tab: TabKey; onNavigate: (t: TabKey) => v
           )}
         </h1>
       </div>
-      {tab !== 'profile' && (
-        <div className="header__actions">
+      <div className="header__actions">
+        {tab === 'profile' ? (
+          <button type="button" className="icon-btn" onClick={onBack} aria-label="Back">
+            <Icon name="chevronLeft" size={20} />
+          </button>
+        ) : (
           <button
             type="button"
             className="icon-btn"
@@ -54,15 +66,22 @@ function Header({ tab, onNavigate }: { tab: TabKey; onNavigate: (t: TabKey) => v
           >
             <Icon name="user" size={19} />
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }
 
 function Shell() {
   const [tab, setTab] = useState<TabKey>('home');
+  // Profile is pushed over whatever section she was in, so Back returns there.
+  const [returnTo, setReturnTo] = useState<TabKey>('home');
   const [editing, setEditing] = useState<Entry | null>(null);
+
+  const navigate = (next: TabKey) => {
+    if (next === 'profile' && tab !== 'profile') setReturnTo(tab);
+    setTab(next);
+  };
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -70,17 +89,18 @@ function Shell() {
 
   return (
     <div className="app">
-      <Header tab={tab} onNavigate={setTab} />
+      <Header tab={tab} onNavigate={navigate} onBack={() => setTab(returnTo)} />
 
       <main className="main">
-        {tab === 'home' && <HomeScreen onNavigate={setTab} onEditEntry={setEditing} />}
+        {tab === 'home' && <HomeScreen onNavigate={navigate} onEditEntry={setEditing} />}
         {tab === 'study' && <StudyScreen onEditEntry={setEditing} />}
         {tab === 'sports' && <SportsScreen onEditEntry={setEditing} />}
         {tab === 'progress' && <ProgressScreen onEditEntry={setEditing} />}
         {tab === 'profile' && <ProfileScreen />}
       </main>
 
-      <TabBar active={tab} onChange={setTab} />
+      {/* No tab is "current" on Profile, so the section she came from stays lit. */}
+      <TabBar active={tab === 'profile' ? returnTo : tab} onChange={navigate} />
 
       {editing && <EntryEditor entry={editing} onClose={() => setEditing(null)} />}
     </div>

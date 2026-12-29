@@ -34,6 +34,32 @@ describe('LouiseFit app', () => {
     expect(screen.getByText('Nothing logged yet')).toBeTruthy();
   });
 
+  it('reaches Profile from the header corner and returns to the same tab', async () => {
+    render(<Root />);
+    const user = userEvent.setup();
+    const nav = screen.getByRole('navigation', { name: /main sections/i });
+
+    // Four sections in the bar; Profile is not one of them.
+    expect(within(nav).getAllByRole('button')).toHaveLength(4);
+    expect(within(nav).queryByRole('button', { name: /^profile$/i })).toBeNull();
+
+    await user.click(within(nav).getByRole('button', { name: /^study$/i }));
+
+    const banner = screen.getByRole('banner');
+    await user.click(within(banner).getByRole('button', { name: /open profile/i }));
+    expect(screen.getByRole('heading', { level: 1, name: /^profile$/i })).toBeTruthy();
+
+    // Study stays lit underneath, and Back comes back to it.
+    expect(
+      within(nav).getByRole('button', { name: /^study$/i }).getAttribute('aria-current'),
+    ).toBe('page');
+
+    await user.click(
+      within(screen.getByRole('banner')).getByRole('button', { name: /^back$/i }),
+    );
+    expect(screen.getByRole('heading', { level: 1, name: /^study$/i })).toBeTruthy();
+  });
+
   it('logs a study session and shows it on Home', async () => {
     render(<Root />);
     const user = await openTab(/study/i);
