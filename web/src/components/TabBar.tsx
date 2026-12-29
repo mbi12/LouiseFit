@@ -37,10 +37,12 @@ export function TabBar({
   );
 }
 
-export const TAB_META: Record<TabKey, { eyebrow: string; title: string }> = {
-  home: { eyebrow: 'LouiseFit', title: 'Home' },
-  study: { eyebrow: 'Focus', title: 'Study' },
-  sports: { eyebrow: 'Move', title: 'Sports' },
-  progress: { eyebrow: 'Your work', title: 'Progress' },
-  profile: { eyebrow: 'You', title: 'Profile' },
+/* Titles only: the wordmark sits above them on every screen now, so there is no
+   second label line competing with it. */
+export const TAB_META: Record<TabKey, { title: string }> = {
+  home: { title: 'Home' },
+  study: { title: 'Study' },
+  sports: { title: 'Sports' },
+  progress: { title: 'Progress' },
+  profile: { title: 'Profile' },
 };

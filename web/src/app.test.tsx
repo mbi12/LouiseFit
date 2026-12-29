@@ -58,6 +58,9 @@ describe('LouiseFit app', () => {
 
     await user.click(within(nav).getByRole('button', { name: /^study$/i }));
 
+    // The mark stays put when she changes screens.
+    expect(screen.getByRole('banner').textContent).toContain('LouiseFit');
+
     const banner = screen.getByRole('banner');
     await user.click(within(banner).getByRole('button', { name: /open profile/i }));
     expect(screen.getByRole('heading', { level: 1, name: /^profile$/i })).toBeTruthy();

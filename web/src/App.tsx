@@ -4,7 +4,7 @@ import { ToastProvider } from './components/Toast';
 import { TabBar, TAB_META, type TabKey } from './components/TabBar';
 import { EntryEditor } from './components/EntryEditor';
 import { Icon } from './components/Icon';
-import { Emblem } from './components/Logo';
+import { AnimatedEmblem } from './components/Logo';
 import { Splash } from './components/Splash';
 import { HomeScreen } from './screens/Home';
 import { StudyScreen } from './screens/Study';
@@ -18,7 +18,7 @@ import type { Entry } from './types';
 export function Wordmark() {
   return (
     <span className="brand-mark">
-      <Emblem size={28} />
+      <AnimatedEmblem size={32} />
       <span className="wordmark">
         Louise<span className="wordmark__fit">Fit</span>
       </span>
@@ -38,14 +38,15 @@ function Header({
   const { settings } = useStore();
   const now = new Date();
   const name = settings.name.trim();
-  const meta = TAB_META[tab];
 
   return (
     <header className="header">
       {/* The corner button sits in its own fixed-height row with the eyebrow, so
           it lands in the same pixel on every screen however long the title is. */}
       <div className="header__top">
-        <p className="header__eyebrow">{tab === 'home' ? <Wordmark /> : meta.eyebrow}</p>
+        <p className="header__eyebrow">
+          <Wordmark />
+        </p>
         <div className="header__actions">
           {tab === 'profile' ? (
             <button type="button" className="icon-btn" onClick={onBack} aria-label="Back">
@@ -70,7 +71,7 @@ function Header({
             {name ? `, ${name}` : ''}
           </>
         ) : (
-          meta.title
+          TAB_META[tab].title
         )}
       </h1>
     </header>

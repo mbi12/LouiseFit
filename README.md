@@ -83,9 +83,11 @@ on the study side.
   the tab is throttled and under `prefers-reduced-motion` (where transitions collapse).
   A tap (or Escape) skips it. Reduced-motion users get the same logo held still for the same
   10 s — it is a wait, not an animation.
-- `web/src/components/Logo.tsx` — the static 28 px mark in the header. Below 44 px the rings,
-  page lines and shadow drop out and the artwork scales up, because a 10 px canvas glow at
-  that size swallows the whole shield.
+- `web/src/components/Logo.tsx` — the mark in the header: 32 px, and alive. It springs between
+  book and dumbbell on the same 2.8 s cycle at ~30 fps (60 buys nothing at 32 px), sits in the
+  header on **every** screen so it never vanishes when she changes tabs, and holds still for
+  `prefers-reduced-motion`. Below 44 px the rings, page lines and shadow drop out and the
+  artwork scales up, because a 10 px canvas shadow at that size swallows the whole shape.
 - `web/public/icon-{512,192,180}.png` and `favicon.png` are rendered **from the same code**, so
   the home-screen tile can never drift from the splash.
 
@@ -107,9 +109,9 @@ the canvas package.
   activity marked.
 - **Donut + legend** for today's balance and the weekly target, instead of a bare progress bar.
 - **Pastel stat cards** with an oversized number and a one-line hint.
-- **Wordmark** — the emblem and "Louise*Fit*" (with "Fit" in the rose accent) sit above the
-  greeting on Home. The name is also in the document title, the manifest and the app icon, so
-  the installed app never shows up as an unnamed tile.
+- **Wordmark** — the animated emblem and "Louise*Fit*" (with "Fit" in the rose accent) sit at
+  the top of every screen, above that screen's title. The name is also in the document title,
+  the manifest and the app icon, so the installed app never shows up as an unnamed tile.
 - **Drawn SVG icon set** (`components/Icon.tsx`, 24px grid, 1.8px stroke) — no emoji anywhere.
 - **Bottom sheets** with a grabber and a spring-in transition; 44pt+ targets throughout;
   `prefers-reduced-motion` respected; `env(safe-area-inset-*)` under the notch and home bar.
