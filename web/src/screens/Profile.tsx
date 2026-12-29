@@ -153,6 +153,49 @@ export function ProfileScreen() {
         </Card>
       </Section>
 
+      <Section title="Focus timer">
+        <Card>
+          <Stepper
+            label="Focus block"
+            value={settings.pomodoro.focus}
+            onChange={(v) => updateSettings({ pomodoro: { ...settings.pomodoro, focus: v } })}
+            min={5}
+            max={120}
+            step={5}
+            format={(v) => `${v} min`}
+          />
+          <Stepper
+            label="Break"
+            value={settings.pomodoro.break}
+            onChange={(v) => updateSettings({ pomodoro: { ...settings.pomodoro, break: v } })}
+            min={1}
+            max={30}
+            format={(v) => `${v} min`}
+          />
+          <Stepper
+            label="Long break"
+            value={settings.pomodoro.longBreak}
+            onChange={(v) => updateSettings({ pomodoro: { ...settings.pomodoro, longBreak: v } })}
+            min={5}
+            max={60}
+            step={5}
+            format={(v) => `${v} min`}
+          />
+          <Stepper
+            label="Long break every"
+            value={settings.pomodoro.cycles}
+            onChange={(v) => updateSettings({ pomodoro: { ...settings.pomodoro, cycles: v } })}
+            min={1}
+            max={8}
+            format={(v) => `${v} blocks`}
+          />
+          <p className="tiny">
+            The ring on Study fills to the focus block. When it does, you can log the session and take
+            the break — a longer one after every {settings.pomodoro.cycles} blocks.
+          </p>
+        </Card>
+      </Section>
+
       <Section title="Training goals">
         <Card>
           <Stepper

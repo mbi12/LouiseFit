@@ -64,6 +64,108 @@ export interface Routine {
   notes?: string;
 }
 
+/* ── Study ───────────────────────────────────────────────── */
+
+export const SUBJECT_COLORS = [
+  'blush',
+  'rose',
+  'lavender',
+  'peach',
+  'mint',
+  'sky',
+  'sand',
+  'plum',
+] as const;
+export type SubjectColor = (typeof SUBJECT_COLORS)[number];
+
+export const SUBJECT_ICONS = ['book', 'sparkle', 'bolt', 'target', 'flag', 'clock'] as const;
+export type SubjectIcon = (typeof SUBJECT_ICONS)[number];
+
+/** The parts of a subject she decides: how it looks, how much, and what it is. */
+export interface SubjectInfo {
+  color: SubjectColor;
+  icon: SubjectIcon;
+  /** Minutes a week she is aiming for in this subject. 0 = no target. */
+  weeklyGoal: number;
+  note: string;
+}
+
+export const DEFAULT_SUBJECT_INFO: SubjectInfo = {
+  color: 'blush',
+  icon: 'book',
+  weeklyGoal: 0,
+  note: '',
+};
+
+export type AssignmentStatus = 'todo' | 'doing' | 'done';
+export type Priority = 'low' | 'normal' | 'high';
+
+export interface Assignment {
+  id: string;
+  title: string;
+  subject: string;
+  /** When it is due, ISO. */
+  due: string;
+  priority: Priority;
+  status: AssignmentStatus;
+  notes?: string;
+  createdAt: string;
+  doneAt?: string;
+}
+
+export interface RevisionItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface Exam {
+  id: string;
+  title: string;
+  subject: string;
+  /** yyyy-mm-dd, in her local calendar. */
+  date: string;
+  time?: string;
+  notes?: string;
+  revision: RevisionItem[];
+  done: boolean;
+}
+
+export interface StudyNote {
+  id: string;
+  subject: string;
+  body: string;
+  createdAt: string;
+  /** Set when the note came from a session. */
+  entryId?: string;
+}
+
+/** One weekly study slot: Monday = 0. */
+export interface Slot {
+  id: string;
+  weekday: number;
+  subject: string;
+  /** HH:MM, 24 hour. */
+  start: string;
+  end: string;
+}
+
+export interface Pomodoro {
+  focus: number;
+  break: number;
+  longBreak: number;
+  /** Blocks before a long break. */
+  cycles: number;
+}
+
+export const DEFAULT_POMODORO: Pomodoro = { focus: 25, break: 5, longBreak: 15, cycles: 4 };
+
+export const POMODORO_PRESETS: { label: string; focus: number; break: number }[] = [
+  { label: '25 / 5', focus: 25, break: 5 },
+  { label: '50 / 10', focus: 50, break: 10 },
+  { label: '15 / 3', focus: 15, break: 3 },
+];
+
 /** Which dashboard cards she wants on Home. Everything defaults to on. */
 export interface DashboardPrefs {
   motivation: boolean;
@@ -72,6 +174,9 @@ export interface DashboardPrefs {
   weekStrip: boolean;
   weekTotals: boolean;
   recent: boolean;
+  assignments: boolean;
+  exams: boolean;
+  studyPlan: boolean;
 }
 
 export const DASHBOARD_CARDS: { key: keyof DashboardPrefs; label: string; sub: string }[] = [
@@ -81,6 +186,9 @@ export const DASHBOARD_CARDS: { key: keyof DashboardPrefs; label: string; sub: s
   { key: 'weekStrip', label: 'Week strip', sub: 'The seven days around today' },
   { key: 'weekTotals', label: 'This week', sub: 'Focus minutes and workouts' },
   { key: 'recent', label: 'Recent activity', sub: 'Your last few entries' },
+  { key: 'assignments', label: 'Due soon', sub: 'Assignments, soonest first' },
+  { key: 'exams', label: 'Next exam', sub: 'How many days are left' },
+  { key: 'studyPlan', label: 'Today\u2019s study', sub: 'From your weekly timetable' },
 ];
 
 export const DEFAULT_DASHBOARD: DashboardPrefs = {
@@ -90,6 +198,9 @@ export const DEFAULT_DASHBOARD: DashboardPrefs = {
   weekStrip: true,
   weekTotals: true,
   recent: true,
+  assignments: true,
+  exams: true,
+  studyPlan: true,
 };
 
 export const PLAN_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -138,10 +249,18 @@ export interface Settings {
   weeklyWorkouts: number;
   /** Minutes of movement she aims for in a week. */
   weeklyMoveMinutes: number;
+  /** Colour, icon, weekly target and a line about each subject. */
+  subjectInfo: Record<string, SubjectInfo>;
+  /** Her focus/break rhythm. */
+  pomodoro: Pomodoro;
 }
 
 export interface TimerState {
   subject: string;
+  /** Epoch ms when a break ends, when she is on one. */
+  breakUntil?: number | null;
+  /** Focus blocks finished today, so the long break knows when it is due. */
+  blocksDone?: number;
   /** Epoch ms when the current run segment began; null when paused/idle. */
   startedAt: number | null;
   /** Milliseconds banked from previous run segments of this session. */
@@ -178,6 +297,10 @@ export interface PersistedState {
   settings: Settings;
   timer: TimerState;
   workout: WorkoutSession;
+  assignments: Assignment[];
+  exams: Exam[];
+  notes: StudyNote[];
+  slots: Slot[];
 }
 
 export interface EntryDraft {

@@ -21,12 +21,17 @@ import {
   weekRange,
 } from '../date';
 import { studyMinutes, summaryLine, timerIsActive } from '../logic';
-import { subjectOptions, type Entry } from '../types';
+import { POMODORO_PRESETS, subjectOptions, type Entry } from '../types';
 import { haptic } from '../haptics';
+import { WorkTab } from './study/Work';
+import { PlanTab } from './study/Plan';
+import { NotesTab } from './study/Notes';
+import { SubjectSheet } from '../components/SubjectSheet';
+import { blockFraction, isPreset, subjectBreakdown, todaySlots } from '../study';
 
 type WakeLockLike = { release: () => Promise<void> };
 
-const TARGETS = [15, 25, 50];
+type StudyTab = 'focus' | 'work' | 'plan' | 'notes';
 
 
 export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
@@ -43,6 +48,11 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
     addEntry,
     settings,
     addSubject,
+    slots,
+    setPomodoro,
+    startBreak,
+    endBreak,
+    breakLeft,
   } = useStore();
   const notify = useToast();
 
@@ -50,14 +60,38 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
   const [manualCustom, setManualCustom] = useState('');
   const [manualMinutes, setManualMinutes] = useState(30);
   const [manualWhen, setManualWhen] = useState(() => localStamp(new Date()));
-  const [target, setTarget] = useState(25);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<StudyTab>('focus');
+  const [subjectSheet, setSubjectSheet] = useState<{ open: boolean; name: string; create?: boolean }>({
+    open: false,
+    name: '',
+  });
+  const notifiedRef = useRef(false);
 
   const active = timerIsActive(timer);
   const lockRef = useRef<WakeLockLike | null>(null);
 
-  const fraction = Math.min(1, timerMs / (target * 60_000));
-  const stateText = timer.running ? 'Focusing' : active ? 'Paused' : 'Ready';
+  const focusMin = settings.pomodoro.focus;
+  const fraction = blockFraction(timerMs, focusMin);
+  const blockDone = active && timerMs >= focusMin * 60_000;
+  const onBreak = breakLeft !== null && breakLeft > 0;
+  const stateText = onBreak ? 'On a break' : timer.running ? 'Focusing' : active ? 'Paused' : 'Ready';
+
+  // One notification per completed block, only if she has allowed them.
+  useEffect(() => {
+    if (!blockDone || timer.running) return;
+    if (notifiedRef.current) return;
+    notifiedRef.current = true;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try {
+      new Notification('Focus block done', {
+        body: `${focusMin} minutes of ${timer.subject}. Take the break.`,
+        tag: 'louisefit-block',
+      });
+    } catch {
+      // Some browsers only allow this from a service worker; the banner is on screen anyway.
+    }
+  }, [blockDone, timer.running, focusMin, timer.subject]);
 
   useEffect(() => {
     const nav = navigator as Navigator & {
@@ -106,6 +140,26 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
   return (
     <>
       <Section>
+        <Segmented
+          label="Study section"
+          value={tab}
+          options={[
+            { value: 'focus', label: 'Focus' },
+            { value: 'work', label: 'Work' },
+            { value: 'plan', label: 'Plan' },
+            { value: 'notes', label: 'Notes' },
+          ]}
+          onChange={(v) => setTab(v as StudyTab)}
+        />
+      </Section>
+
+      {tab === 'work' && <WorkTab />}
+      {tab === 'plan' && <PlanTab />}
+      {tab === 'notes' && <NotesTab />}
+
+      {tab === 'focus' && (
+      <>
+      <Section>
         <Card>
           <div className="row-between">
             <span className="hero__eyebrow" >
@@ -130,24 +184,83 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
           </div>
 
           {!active && (
-            <Segmented
-              label="Session length"
-              value={String(target)}
-              onChange={(v) => setTarget(Number(v))}
-              options={TARGETS.map((t) => ({ value: String(t), label: `${t} min` }))}
-            />
+            <div className="chip-row" role="group" aria-label="Focus rhythm">
+              {POMODORO_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  className="chip"
+                  aria-pressed={isPreset(settings.pomodoro, p.focus, p.break)}
+                  onClick={() => {
+                    setPomodoro({ focus: p.focus, break: p.break });
+                    haptic('light');
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+              <span className="tiny" style={{ alignSelf: 'center' }}>
+                {settings.pomodoro.focus} focus · {settings.pomodoro.break} break
+              </span>
+            </div>
           )}
 
           <div className="timer">
             <ProgressRing
-              fraction={fraction}
-              label={formatClock(timerMs)}
-              sub={`of ${target} min`}
+              fraction={onBreak ? 1 : fraction}
+              label={onBreak ? formatClock((breakLeft ?? 0) * 1000) : formatClock(timerMs)}
+              sub={onBreak ? 'break' : `of ${focusMin} min`}
               size={200}
               stroke={14}
             />
             <span className="timer__state">{stateText}</span>
           </div>
+
+          {onBreak && (
+            <div className="summary__best">
+              <Icon name="clock" size={16} />
+              <span>
+                Break · {breakLeft !== null ? `${Math.floor(breakLeft / 60)}:${String(breakLeft % 60).padStart(2, '0')}` : ''} left.
+                Stand up, look at something far away.
+              </span>
+            </div>
+          )}
+          {onBreak && (
+            <button
+              type="button"
+              className="btn btn--secondary btn--block"
+              onClick={() => {
+                endBreak();
+                haptic('light');
+              }}
+            >
+              <Icon name="play" size={17} />
+              Back to focus
+            </button>
+          )}
+
+          {blockDone && !onBreak && (
+            <>
+              <div className="summary__best">
+                <Icon name="check" size={16} />
+                <span>
+                  Block done · {focusMin} minutes of {timer.subject}. Finish it to log the session, or
+                  take the break and carry on.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn--secondary btn--block"
+                onClick={() => {
+                  startBreak();
+                  haptic('medium');
+                }}
+              >
+                <Icon name="clock" size={17} />
+                Take a break
+              </button>
+            </>
+          )}
 
           <div className="timer__actions">
             {!active && (
@@ -342,6 +455,64 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
           </Group>
         )}
       </Section>
+
+      <Section
+        title="Subjects"
+        action={
+          <button
+            type="button"
+            className="section__action"
+            onClick={() => setSubjectSheet({ open: true, name: '', create: true })}
+          >
+            + New
+          </button>
+        }
+      >
+        <Group>
+          {subjects.map((name) => {
+            const info = settings.subjectInfo[name];
+            const minutes = subjectBreakdown(entries).find((s) => s.subject === name)?.minutes ?? 0;
+            const goal = info?.weeklyGoal ?? 0;
+            return (
+              <Row
+                key={name}
+                icon={info?.icon ?? 'book'}
+                tone="lavender"
+                title={name}
+                sub={
+                  goal > 0
+                    ? `${minutes} of ${goal} min a week`
+                    : minutes > 0
+                      ? `${minutes} min logged`
+                      : 'No target yet'
+                }
+                value={info?.note ? 'Info' : undefined}
+                chevron
+                onClick={() => setSubjectSheet({ open: true, name })}
+                ariaLabel={`Edit subject ${name}`}
+              />
+            );
+          })}
+        </Group>
+        <p className="tiny">
+          Today&rsquo;s timetable:{' '}
+          {todaySlots(slots).length === 0
+            ? 'nothing scheduled.'
+            : todaySlots(slots)
+                .map((s) => `${s.start} ${s.subject}`)
+                .join(' · ')}
+        </p>
+      </Section>
+      </>
+      )}
+
+      {subjectSheet.open && (
+        <SubjectSheet
+          subject={subjectSheet.name}
+          create={subjectSheet.create}
+          onClose={() => setSubjectSheet({ open: false, name: '' })}
+        />
+      )}
     </>
   );
 }

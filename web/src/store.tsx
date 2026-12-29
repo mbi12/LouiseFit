@@ -21,10 +21,18 @@ import { draftToEntry, sessionFromTimer, validateDraft } from './logic';
 import { timerElapsedMs } from './logic';
 import { restSecondsLeft } from './motivation';
 import { routineRest, routineSets } from './training';
+import { breakFor } from './study';
 import type { Equipment, GroupName } from './library';
 import type {
+  Assignment,
   Entry,
   EntryDraft,
+  Exam,
+  Pomodoro,
+  Priority,
+  Slot,
+  StudyNote,
+  SubjectInfo,
   PersistedState,
   PlanDay,
   Routine,
@@ -34,7 +42,7 @@ import type {
   WorkoutMode,
   WorkoutSession,
 } from './types';
-import { STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
+import { DEFAULT_SUBJECT_INFO, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
 
 interface StoreValue {
   entries: Entry[];
@@ -57,6 +65,43 @@ interface StoreValue {
   setMoveReps: (reps: number) => void;
   /** Move on without ticking the rest of this movement's sets. */
   skipMove: () => void;
+
+  /* ── Study ─────────────────────────────────────────────── */
+  assignments: Assignment[];
+  exams: Exam[];
+  notes: StudyNote[];
+  slots: Slot[];
+  addAssignment: (draft: {
+    title: string;
+    subject: string;
+    due: string;
+    priority?: Priority;
+    notes?: string;
+  }) => string | null;
+  updateAssignment: (id: string, patch: Partial<Assignment>) => void;
+  deleteAssignment: (id: string) => void;
+  addExam: (draft: {
+    title: string;
+    subject: string;
+    date: string;
+    time?: string;
+    notes?: string;
+  }) => string | null;
+  updateExam: (id: string, patch: Partial<Exam>) => void;
+  deleteExam: (id: string) => void;
+  addRevision: (examId: string, text: string) => void;
+  toggleRevision: (examId: string, itemId: string) => void;
+  addNote: (subject: string, body: string, entryId?: string) => string | null;
+  deleteNote: (id: string) => void;
+  addSlot: (draft: { weekday: number; subject: string; start: string; end: string }) => string | null;
+  deleteSlot: (id: string) => void;
+  setSubjectInfo: (name: string, patch: Partial<SubjectInfo>) => void;
+  setPomodoro: (patch: Partial<Pomodoro>) => void;
+  /** Start the break that follows the block she just finished. */
+  startBreak: () => void;
+  endBreak: () => void;
+  /** Whole seconds left of a break, or null. */
+  breakLeft: number | null;
   /** `targetSets` drives the set chips; `restSeconds` the rest between them. */
   startWorkout: (activity: string, targetSets?: number, restSeconds?: number) => void;
   /** Starts a saved routine as a live session, target sets included. */
@@ -119,11 +164,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Tick only while a session is running, and derive elapsed from timestamps so
   // backgrounding the app or locking the phone cannot lose time.
   useEffect(() => {
-    if (!state.timer.running) return;
+    const breaking = state.timer.breakUntil != null;
+    if (!state.timer.running && !breaking) return;
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [state.timer.running]);
+  }, [state.timer.running, state.timer.breakUntil]);
 
   // The live workout needs its own clock too — it is the one on screen while
   // she is training, so it has to move every second, rest countdown included.
@@ -177,7 +223,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const startTimer = useCallback(() => {
     const stamp = Date.now();
     setNow(stamp);
-    patchTimer((t) => ({ ...t, running: true, startedAt: stamp }));
+    // Starting a block also ends any break that was on the clock.
+    patchTimer((t) => ({ ...t, running: true, startedAt: stamp, breakUntil: null }));
   }, [patchTimer]);
 
   const pauseTimer = useCallback(() => {
@@ -569,6 +616,217 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const addAssignment = useCallback(
+    (draft: { title: string; subject: string; due: string; priority?: Priority; notes?: string }) => {
+      const title = draft.title.trim().slice(0, 120);
+      if (!title) return null;
+      const due = new Date(draft.due);
+      if (Number.isNaN(due.getTime())) return null;
+      const id = newId();
+      setState((s) => ({
+        ...s,
+        assignments: [
+          {
+            id,
+            title,
+            subject: draft.subject || 'Other',
+            due: due.toISOString(),
+            priority: draft.priority ?? 'normal',
+            status: 'todo' as const,
+            notes: draft.notes?.trim() ? draft.notes.trim().slice(0, 1000) : undefined,
+            createdAt: new Date().toISOString(),
+          },
+          ...s.assignments,
+        ].slice(0, 200),
+      }));
+      return id;
+    },
+    [],
+  );
+
+  const updateAssignment = useCallback((id: string, patch: Partial<Assignment>) => {
+    setState((s) => ({
+      ...s,
+      assignments: s.assignments.map((a) => {
+        if (a.id !== id) return a;
+        const next: Assignment = { ...a, ...patch };
+        if (next.status === 'done' && a.status !== 'done') next.doneAt = new Date().toISOString();
+        if (next.status !== 'done') delete next.doneAt;
+        return next;
+      }),
+    }));
+  }, []);
+
+  const deleteAssignment = useCallback((id: string) => {
+    setState((s) => ({ ...s, assignments: s.assignments.filter((a) => a.id !== id) }));
+  }, []);
+
+  const addExam = useCallback(
+    (draft: { title: string; subject: string; date: string; time?: string; notes?: string }) => {
+      const title = draft.title.trim().slice(0, 120);
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) return null;
+      const id = newId();
+      setState((s) => ({
+        ...s,
+        exams: [
+          ...s.exams,
+          {
+            id,
+            title,
+            subject: draft.subject || 'Other',
+            date: draft.date,
+            time: draft.time,
+            notes: draft.notes?.trim() ? draft.notes.trim().slice(0, 1000) : undefined,
+            revision: [],
+            done: false,
+          },
+        ].slice(-50),
+      }));
+      return id;
+    },
+    [],
+  );
+
+  const updateExam = useCallback((id: string, patch: Partial<Exam>) => {
+    setState((s) => ({ ...s, exams: s.exams.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
+  }, []);
+
+  const deleteExam = useCallback((id: string) => {
+    setState((s) => ({ ...s, exams: s.exams.filter((e) => e.id !== id) }));
+  }, []);
+
+  const addRevision = useCallback((examId: string, text: string) => {
+    const clean = text.trim().slice(0, 200);
+    if (!clean) return;
+    setState((s) => ({
+      ...s,
+      exams: s.exams.map((e) =>
+        e.id === examId
+          ? {
+              ...e,
+              revision: [...e.revision, { id: newId(), text: clean, done: false }].slice(0, 50),
+            }
+          : e,
+      ),
+    }));
+  }, []);
+
+  const toggleRevision = useCallback((examId: string, itemId: string) => {
+    setState((s) => ({
+      ...s,
+      exams: s.exams.map((e) =>
+        e.id === examId
+          ? {
+              ...e,
+              revision: e.revision.map((r) => (r.id === itemId ? { ...r, done: !r.done } : r)),
+            }
+          : e,
+      ),
+    }));
+  }, []);
+
+  const addNote = useCallback((subject: string, body: string, entryId?: string) => {
+    const clean = body.trim().slice(0, 4000);
+    if (!clean) return null;
+    const id = newId();
+    setState((s) => ({
+      ...s,
+      notes: [
+        {
+          id,
+          subject: subject || 'Other',
+          body: clean,
+          createdAt: new Date().toISOString(),
+          entryId,
+        },
+        ...s.notes,
+      ].slice(0, 300),
+    }));
+    return id;
+  }, []);
+
+  const deleteNote = useCallback((id: string) => {
+    setState((s) => ({ ...s, notes: s.notes.filter((n) => n.id !== id) }));
+  }, []);
+
+  const addSlot = useCallback(
+    (draft: { weekday: number; subject: string; start: string; end: string }) => {
+      if (draft.end <= draft.start) return null;
+      const id = newId();
+      setState((s) => ({
+        ...s,
+        slots: [
+          ...s.slots,
+          {
+            id,
+            weekday: Math.min(6, Math.max(0, Math.round(draft.weekday))),
+            subject: draft.subject || 'Other',
+            start: draft.start,
+            end: draft.end,
+          },
+        ].slice(-60),
+      }));
+      return id;
+    },
+    [],
+  );
+
+  const deleteSlot = useCallback((id: string) => {
+    setState((s) => ({ ...s, slots: s.slots.filter((x) => x.id !== id) }));
+  }, []);
+
+  const setSubjectInfo = useCallback((name: string, patch: Partial<SubjectInfo>) => {
+    const clean = name.trim().slice(0, 30);
+    if (!clean) return;
+    setState((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        subjectInfo: {
+          ...s.settings.subjectInfo,
+          [clean]: { ...(s.settings.subjectInfo[clean] ?? DEFAULT_SUBJECT_INFO), ...patch },
+        },
+      },
+    }));
+  }, []);
+
+  const setPomodoro = useCallback((patch: Partial<Pomodoro>) => {
+    setState((s) => ({
+      ...s,
+      settings: { ...s.settings, pomodoro: { ...s.settings.pomodoro, ...patch } },
+    }));
+  }, []);
+
+  const startBreak = useCallback(() => {
+    const stamp = Date.now();
+    setNow(stamp);
+    setState((s) => {
+      const blocks = s.timer.blocksDone ?? 0;
+      const minutes = breakFor(s.settings.pomodoro, blocks);
+      return {
+        ...s,
+        timer: {
+          ...s.timer,
+          running: false,
+          startedAt: null,
+          accumulatedMs: 0,
+          breakUntil: stamp + minutes * 60_000,
+          blocksDone: blocks + 1,
+        },
+      };
+    });
+  }, []);
+
+  const endBreak = useCallback(() => {
+    patchTimer((t) => ({
+      ...t,
+      breakUntil: null,
+      accumulatedMs: 0,
+      startedAt: null,
+      running: false,
+    }));
+  }, [patchTimer]);
+
   const clearAllData = useCallback(() => {
     clearState();
     setState(emptyState());
@@ -617,6 +875,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setMoveWeight,
       setMoveReps,
       skipMove,
+      assignments: state.assignments,
+      exams: state.exams,
+      notes: state.notes,
+      slots: state.slots,
+      addAssignment,
+      updateAssignment,
+      deleteAssignment,
+      addExam,
+      updateExam,
+      deleteExam,
+      addRevision,
+      toggleRevision,
+      addNote,
+      deleteNote,
+      addSlot,
+      deleteSlot,
+      setSubjectInfo,
+      setPomodoro,
+      startBreak,
+      endBreak,
+      breakLeft: restSecondsLeft(state.timer.breakUntil ?? null, now),
       startWorkout,
       startRoutine,
       pauseWorkout,
@@ -686,6 +965,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setMoveWeight,
       setMoveReps,
       skipMove,
+      addAssignment,
+      updateAssignment,
+      deleteAssignment,
+      addExam,
+      updateExam,
+      deleteExam,
+      addRevision,
+      toggleRevision,
+      addNote,
+      deleteNote,
+      addSlot,
+      deleteSlot,
+      setSubjectInfo,
+      setPomodoro,
+      startBreak,
+      endBreak,
     ],
   );
 
