@@ -205,6 +205,8 @@ export const WORKOUT_ACTIVITIES = [
   'Strength training',
   'Running',
   'Walking',
+  'Cycling',
+  'Rowing',
   'Yoga',
   'Dance',
   'Netball',
@@ -212,7 +214,15 @@ export const WORKOUT_ACTIVITIES = [
   'Other',
 ] as const;
 
-export const CARDIO_ACTIVITIES = new Set(['Running', 'Walking', 'Dance', 'Netball', 'Football']);
+export const CARDIO_ACTIVITIES = new Set([
+  'Running',
+  'Walking',
+  'Cycling',
+  'Rowing',
+  'Dance',
+  'Netball',
+  'Football',
+]);
 
 export function workoutModeFor(activity: string): WorkoutMode {
   return CARDIO_ACTIVITIES.has(activity) ? 'cardio' : 'strength';
