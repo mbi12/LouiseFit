@@ -199,3 +199,4 @@ an import/export round-trip test on a real file.
 **The honest next step is yours:** open it on the phone, run through the six unverified items in §5,
 and tell me what feels wrong. Touch, timing and legibility are exactly what no test in this repo can
 answer.
+
