@@ -1,3 +1,5 @@
+import type { Equipment, GroupName } from './library';
+
 export type EntryKind = 'study' | 'workout';
 
 export type WorkoutMode = 'strength' | 'cardio';
@@ -19,6 +21,25 @@ export interface Entry {
   notes?: string;
   /** The routine this session came from, when it came from one. */
   routineId?: string;
+  /** What she actually did, movement by movement, when the session came from a routine. */
+  moves?: LoggedMove[];
+}
+
+/** One movement as it was actually completed. */
+export interface LoggedMove {
+  name: string;
+  sets: number;
+  reps: number;
+  weightKg?: number;
+}
+
+/** One movement inside a live session, with what she has ticked off so far. */
+export interface SessionMove {
+  name: string;
+  targetSets: number;
+  sets: number;
+  reps: number;
+  weightKg?: number;
 }
 
 /** One movement inside a saved routine. */
@@ -77,6 +98,13 @@ export type PlanDay = (typeof PLAN_DAYS)[number];
 /** Which routine she means to do on each weekday. Missing = a rest day. */
 export type WeekPlan = Partial<Record<PlanDay, string>>;
 
+/** A movement she added to the library herself. */
+export interface CustomExercise {
+  name: string;
+  group: GroupName;
+  equipment: Equipment;
+}
+
 /** Something she does that isn't in the built-in list, and how she logs it. */
 export interface CustomActivity {
   name: string;
@@ -100,6 +128,16 @@ export interface Settings {
   plan: WeekPlan;
   /** Which Home cards she keeps. */
   dashboard: DashboardPrefs;
+  /** Movements she starred in the library. */
+  favouriteExercises: string[];
+  /** Movements she added herself. */
+  exercises: CustomExercise[];
+  /** Only used for the calorie estimate, which is labelled as one. */
+  bodyWeightKg?: number;
+  /** Workouts she aims for in a week. */
+  weeklyWorkouts: number;
+  /** Minutes of movement she aims for in a week. */
+  weeklyMoveMinutes: number;
 }
 
 export interface TimerState {
@@ -126,6 +164,10 @@ export interface WorkoutSession {
   restSeconds: number;
   /** Set when the session was started from a saved routine. */
   routineId?: string;
+  /** Movement by movement, when the session came from a routine. Empty otherwise. */
+  moves: SessionMove[];
+  /** Which movement she is on. */
+  moveIndex: number;
   /** Epoch ms when the rest between sets ends; null when not resting. */
   restUntil: number | null;
 }

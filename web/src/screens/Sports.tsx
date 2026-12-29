@@ -9,6 +9,7 @@ import {
   Row,
   Section,
   Segmented,
+  Sheet,
   Stepper,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -32,6 +33,7 @@ import {
   type WorkoutMode,
 } from '../types';
 import { RoutineSheet } from '../components/RoutineSheet';
+import { ExerciseLibrary } from '../components/ExerciseLibrary';
 import {
   beaten,
   lastPerformance,
@@ -41,6 +43,7 @@ import {
   routineSummary,
   routineSets,
 } from '../training';
+import { estimateCalories, goalProgress } from '../fitness';
 import { haptic } from '../haptics';
 import { prompt, sessionLabel } from '../motivation';
 
@@ -62,6 +65,11 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
     discardWorkout,
     finishWorkout,
     setPlanDay,
+    currentMove,
+    nextMove,
+    setMoveWeight,
+    setMoveReps,
+    skipMove,
   } = useStore();
   const notify = useToast();
 
@@ -80,12 +88,17 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
   const [liveWeight, setLiveWeight] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ open: boolean; routine?: Routine }>({ open: false });
+  const [library, setLibrary] = useState(false);
+  const [summary, setSummary] = useState<{ entry: Entry; gains: string[] } | null>(null);
 
   const mode = activityMode(activity, settings.activities);
   const live = workout.startedAt !== null || workout.accumulatedMs > 0 || workout.setsDone > 0;
   const liveMinutes = Math.floor(workoutMs / 60_000);
   // A session started from a routine carries its own set target and rest.
   const liveTarget = workout.targetSets || goalSets;
+  // Starting from a routine means the session walks her through its movements,
+  // one at a time, and records each one separately.
+  const move = currentMove;
   // Cardio has no sets to tick: only show the chips when there is a target.
   const chipCount = mode === 'strength' ? Math.max(1, liveTarget) : liveTarget;
   const nudge = useMemo(
@@ -97,10 +110,16 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
   const trainedToday = entries.some(
     (e) => e.kind === 'workout' && isSameDay(new Date(e.date), new Date()),
   );
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const monthWorkouts = entries.filter(
+    (e) => e.kind === 'workout' && new Date(e.date).getTime() >= monthStart.getTime(),
+  ).length;
 
   const week = weekRange(0);
   const weekWorkouts = workoutCount(entries, week);
   const weekMoveMin = workoutMinutes(entries, week);
+  const goalWorkouts = goalProgress(weekWorkouts, settings.weeklyWorkouts);
+  const goalMinutes = goalProgress(weekMoveMin, settings.weeklyMoveMinutes);
   const history = entries
     .filter((e) => e.kind === 'workout')
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -158,7 +177,11 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
               <ProgressRing
                 fraction={liveTarget > 0 ? Math.min(1, workout.setsDone / liveTarget) : 0}
                 label={formatClock(workoutMs)}
-                sub={sessionLabel(workout.activity, workout.setsDone, liveTarget)}
+                sub={
+                  move
+                    ? `${move.name} · set ${Math.min(move.sets + 1, move.targetSets)} of ${move.targetSets}`
+                    : sessionLabel(workout.activity, workout.setsDone, liveTarget)
+                }
                 size={190}
                 stroke={13}
               />
@@ -185,41 +208,73 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
                   })}
             </p>
 
-            {chipCount > 0 && (
-              <div className="chip-row" role="group" aria-label="Set progress">
-                {Array.from({ length: chipCount }, (_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="chip chip--accent"
-                    aria-pressed={i < workout.setsDone}
-                    // Only the next set is live: press it, rest, press the next.
-                    disabled={i !== workout.setsDone}
-                    onClick={() => {
-                      // Tapping an unfilled set ticks it off — press a set, rest, repeat.
-                      haptic('medium');
-                      addSet();
-                    }}
-                    aria-label={`Set ${i + 1}${i < workout.setsDone ? ' done' : ''}`}
-                  >
-                    {i < workout.setsDone ? '✓' : i + 1}
-                  </button>
-                ))}
+            {(() => {
+              const total = move ? move.targetSets : chipCount;
+              const done = move ? move.sets : workout.setsDone;
+              if (total <= 0) return null;
+              return (
+                <div className="chip-row" role="group" aria-label="Set progress">
+                  {Array.from({ length: total }, (_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="chip chip--accent"
+                      aria-pressed={i < done}
+                      // Only the next set is live: press it, rest, press the next.
+                      disabled={i !== done}
+                      onClick={() => {
+                        // Tapping an unfilled set ticks it off — press a set, rest, repeat.
+                        haptic('medium');
+                        addSet();
+                      }}
+                      aria-label={`Set ${i + 1}${i < done ? ' done' : ''}`}
+                    >
+                      {i < done ? '✓' : i + 1}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+
+            {move && (
+              <div className="live__move">
+                <Stepper
+                  label={`Reps for ${move.name}`}
+                  value={move.reps}
+                  onChange={setMoveReps}
+                  min={1}
+                  max={100}
+                />
+                {nextMove && <p className="tiny">Next: {nextMove.name}</p>}
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm btn--block"
+                  onClick={() => {
+                    haptic('light');
+                    skipMove();
+                  }}
+                >
+                  Skip {move.name}
+                </button>
               </div>
             )}
 
             {mode === 'strength' && (
               <div className="field">
                 <label className="field__label" htmlFor="live-weight">
-                  Heaviest set in kg (optional)
+                  {move ? `Weight for ${move.name} in kg` : 'Heaviest set in kg (optional)'}
                 </label>
                 <input
                   id="live-weight"
                   className="input"
                   inputMode="decimal"
                   placeholder="e.g. 20"
-                  value={liveWeight}
-                  onChange={(e) => setLiveWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+                  value={move ? (move.weightKg ? String(move.weightKg) : '') : liveWeight}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^0-9.]/g, '');
+                    if (move) setMoveWeight(raw ? Number(raw) : undefined);
+                    else setLiveWeight(raw);
+                  }}
                 />
               </div>
             )}
@@ -299,9 +354,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
                   // A personal best is worth saying out loud, once.
                   const gains = beaten(bests, recordsFor([saved, ...entries]));
                   haptic(gains.length > 0 ? 'strong' : 'medium');
-                  notify(
-                    gains.length > 0 ? gains[0] : `Saved ${saved.title} — ${formatClock(workoutMs)}`,
-                  );
+                  setSummary({ entry: saved, gains });
                   setDistance('');
                   setNotes('');
                   setLiveWeight('');
@@ -476,6 +529,15 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
           <button
             type="button"
             className="btn btn--secondary btn--block"
+            onClick={() => setLibrary(true)}
+          >
+            <Icon name="book" size={16} />
+            Exercise library
+          </button>
+
+          <button
+            type="button"
+            className="btn btn--secondary btn--block"
             onClick={() => {
               haptic('medium');
               setError(null);
@@ -612,16 +674,57 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
             icon="dumbbell"
             label="Workouts"
             value={String(weekWorkouts)}
-            hint={weekWorkouts === 0 ? 'None yet' : 'Sessions logged'}
+            hint={
+              settings.weeklyWorkouts > 0
+                ? goalWorkouts.met
+                  ? `goal ${settings.weeklyWorkouts} · met`
+                  : `of ${settings.weeklyWorkouts}`
+                : 'Sessions logged'
+            }
           />
           <Mini
             tone="peach"
             icon="timer"
             label="Minutes moved"
             value={String(weekMoveMin)}
-            hint="Cardio only"
+            hint={settings.weeklyMoveMinutes > 0 ? `goal ${settings.weeklyMoveMinutes}` : 'Cardio only'}
           />
         </div>
+        <Card flat>
+          <span className="field__label">Against your goals</span>
+          <div className="goal">
+            <div className="row-between">
+              <span className="tiny">Workouts</span>
+              <span className="tiny">
+                {goalWorkouts.done} / {goalWorkouts.target}
+              </span>
+            </div>
+            <div className="bar" aria-hidden="true">
+              <div
+                className="bar__fill"
+                style={{ width: `${Math.round(goalWorkouts.fraction * 100)}%` }}
+              />
+            </div>
+          </div>
+          <div className="goal">
+            <div className="row-between">
+              <span className="tiny">Minutes moving</span>
+              <span className="tiny">
+                {goalMinutes.done} / {goalMinutes.target}
+              </span>
+            </div>
+            <div className="bar" aria-hidden="true">
+              <div
+                className="bar__fill"
+                style={{ width: `${Math.round(goalMinutes.fraction * 100)}%` }}
+              />
+            </div>
+          </div>
+          <p className="tiny" style={{ marginTop: 8 }}>
+            {monthWorkouts} {monthWorkouts === 1 ? 'workout' : 'workouts'} this month. These goals are
+            yours to set in Profile.
+          </p>
+        </Card>
       </Section>
 
       <Section title="Workout history">
@@ -654,6 +757,83 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
         )}
       </Section>
       {sheet.open && <RoutineSheet routine={sheet.routine} onClose={() => setSheet({ open: false })} />}
+      {library && <ExerciseLibrary onClose={() => setLibrary(false)} />}
+      {summary && (
+        <Sheet title="Session saved" onClose={() => setSummary(null)}>
+          <div className="summary">
+            <span className="summary__value">{summary.entry.minutes ?? summary.entry.sets ?? 0}</span>
+            <span className="summary__label">
+              {summary.entry.minutes
+                ? `minutes · ${summary.entry.title}`
+                : `sets · ${summary.entry.title}`}
+            </span>
+          </div>
+
+          <p className="tiny">
+            {summary.entry.sets
+              ? `${summary.entry.sets} ${summary.entry.sets === 1 ? 'set' : 'sets'}${
+                  summary.entry.reps ? ` × ${summary.entry.reps}` : ''
+                }${summary.entry.weightKg ? ` at ${summary.entry.weightKg} kg` : ''}`
+              : `${summary.entry.minutes ?? 0} min`}
+            {summary.entry.distanceKm ? ` · ${summary.entry.distanceKm} km` : ''}
+          </p>
+
+          {summary.entry.moves && summary.entry.moves.length > 0 && (
+            <div className="summary__moves">
+              {summary.entry.moves.map((m) => (
+                <div className="row-between" key={m.name}>
+                  <span className="tiny">{m.name}</span>
+                  <span className="tiny">
+                    {m.sets} × {m.reps}
+                    {m.weightKg ? ` · ${m.weightKg} kg` : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {summary.entry.minutes ? (
+            estimateCalories({
+              activity: summary.entry.title,
+              minutes: summary.entry.minutes,
+              weightKg: settings.bodyWeightKg,
+            }) !== null ? (
+              <p className="tiny">
+                About{' '}
+                {estimateCalories({
+                  activity: summary.entry.title,
+                  minutes: summary.entry.minutes,
+                  weightKg: settings.bodyWeightKg,
+                })}{' '}
+                kcal — an estimate from the activity and the weight you entered, not a measurement.
+              </p>
+            ) : (
+              <p className="tiny">
+                Add your weight in Profile and this can estimate the calories. It would still be an
+                estimate.
+              </p>
+            )
+          ) : null}
+
+          {summary.gains.length > 0 && (
+            <div className="summary__best">
+              <Icon name="sparkle" size={16} />
+              <span>{summary.gains.join(' · ')}</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn btn--primary btn--block"
+            onClick={() => {
+              setSummary(null);
+              haptic('light');
+            }}
+          >
+            Done
+          </button>
+        </Sheet>
+      )}
     </>
   );
 }

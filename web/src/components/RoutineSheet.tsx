@@ -4,9 +4,10 @@ import { Segmented, Sheet } from './ui';
 import { Icon } from './Icon';
 import { useToast } from './Toast';
 import { haptic } from '../haptics';
-import { LIBRARY_GROUPS, inGroup, type GroupName } from '../library';
+import { LIBRARY_GROUPS, searchExercises, type GroupName } from '../library';
 import { routineSummary } from '../training';
 import { activityMode, activityOptions, type Routine, type RoutineExercise } from '../types';
+import { ExerciseLibrary } from './ExerciseLibrary';
 import { newId } from '../storage';
 
 const REST_CHOICES = [30, 45, 60, 90, 120, 180];
@@ -25,7 +26,7 @@ export function RoutineSheet({
   routine?: Routine;
   onClose: () => void;
 }) {
-  const { settings, saveRoutine, deleteRoutine, startRoutine } = useStore();
+  const { settings, saveRoutine, deleteRoutine, startRoutine, duplicateRoutine } = useStore();
   const notify = useToast();
 
   const [name, setName] = useState(routine?.name ?? '');
@@ -33,11 +34,25 @@ export function RoutineSheet({
   const [items, setItems] = useState<RoutineExercise[]>(routine?.exercises ?? []);
   const [group, setGroup] = useState<GroupName>('Legs & glutes');
   const [custom, setCustom] = useState('');
+  const [query, setQuery] = useState('');
+  const [favouritesOnly, setFavouritesOnly] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const mode = activityMode(activity, settings.activities);
   const options = useMemo(() => activityOptions(settings.activities), [settings.activities]);
+  const matches = useMemo(
+    () =>
+      searchExercises({
+        query,
+        group,
+        favouritesOnly,
+        favourites: settings.favouriteExercises,
+        custom: settings.exercises,
+      }).slice(0, 16),
+    [query, group, favouritesOnly, settings.favouriteExercises, settings.exercises],
+  );
 
   function addExercise(exerciseName: string) {
     const clean = exerciseName.trim().slice(0, 40);
@@ -49,6 +64,18 @@ export function RoutineSheet({
     setItems((list) => [...list, { name: clean, sets: 3, reps: 12, restSeconds: 60 }]);
     setCustom('');
     setError(null);
+    haptic('light');
+  }
+
+  function move(index: number, by: number) {
+    setItems((list) => {
+      const next = [...list];
+      const target = index + by;
+      if (target < 0 || target >= next.length) return list;
+      const [item] = next.splice(index, 1);
+      next.splice(target, 0, item);
+      return next;
+    });
     haptic('light');
   }
 
@@ -127,17 +154,37 @@ export function RoutineSheet({
                 <div className="routine-item" key={`${item.name}-${i}`}>
                   <div className="routine-item__head">
                     <span className="routine-item__name">{item.name}</span>
-                    <button
-                      type="button"
-                      className="routine-item__remove"
-                      onClick={() => {
-                        setItems((list) => list.filter((_, j) => j !== i));
-                        haptic('light');
-                      }}
-                      aria-label={`Remove ${item.name}`}
-                    >
-                      <Icon name="close" size={14} />
-                    </button>
+                    <span className="routine-item__tools">
+                      <button
+                        type="button"
+                        className="routine-item__remove"
+                        onClick={() => move(i, -1)}
+                        disabled={i === 0}
+                        aria-label={`Move ${item.name} earlier`}
+                      >
+                        <Icon name="chevronLeft" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="routine-item__remove"
+                        onClick={() => move(i, 1)}
+                        disabled={i === items.length - 1}
+                        aria-label={`Move ${item.name} later`}
+                      >
+                        <Icon name="chevronRight" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="routine-item__remove"
+                        onClick={() => {
+                          setItems((list) => list.filter((_, j) => j !== i));
+                          haptic('light');
+                        }}
+                        aria-label={`Remove ${item.name}`}
+                      >
+                        <Icon name="close" size={14} />
+                      </button>
+                    </span>
                   </div>
                   <div className="routine-item__fields">
                     <label className="routine-item__field">
@@ -205,6 +252,14 @@ export function RoutineSheet({
 
           <div className="field">
             <span className="field__label">Add a move</span>
+            <input
+              className="input"
+              type="search"
+              placeholder="Search the library"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search the exercise library"
+            />
             <Segmented
               label="Muscle group"
               value={group}
@@ -212,18 +267,35 @@ export function RoutineSheet({
               onChange={(g) => setGroup(g as GroupName)}
             />
             <div className="chip-row" role="group" aria-label="Exercises">
-              {inGroup(group).map((ex) => (
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={favouritesOnly}
+                onClick={() => setFavouritesOnly((v) => !v)}
+              >
+                ★
+              </button>
+              {matches.map(({ exercise }) => (
                 <button
-                  key={ex.name}
+                  key={exercise.name}
                   type="button"
                   className="chip"
-                  onClick={() => addExercise(ex.name)}
-                  title={ex.cue}
+                  onClick={() => addExercise(exercise.name)}
+                  title={exercise.cue}
                 >
-                  {ex.name}
+                  {exercise.name}
                 </button>
               ))}
+              {matches.length === 0 && <span className="tiny">No match — add your own below.</span>}
             </div>
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm btn--block"
+              onClick={() => setBrowsing(true)}
+            >
+              <Icon name="book" size={15} />
+              Browse the whole library
+            </button>
           </div>
 
           <div className="field">
@@ -275,6 +347,19 @@ export function RoutineSheet({
             type="button"
             className="btn btn--secondary btn--block"
             onClick={() => {
+              const id = duplicateRoutine(routine.id);
+              haptic('light');
+              notify(id ? 'Routine duplicated' : 'Routine list is full');
+              if (id) onClose();
+            }}
+          >
+            <Icon name="plus" size={16} />
+            Duplicate this routine
+          </button>
+          <button
+            type="button"
+            className="btn btn--secondary btn--block"
+            onClick={() => {
               startRoutine({ ...routine, name: name.trim() || routine.name, activity, mode, exercises: items });
               haptic('medium');
               notify(`Started ${name.trim() || routine.name}`);
@@ -318,6 +403,9 @@ export function RoutineSheet({
             </button>
           )}
         </>
+      )}
+      {browsing && (
+        <ExerciseLibrary onClose={() => setBrowsing(false)} onPick={(name) => addExercise(name)} />
       )}
     </Sheet>
   );

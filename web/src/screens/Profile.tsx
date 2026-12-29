@@ -17,6 +17,7 @@ export function ProfileScreen() {
   const [confirmClear, setConfirmClear] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [weight, setWeight] = useState(settings.bodyWeightKg ? String(settings.bodyWeightKg) : '');
 
   async function restore(file: File) {
     setImportError(null);
@@ -149,6 +150,52 @@ export function ProfileScreen() {
             format={(v) => `${v} min`}
           />
           <p className="tiny">Weekly targets on Progress are this goal × 7.</p>
+        </Card>
+      </Section>
+
+      <Section title="Training goals">
+        <Card>
+          <Stepper
+            label="Workouts per week"
+            value={settings.weeklyWorkouts}
+            onChange={(v) => updateSettings({ weeklyWorkouts: v })}
+            min={0}
+            max={14}
+            format={(v) => (v === 0 ? 'No target' : String(v))}
+          />
+          <Stepper
+            label="Minutes moving per week"
+            value={settings.weeklyMoveMinutes}
+            onChange={(v) => updateSettings({ weeklyMoveMinutes: v })}
+            min={0}
+            max={900}
+            step={15}
+            format={(v) => (v === 0 ? 'No target' : `${v} min`)}
+          />
+          <div className="field">
+            <label className="field__label" htmlFor="body-weight">
+              Body weight in kg (optional)
+            </label>
+            <input
+              id="body-weight"
+              className="input"
+              inputMode="decimal"
+              placeholder="e.g. 62"
+              value={weight}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/[^0-9.]/g, '');
+                setWeight(raw);
+                const n = Number(raw);
+                updateSettings({
+                  bodyWeightKg: raw && n >= 25 && n <= 250 ? n : undefined,
+                });
+              }}
+            />
+          </div>
+          <p className="tiny">
+            Used for one thing only: estimating the calories in a cardio session. It is never shown
+            anywhere else, and it never leaves this device. Leave it blank and no estimate appears.
+          </p>
         </Card>
       </Section>
 
