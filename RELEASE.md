@@ -31,7 +31,7 @@ Deployment is Vercel with the project root set to `web/` and the framework prese
 environment variables, no build settings beyond the default. Icons are regenerated from the emblem
 with `node scripts/make-icons.mjs` (needs `npm i --no-save @napi-rs/canvas`).
 
-**Bundle:** 16 precache entries, 577 KiB on disk — 363 KiB of JS (106 gzipped), 40 KiB of CSS
+**Bundle:** 18 precache files, 559 KiB precached — 363 KiB of JS (106 gzipped), 40 KiB of CSS
 (9 gzipped), four Rubik subsets at ~18 KiB each, one 44 KiB photograph.
 
 ---

@@ -330,6 +330,7 @@ export function HomeScreen({
                 type="button"
                 className="btn btn--secondary"
                 aria-label="Remove a glass"
+                disabled={glasses === 0}
                 onClick={() => {
                   addWater(-1);
                   haptic('light');

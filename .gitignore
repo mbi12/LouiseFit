@@ -34,3 +34,6 @@ xcuserdata/
 # Archives — source belongs in the repo, not zips
 *.zip
 *.ipa
+
+# Download bundles made on request (not part of the project)
+LouiseFit-1.0-*.zip
