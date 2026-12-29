@@ -2,9 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Fixed scale: no pinch, no double-tap zoom, no automatic zoom into a
+         focused field. iOS ignores the scale locks in Safari, so noZoom.ts also
+         refuses the gesture itself; a WKWebView does honour them. -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5"
+      content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <title>LouiseFit</title>
     <meta name="theme-color" content="#fdeef4" />
@@ -16,7 +19,7 @@
     <meta name="format-detection" content="telephone=no" />
     <!-- Nothing here follows a link off this site, and nothing should leak the URL if it did. -->
     <meta name="referrer" content="no-referrer" />
-    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
     <link rel="preload" as="image" href="/media/petals.jpg" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
   </head>

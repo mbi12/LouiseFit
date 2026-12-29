@@ -1,0 +1,12 @@
+{
+  "appId": "fit.louisefit.app",
+  "appName": "LouiseFit",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#fdeef4",
+    "scrollEnabled": false,
+    "limitsNavigationsToAppBoundDomains": true
+  },
+  "backgroundColor": "#fdeef4"
+}
