@@ -20,6 +20,21 @@ LouiseFit gets onto a phone today.
 2. Tap **Share**, then **Add to Home Screen**.
 3. Launch it from the home screen: full screen, own icon, works offline.
 
+## Design system
+
+Taken from the Stitch project's design system, and used verbatim:
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| Primary | `#FFB0CD` | focus ring, primary buttons, active tab, study bars |
+| Secondary | `#D3BBFF` | study accents, weekly ring, segmented controls |
+| Tertiary | `#FFB59C` | "minutes moved" and cardio accents |
+| Surface | `#191116` | app canvas, dark theme base |
+
+Type is **Rubik**, self-hosted via `@fontsource/rubik` (latin subset only) so it renders
+offline instead of reaching for Google Fonts. The app icon is generated from
+`web/public/favicon.svg` in the same palette.
+
 ## Features
 
 **Home** — greeting with your name and the date, today's focus ring against your daily goal,
@@ -57,7 +72,7 @@ Honest list, because faked functionality is worse than none:
   notification while it is closed without a push server, and no server is invented here. The
   reminder fires the next time you open the app after your reminder time, if you are behind your
   goal. The UI says this in plain words.
-- ⚠️ Light theme only, matching the design system.
+- ⚠️ Dark theme only, per the design system's `#191116` surface.
 - ❌ No accounts, sync, HealthKit or App Store build. None are faked.
 
 ## Development
