@@ -283,6 +283,25 @@ jobs:
           } > "$RUNNER_TEMP/report.md"
           cat "$RUNNER_TEMP/report.md"
 
+      # `gh` has to be told which repository: this step runs from $RUNNER_TEMP,
+      # where there is no checkout for it to infer the remote from.
+      - name: Attach the IPA to the release when this is a tag
+        if: startsWith(github.ref, 'refs/tags/v') && success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -o pipefail
+          IPA=$(ls "$RUNNER_TEMP"/LouiseFit-*.ipa)
+          echo "tag $TAG\nfile $(basename "$IPA")" | tee -a "$RUNNER_TEMP/release.log"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || \
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "LouiseFit $TAG" \
+              --notes "LouiseFit for Android and iOS. Install the file for the phone you have." \
+              2>&1 | tee -a "$RUNNER_TEMP/release.log" || true
+          gh release upload "$TAG" "$IPA" --repo "$GITHUB_REPOSITORY" --clobber \
+            2>&1 | tee -a "$RUNNER_TEMP/release.log"
+
       - name: Record the result
         if: always()
         env:
@@ -300,7 +319,8 @@ jobs:
           except FileNotFoundError:
               pass
           lines = []
-          for path in (os.path.join(os.environ["RUNNER_TEMP"], "build.log"),):
+          for path in (os.path.join(os.environ["RUNNER_TEMP"], n)
+                       for n in ("report.md", "release.log", "build.log")):
               try:
                   with open(path, errors="replace") as f:
                       lines += f.readlines()
@@ -335,12 +355,3 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-      - name: Attach the IPA to the release when this is a tag
-        if: startsWith(github.ref, 'refs/tags/v') && success()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd "$RUNNER_TEMP"
-          gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1 || \
-            gh release create "${GITHUB_REF_NAME}" --title "LouiseFit ${GITHUB_REF_NAME}" --notes "LouiseFit for Android and iOS. Download the file for the phone you have." || true
-          gh release upload "${GITHUB_REF_NAME}" LouiseFit-*.ipa --clobber
