@@ -37,6 +37,27 @@ Updates land on their own. The service worker is generated with `skipWaiting` an
 every tab to close. The one thing iOS *does* cache hard is the home-screen icon: to pick up a new
 one, delete the icon and add it again.
 
+## The iPhone app (compiled by GitHub, signed with her Apple ID)
+
+The Xcode project is compiled on GitHub's macOS runners — no Mac of your own is needed to *build*
+it, and no store is involved anywhere.
+
+1. GitHub → **Actions** → **Native apps** → the newest green run → **Artifacts** →
+   `LouiseFit-iOS`. Unzip it to get `LouiseFit-<commit>.ipa`.
+2. On a **Windows PC or a Mac**, install [Sideloadly](https://sideloadly.io) (or AltStore), plug the
+   iPhone in, drop the `.ipa` in, and sign in with any Apple ID — a free one is fine.
+3. The app installs to the home screen and runs for **7 days**; after that, repeat step 2. A paid
+   Apple Developer account removes that limit and lets the workflow sign the `.ipa` itself.
+
+Apple will not run unsigned code, so that signature is the one thing that cannot be automated away
+without an Apple account. Everything before it — compiling, archiving, packaging — happens on the
+runner. With `IOS_CERT_P12_BASE64`, `IOS_CERT_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64` and
+`IOS_TEAM_ID` set as repository secrets, the workflow compiles *and* signs, and the artifact installs
+directly for as long as the certificate lasts.
+
+The app itself: `fit.louisefit.app`, arm64, minimum iOS 14.0, portrait only, fullscreen, the opaque
+app icon and the blush launch screen at 1170×2532.
+
 ## The Android app (an APK you install by hand)
 
 The Android side needs no Mac, no store, and no developer account: GitHub builds the APK, she

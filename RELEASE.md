@@ -24,6 +24,10 @@ number in it was produced by a command, not estimated.
   GitHub Actions workflow that typechecks, runs all 333 tests, builds the web app, syncs it and
   produces a **signed, installable APK** on every push. Signed with a committed sideload key so
   updates install over the previous copy and keep her data. No store, no account, no Mac.
+- *A compiled iPhone app* — the same workflow builds `web/ios` with Xcode on a macOS runner and
+  packages a real `LouiseFit-<sha>.ipa`. Unsigned, because Apple ties signatures to an account:
+  Sideloadly or AltStore signs it on a PC with a free Apple ID (7 days per install), or the
+  certificate secrets make the workflow sign it properly.
 - *An iOS shell* — `web/ios/` is a Capacitor 7 project (bundle id `fit.louisefit.app`, iPhone only,
   portrait, arm64, iOS 14+) wrapping the same build, with the real icon and a launch screen in the
   app's own colours. Generated, configured and synced here; **not compiled or signed**, because
