@@ -143,4 +143,96 @@ if (existsSync(splashSet)) {
   console.log(`ios launch image  ${W}x${H}`);
 }
 
+// ── Android ──────────────────────────────────────────────────────────────────
+// Same emblem, the sizes Android asks for: legacy launcher icons per density, an
+// adaptive-icon foreground with the 66% safe zone, and the launch splash in the
+// app's own colours so there is no white flash and nothing of Capacitor's.
+const androidRes = path.join(root, 'android/app/src/main/res');
+if (existsSync(androidRes)) {
+  const paint = (size) => {
+    const canvas = createCanvas(size, size);
+    const ctx = canvas.getContext('2d');
+    const bg = ctx.createRadialGradient(size * 0.2, size * 0.16, 0, size * 0.5, size * 0.5, size * 0.95);
+    bg.addColorStop(0, '#FFFFFF');
+    bg.addColorStop(0.46, '#FDF0F7');
+    bg.addColorStop(1, '#EFE4FF');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+    return { canvas, ctx };
+  };
+
+  const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+  for (const [density, size] of Object.entries(densities)) {
+    const dir = path.join(androidRes, `mipmap-${density}`);
+    if (!existsSync(dir)) continue;
+
+    const square = paint(size);
+    drawEmblem(square.ctx, size, 0, 0.4, [], size >= 180);
+    await writeFile(path.join(dir, 'ic_launcher.png'), square.canvas.toBuffer('image/png'));
+
+    // Round icon: the same artwork, masked to a circle.
+    const round = paint(size);
+    round.ctx.save();
+    round.ctx.beginPath();
+    round.ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    round.ctx.clip();
+    drawEmblem(round.ctx, size, 0, 0.4, [], size >= 180);
+    round.ctx.restore();
+    await writeFile(path.join(dir, 'ic_launcher_round.png'), round.canvas.toBuffer('image/png'));
+
+    // Adaptive foreground: transparent, emblem inside the 66% safe zone.
+    const fgSize = Math.round(size * 2.25);
+    const fg = createCanvas(fgSize, fgSize);
+    const fgCtx = fg.getContext('2d');
+    const emblem = Math.round(fgSize * 0.66);
+    fgCtx.save();
+    fgCtx.translate((fgSize - emblem) / 2, (fgSize - emblem) / 2);
+    drawEmblem(fgCtx, emblem, 0, 0.4, [], true);
+    fgCtx.restore();
+    await writeFile(path.join(dir, 'ic_launcher_foreground.png'), fg.toBuffer('image/png'));
+  }
+  console.log('android launcher icons  mdpi–xxxhdpi');
+
+  const splashes = {
+    drawable: [720, 1280],
+    'drawable-port-mdpi': [320, 480],
+    'drawable-port-hdpi': [480, 800],
+    'drawable-port-xhdpi': [720, 1280],
+    'drawable-port-xxhdpi': [960, 1600],
+    'drawable-port-xxxhdpi': [1280, 1920],
+  };
+  for (const [dir, [w, h]] of Object.entries(splashes)) {
+    const target = path.join(androidRes, dir);
+    if (!existsSync(target)) continue;
+    const canvas = createCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+    const bg = ctx.createRadialGradient(w * 0.2, h * 0.1, 0, w * 0.5, h * 0.45, h * 0.8);
+    bg.addColorStop(0, '#FFFFFF');
+    bg.addColorStop(0.46, '#FDF0F7');
+    bg.addColorStop(1, '#EFE4FF');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    const emblem = Math.round(w * 0.34);
+    ctx.save();
+    ctx.translate((w - emblem) / 2, (h - emblem) / 2);
+    drawEmblem(ctx, emblem, 0, 0.4, [], true);
+    ctx.restore();
+    await writeFile(path.join(target, 'splash.png'), canvas.toBuffer('image/png'));
+  }
+  console.log('android splash screens  every density');
+
+  // Flat blush behind a flat emblem: a palette costs nothing visible and about
+  // a fifth of the bytes, which matters because these ship inside the APK.
+  try {
+    const dirs = Object.keys(splashes).map((d) => JSON.stringify(path.join(androidRes, d, 'splash.png')));
+    execFileSync('python3', [
+      '-c',
+      `from PIL import Image\nfor f in (${dirs.join(',')},):\n    Image.open(f).convert('RGB').convert('P', palette=Image.ADAPTIVE, colors=256).save(f, optimize=True)`,
+    ]);
+    console.log('android splashes quantised');
+  } catch {
+    console.warn('Could not quantise the Android splashes (no python3 + Pillow).');
+  }
+}
+
 await rm(path.dirname(bundlePath), { recursive: true, force: true });

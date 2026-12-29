@@ -37,6 +37,33 @@ Updates land on their own. The service worker is generated with `skipWaiting` an
 every tab to close. The one thing iOS *does* cache hard is the home-screen icon: to pick up a new
 one, delete the icon and add it again.
 
+## The Android app (an APK you install by hand)
+
+The Android side needs no Mac, no store, and no developer account: GitHub builds the APK, she
+downloads it on the phone and opens it.
+
+1. GitHub → **Actions** → **Android APK** → the newest green run → **Artifacts** →
+   `LouiseFit-APK`. Unzip it to get `LouiseFit-<commit>.apk`.
+2. Send that file to the Android phone (Drive, USB, WhatsApp to herself — anything).
+3. Open it. Android asks once for **Install unknown apps** for whichever app opened the file; allow
+   it, tap **Install**.
+
+`web/android/` is a Capacitor 7 project around the same build: **minSdk 26** (Android 8 and up,
+which is every phone that can run it comfortably), `targetSdk 35`, package `fit.louisefit.app`,
+portrait-locked, keyboard resizing the page instead of covering it, the real emblem as the launcher
+icon (adaptive icon with a safe-zone foreground, plus the round one), the app's blush launch screen,
+and the status bar in the app's own colour.
+
+**Signing:** releases are signed with `web/android/keystore/sideload.p12`, a self-signed key
+committed on purpose and documented in that folder. The same key on every build is what lets a new
+APK install *over* the old one and keep her data. It is for sideloading only — never for the Play
+Store. The web app itself never asks for the network: the manifest's only permission is the one
+Capacitor's own WebView declares.
+
+The workflow runs `npm ci`, the typecheck, all 333 tests, the web build, `cap sync`, then Gradle;
+the APK is uploaded as an artifact on every push to `main` and attached to a release when a `v*` tag
+is pushed.
+
 ## The native app (Xcode project)
 
 There is also a real iOS shell in `web/ios/` — **Capacitor 7** wrapping the same build in a
