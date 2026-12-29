@@ -280,8 +280,8 @@ jobs:
             echo "- icon: $(ls "$APP"/AppIcon*.png 2>/dev/null | head -1 | xargs -r basename)"
             echo "- launch: $(ls "$APP"/Splash*.png 2>/dev/null | head -1 | xargs -r basename)"
             echo "- signature: $(codesign -dv "$APP" 2>&1 | head -2 | tr '\n' ' ' || echo 'unsigned — Sideloadly/AltStore will sign it on a PC')"
-          } >> "$GITHUB_STEP_SUMMARY"
-          cat "$GITHUB_STEP_SUMMARY"
+          } > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md"
 
       - name: Record the result
         if: always()
@@ -295,9 +295,9 @@ jobs:
 
           summary = ""
           try:
-              with open(os.environ["GITHUB_STEP_SUMMARY"], errors="replace") as f:
+              with open(os.path.join(os.environ["RUNNER_TEMP"], "report.md"), errors="replace") as f:
                   summary = f.read()
-          except (KeyError, FileNotFoundError):
+          except FileNotFoundError:
               pass
           lines = []
           for path in (os.path.join(os.environ["RUNNER_TEMP"], "build.log"),):
@@ -344,25 +344,3 @@ jobs:
           gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1 || \
             gh release create "${GITHUB_REF_NAME}" --title "LouiseFit ${GITHUB_REF_NAME}" --notes "LouiseFit for Android and iOS. Download the file for the phone you have." || true
           gh release upload "${GITHUB_REF_NAME}" LouiseFit-*.ipa --clobber
-
-  probe_intel:
-    name: macOS probe (macos-13)
-    runs-on: macos-13
-    timeout-minutes: 20
-    steps:
-      - run: |
-          sw_vers
-          uname -m
-          xcodebuild -version || true
-          pod --version || true
-
-  probe_latest:
-    name: macOS probe (macos-latest)
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - run: |
-          sw_vers
-          uname -m
-          xcodebuild -version || true
-          pod --version || true
