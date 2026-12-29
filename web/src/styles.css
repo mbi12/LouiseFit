@@ -2750,3 +2750,39 @@ button.section__action {
   font-weight: 600;
   color: var(--text);
 }
+
+/* ── Her photo ────────────────────────────────────────────── */
+
+.avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 999px;
+  display: block;
+}
+
+.home-hello__line--letter {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.home-hello__add {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.preview {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}

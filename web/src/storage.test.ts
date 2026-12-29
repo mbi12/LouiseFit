@@ -282,7 +282,7 @@ describe('study data (v8)', () => {
 
   it('gives an older file empty study lists and the default rhythm', () => {
     const s = put({ version: 7 });
-    expect(s.version).toBe(10);
+    expect(s.version).toBe(11);
     expect(s.assignments).toEqual([]);
     expect(s.exams).toEqual([]);
     expect(s.notes).toEqual([]);
@@ -374,7 +374,7 @@ describe('wellness data (v9)', () => {
 
   it('gives an older file nothing to show and the default water goal', () => {
     const s = put({ version: 8 });
-    expect(s.version).toBe(10);
+    expect(s.version).toBe(11);
     expect(s.checkins).toEqual([]);
     expect(s.habits).toEqual([]);
     expect(s.settings.waterGoal).toBe(8);
@@ -467,7 +467,7 @@ describe('milestones (v10)', () => {
 
   it('starts with nothing acknowledged and a v9 file upgrades cleanly', () => {
     const s = put({ version: 9 });
-    expect(s.version).toBe(10);
+    expect(s.version).toBe(11);
     expect(s.settings.seenMilestones).toEqual([]);
   });
 
@@ -481,5 +481,42 @@ describe('milestones (v10)', () => {
     expect(s.settings.seenMilestones[0]).toBe('first-session');
     expect(s.settings.seenMilestones[1]).toBe('first-workout');
     expect(s.settings.seenMilestones[2]).toHaveLength(60);
+  });
+});
+
+describe('personalisation (v11)', () => {
+  const put = (over: Record<string, unknown>) => {
+    localStorage.setItem('louisefit:state', JSON.stringify({ entries: [], ...over }));
+    return loadState();
+  };
+  const tinyPng =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AABAAAAP//AwA=';
+
+  it('upgrades a v10 file with nothing set', () => {
+    const s = put({ version: 10 });
+    expect(s.version).toBe(11);
+    expect(s.settings.avatar).toBeUndefined();
+    expect(s.settings.letter).toBeUndefined();
+    expect(s.settings.showLetter).toBe(false);
+  });
+
+  it('keeps a small image data URL and refuses anything else', () => {
+    expect(put({ settings: { avatar: tinyPng } }).settings.avatar).toBe(tinyPng);
+    expect(put({ settings: { avatar: 'https://example.com/me.png' } }).settings.avatar).toBeUndefined();
+    expect(put({ settings: { avatar: 'data:text/html;base64,PHNjcmlwdD4=' } }).settings.avatar).toBeUndefined();
+    expect(
+      put({ settings: { avatar: `data:image/png;base64,${'A'.repeat(500_000)}` } }).settings.avatar,
+    ).toBeUndefined();
+  });
+
+  it('trims his message and keeps the switch honest', () => {
+    const s = put({ settings: { letter: '  For you.  ', showLetter: true } });
+    expect(s.settings.letter).toBe('For you.');
+    expect(s.settings.showLetter).toBe(true);
+
+    const long = put({ settings: { letter: 'x'.repeat(600) } });
+    expect(long.settings.letter).toHaveLength(300);
+    expect(put({ settings: { letter: '   ' } }).settings.letter).toBeUndefined();
+    expect(put({ settings: { showLetter: 'yes' } }).settings.showLetter).toBe(false);
   });
 });
