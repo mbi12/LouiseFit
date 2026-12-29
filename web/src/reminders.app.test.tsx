@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Root } from './App';
+import { dayKey } from './date';
 import { DEFAULT_SETTINGS } from './storage';
-import { localDateKey } from './reminders';
 import type { Reminder } from './types';
 
-const TODAY = localDateKey(new Date());
+const TODAY = dayKey(new Date());
 
 beforeEach(() => {
   cleanup();

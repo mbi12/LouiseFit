@@ -7,15 +7,8 @@
  * break and no comparison against anybody else.
  */
 
-import { DAY_MS, addDays, startOfDay, startOfWeek } from './date';
+import { DAY_MS, addDays, dayKey, startOfDay, startOfWeek } from './date';
 import type { Checkin, CycleInfo, Habit, Scale } from './types';
-
-/** yyyy-mm-dd in her own calendar, zero-padded so it sorts and compares safely. */
-export function isoDay(d: Date = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate(),
-  ).padStart(2, '0')}`;
-}
 
 /** Local midnight for a yyyy-mm-dd key. */
 export function parseDay(key: string): Date | null {
@@ -30,7 +23,7 @@ export function checkinOn(checkins: Checkin[], key: string): Checkin | undefined
 }
 
 export function todayCheckin(checkins: Checkin[], now: Date = new Date()): Checkin | undefined {
-  return checkinOn(checkins, isoDay(now));
+  return checkinOn(checkins, dayKey(now));
 }
 
 export function waterOn(checkins: Checkin[], key: string): number {
@@ -38,7 +31,7 @@ export function waterOn(checkins: Checkin[], key: string): number {
 }
 
 export function waterToday(checkins: Checkin[], now: Date = new Date()): number {
-  return waterOn(checkins, isoDay(now));
+  return waterOn(checkins, dayKey(now));
 }
 
 /**
@@ -74,7 +67,7 @@ export function moodSeries(checkins: Checkin[], days: number, now: Date = new Da
   const out: DayMood[] = [];
   for (let i = days - 1; i >= 0; i -= 1) {
     const date = addDays(today, -i);
-    const key = isoDay(date);
+    const key = dayKey(date);
     const c = checkinOn(checkins, key);
     out.push({
       key,
@@ -105,7 +98,7 @@ export function sleepAverage(checkins: Checkin[], days: number, now: Date = new 
 export function lastSleep(checkins: Checkin[], now: Date = new Date()): number | null {
   const today = startOfDay(now);
   for (let i = 0; i < 7; i += 1) {
-    const c = checkinOn(checkins, isoDay(addDays(today, -i)));
+    const c = checkinOn(checkins, dayKey(addDays(today, -i)));
     if (typeof c?.sleepHours === 'number') return c.sleepHours;
   }
   return null;
@@ -148,7 +141,7 @@ export function habitWeek(habit: Habit, now: Date = new Date()): HabitWeek {
   const days: HabitDay[] = [];
   for (let i = 0; i < 7; i += 1) {
     const date = addDays(monday, i);
-    const key = isoDay(date);
+    const key = dayKey(date);
     days.push({ key, date, done: ticks.has(key), ahead: date.getTime() > today.getTime() });
   }
   const done = days.filter((d) => d.done).length;
@@ -162,7 +155,7 @@ export function habitWeek(habit: Habit, now: Date = new Date()): HabitWeek {
 }
 
 export function habitDoneToday(habit: Habit, now: Date = new Date()): boolean {
-  return habit.ticks.includes(isoDay(now));
+  return habit.ticks.includes(dayKey(now));
 }
 
 /** Habits she has not ticked yet today, in the order she added them. */

@@ -108,6 +108,36 @@ describe('restoring a backup', () => {
     expect(result.state.settings.subjects).toEqual(['Chemistry']);
   });
 
+  it('brings reminders with the backup, and never re-announces anything', () => {
+    const current = {
+      ...stateWith([]),
+      firedReminders: ['water:mine:2026-05-13'],
+      reminders: [
+        { id: 'mine', kind: 'water' as const, title: 'Water', time: '09:00', days: [], enabled: true },
+      ],
+    };
+    const result = mergeImport(current, {
+      entries: [],
+      settings: { name: 'Louise' },
+      reminders: [
+        { id: 'mine', kind: 'study' as const, title: 'Changed in the file', time: '07:00', days: [], enabled: false },
+        { id: 'theirs', kind: 'study' as const, title: 'Study block', time: '18:00', days: [1, 3], enabled: true },
+      ],
+      firedReminders: [],
+    });
+    if (typeof result === 'string') throw new Error(result);
+
+    // Hers is untouched even though the file disagrees, the file's new one is added.
+    expect(result.state.reminders.find((r) => r.id === 'mine')).toMatchObject({
+      title: 'Water',
+      time: '09:00',
+      enabled: true,
+    });
+    expect(result.state.reminders.find((r) => r.id === 'theirs')).toMatchObject({ days: [1, 3] });
+    // What she has already been told stays told; a restored file cannot replay notices.
+    expect(result.state.firedReminders).toEqual(['water:mine:2026-05-13']);
+  });
+
   it('round-trips through storage', () => {
     saveState(stateWith([entry('a', '2026-01-02T09:00:00.000Z')]));
     const loaded = loadState();

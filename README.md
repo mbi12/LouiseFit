@@ -10,6 +10,9 @@ LouiseFit ships in two forms:
 | `web/` | Installable PWA (React + Vite). Runs on any iPhone today. | **Working, tested, deployable** |
 | `ios-native/` | Original SwiftUI starter, kept for a future native build. | Source only — needs Xcode on a Mac |
 
+**Release notes, the full test report and the honest limitations list live in
+[`RELEASE.md`](RELEASE.md).**
+
 The web app is the shipping path. A native iOS build cannot be produced without macOS + Xcode,
 and a signed app cannot be installed on an iPhone without a desktop to sign it, so the PWA is how
 LouiseFit gets onto a phone today.
@@ -394,7 +397,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 314 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
+npm test           # 316 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -407,7 +410,7 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 314/314 passing across 31 files, including DOM tests that mount the app,
+- `npx vitest run` — 316/316 passing across 31 files, including DOM tests that mount the app,
   start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
   assignment and tick it off, save an exam with a revision topic, write and search a note, add a
   timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break,
@@ -445,6 +448,11 @@ Everything below is checked by a test, not by eye:
   treats as primary (the header button, the tab pods, the sheet's close button) are 40–48 px, and
   the close button's 34 px circle carries an invisible 44 px hit area. Dense rows of chips stay at
   37 px on purpose — 44 px chips would push a seven-day picker off a phone screen.
+- **One day key.** Check-ins, habit ticks, streaks, reminder notices and the celebration all name a
+  day with `dayKey()` — zero-padded and local. It used to exist in three subtly different forms, and
+  two of them disagreed by a leading zero, which is the kind of bug that shows up as one quiet
+  mismatch months later. `clearState()` now also removes every `louisefit:` key, not just the main
+  one, so "Clear all data" means what it says.
 
 I could not test on a real iPhone from here (no device in this environment), so treat touch feel
 and iOS Safari quirks as needing one pass on your phone.

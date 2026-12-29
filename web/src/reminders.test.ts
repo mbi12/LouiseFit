@@ -7,7 +7,6 @@ import {
   describeTime,
   describeWhen,
   dueNow,
-  localDateKey,
   nextUp,
   noticeKey,
   pruneFired,
@@ -16,6 +15,7 @@ import {
   validTime,
 } from './reminders';
 import type { Reminder } from './types';
+import { dayKey } from './date';
 
 /** Wednesday 13 May 2026, 10:00 — a plain local time, no timezone games. */
 const NOW = new Date(2026, 4, 13, 10, 0, 0, 0);
@@ -32,8 +32,8 @@ const make = (over: Partial<Reminder> = {}): Reminder => ({
 
 describe('times and days, in words', () => {
   it('writes the local day zero-padded, not as UTC', () => {
-    expect(localDateKey(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
-    expect(localDateKey(NOW)).toBe('2026-05-13');
+    expect(dayKey(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+    expect(dayKey(NOW)).toBe('2026-05-13');
   });
 
   it('only accepts a real 24-hour time', () => {

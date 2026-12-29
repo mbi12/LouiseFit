@@ -12,7 +12,7 @@ import {
   WeekBars,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { formatDayLabel, formatMinutes, weekLabel, weekRange, weekdayLong } from '../date';
+import { dayKey, formatDayLabel, formatMinutes, weekdayLong, weekLabel, weekRange } from '../date';
 import {
   dayBuckets,
   streaks,
@@ -47,7 +47,6 @@ import {
   habitDoneToday,
   habitLine,
   habitWeek,
-  isoDay,
   lastSleep,
   moodAverage,
   moodSeries,
@@ -361,7 +360,7 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
                       aria-pressed={doneToday}
                       aria-label={`${doneToday ? 'Untick' : 'Tick'} ${h.name} today`}
                       onClick={() => {
-                        toggleHabit(h.id, isoDay(today));
+                        toggleHabit(h.id, dayKey(today));
                         haptic(doneToday ? 'light' : 'medium');
                       }}
                     >
