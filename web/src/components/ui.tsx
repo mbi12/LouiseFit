@@ -327,9 +327,11 @@ export function ProgressRing({
 export function WeekBars({
   data,
   label = 'Study minutes per day this week',
+  unit = 'min',
 }: {
   data: { label: string; value: number; isToday: boolean }[];
   label?: string;
+  unit?: string;
 }) {
   const max = Math.max(30, ...data.map((d) => d.value));
   return (
@@ -346,7 +348,7 @@ export function WeekBars({
                 height: d.value === 0 ? '3px' : `${Math.max(8, (d.value / max) * 100)}%`,
                 opacity: d.value === 0 ? 0.25 : 1,
               }}
-              title={`${d.label}: ${d.value} min`}
+              title={`${d.label}: ${d.value} ${unit}`}
             />
           </div>
           <span className="bars__label">{d.label}</span>

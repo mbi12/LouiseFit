@@ -21,12 +21,14 @@ import { draftToEntry, sessionFromTimer, validateDraft } from './logic';
 import { timerElapsedMs } from './logic';
 import { restSecondsLeft } from './motivation';
 import { routineRest, routineSets } from './training';
+import type { Equipment, GroupName } from './library';
 import type {
   Entry,
   EntryDraft,
   PersistedState,
   PlanDay,
   Routine,
+  SessionMove,
   Settings,
   TimerState,
   WorkoutMode,
@@ -46,6 +48,15 @@ interface StoreValue {
   workoutMs: number;
   /** Whole seconds left of a rest between sets, or null. */
   restLeft: number | null;
+  /** The movement she is on, when the session came from a routine. */
+  currentMove: SessionMove | null;
+  /** The movement after it, if there is one. */
+  nextMove: SessionMove | null;
+  /** Set the working weight or reps for the movement she is on. */
+  setMoveWeight: (kg: number | undefined) => void;
+  setMoveReps: (reps: number) => void;
+  /** Move on without ticking the rest of this movement's sets. */
+  skipMove: () => void;
   /** `targetSets` drives the set chips; `restSeconds` the rest between them. */
   startWorkout: (activity: string, targetSets?: number, restSeconds?: number) => void;
   /** Starts a saved routine as a live session, target sets included. */
@@ -80,6 +91,13 @@ interface StoreValue {
   deleteRoutine: (id: string) => void;
   /** What she means to train on a weekday; null clears the day. */
   setPlanDay: (day: PlanDay, routineId: string | null) => void;
+  /** Copies a routine with "copy" after its name. Returns the new id. */
+  duplicateRoutine: (id: string) => string | null;
+  /** Star or unstar a movement in the library. */
+  toggleFavouriteExercise: (name: string) => void;
+  /** Remember a movement she typed in herself. */
+  addCustomExercise: (name: string, group: GroupName, equipment: Equipment) => void;
+  removeCustomExercise: (name: string) => void;
 }
 
 export type ImportOutcome =
@@ -287,11 +305,61 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const startRoutine = useCallback(
     (routine: Routine) => {
-      startWorkout(routine.activity, routineSets(routine), routineRest(routine));
-      setState((s) => ({ ...s, workout: { ...s.workout, routineId: routine.id } }));
+      const stamp = Date.now();
+      setNow(stamp);
+      setState((s) => ({
+        ...s,
+        workout: {
+          ...IDLE_WORKOUT,
+          activity: routine.activity,
+          targetSets: routineSets(routine),
+          restSeconds: routineRest(routine),
+          routineId: routine.id,
+          running: true,
+          startedAt: stamp,
+          moveIndex: 0,
+          moves: routine.exercises.map((e) => ({
+            name: e.name,
+            targetSets: e.sets,
+            sets: 0,
+            reps: e.reps,
+            weightKg: e.weightKg,
+          })),
+        },
+      }));
     },
-    [startWorkout],
+    [],
   );
+
+  const patchWorkoutTail = useCallback((fn: (w: WorkoutSession) => WorkoutSession) => {
+    setState((s) => ({ ...s, workout: fn(s.workout) }));
+  }, []);
+
+  const setMoveWeight = useCallback(
+    (kg: number | undefined) => {
+      patchWorkoutTail((w) => {
+        const move = w.moves[w.moveIndex];
+        if (!move) return w;
+        const moves = [...w.moves];
+        moves[w.moveIndex] = {
+          ...move,
+          weightKg: kg !== undefined && kg > 0 ? kg : undefined,
+        };
+        return { ...w, moves };
+      });
+    },
+    [],
+  );
+
+  const setMoveReps = useCallback((reps: number) => {
+    patchWorkoutTail((w) => {
+      const move = w.moves[w.moveIndex];
+      if (!move) return w;
+      const moves = [...w.moves];
+      moves[w.moveIndex] = { ...move, reps: Math.min(100, Math.max(1, Math.round(reps))) };
+      return { ...w, moves };
+    });
+  }, []);
 
   const pauseWorkout = useCallback(() => {
     const stamp = Date.now();
@@ -314,14 +382,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     patchWorkout((w) => (w.running ? w : { ...w, running: true, startedAt: stamp }));
   }, [patchWorkout]);
 
-  /** A set is done: count it and start the rest, so the next set has a target. */
+  /**
+   * A set is done: count it, start the rest, and move her on to the next
+   * movement once this one's sets are ticked off.
+   */
   const addSet = useCallback(() => {
     const stamp = Date.now();
-    patchWorkout((w) => ({
-      ...w,
-      setsDone: w.setsDone + 1,
-      restUntil: w.running ? stamp + w.restSeconds * 1000 : w.restUntil,
-    }));
+    patchWorkout((w) => {
+      const move = w.moves[w.moveIndex];
+      const moves = move
+        ? w.moves.map((m, i) =>
+            i === w.moveIndex ? { ...m, sets: Math.min(m.targetSets, m.sets + 1) } : m,
+          )
+        : w.moves;
+      const finished = move && move.sets + 1 >= move.targetSets;
+      return {
+        ...w,
+        setsDone: w.setsDone + 1,
+        restUntil: w.running ? stamp + w.restSeconds * 1000 : w.restUntil,
+        moves,
+        moveIndex: finished ? Math.min(w.moves.length, w.moveIndex + 1) : w.moveIndex,
+      };
+    });
+  }, [patchWorkout]);
+
+  const skipMove = useCallback(() => {
+    patchWorkout((w) =>
+      w.moveIndex >= w.moves.length ? w : { ...w, moveIndex: w.moveIndex + 1, restUntil: null },
+    );
   }, [patchWorkout]);
 
   const skipRest = useCallback(() => {
@@ -346,6 +434,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const minutes = Math.max(1, Math.round(elapsed / 60_000));
       const isTimed = state.workout.setsDone === 0;
+      const done = state.workout.moves.filter((m) => m.sets > 0);
+      const heaviest = done.reduce<number | undefined>(
+        (best, m) => (m.weightKg && (!best || m.weightKg > best) ? m.weightKg : best),
+        extra.weightKg,
+      );
       const entry: Entry = {
         id: newId(),
         kind: 'workout',
@@ -353,8 +446,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         date: new Date(stamp).toISOString(),
         ...(isTimed
           ? { minutes, distanceKm: extra.distanceKm }
-          : { sets: state.workout.setsDone, reps: extra.reps, weightKg: extra.weightKg }),
+          : { sets: state.workout.setsDone, reps: extra.reps, weightKg: heaviest }),
         ...(state.workout.routineId ? { routineId: state.workout.routineId } : {}),
+        ...(done.length > 0
+          ? { moves: done.map((m) => ({ name: m.name, sets: m.sets, reps: m.reps, weightKg: m.weightKg })) }
+          : {}),
       };
       workoutGuard.current = true;
       setState((s) => ({
@@ -395,6 +491,73 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         },
       };
     });
+  }, []);
+
+  const duplicateRoutine = useCallback((id: string): string | null => {
+    let created: string | null = null;
+    setState((s) => {
+      const source = s.settings.routines.find((r) => r.id === id);
+      if (!source) return s;
+      if (s.settings.routines.length >= 20) return s;
+      const copy: Routine = {
+        ...source,
+        id: newId(),
+        name: `${source.name} copy`.slice(0, 40),
+        exercises: source.exercises.map((e) => ({ ...e })),
+      };
+      created = copy.id;
+      return { ...s, settings: { ...s.settings, routines: [...s.settings.routines, copy] } };
+    });
+    return created;
+  }, []);
+
+  const toggleFavouriteExercise = useCallback((name: string) => {
+    const clean = name.trim().slice(0, 40);
+    if (!clean) return;
+    setState((s) => {
+      const has = s.settings.favouriteExercises.some(
+        (n) => n.toLowerCase() === clean.toLowerCase(),
+      );
+      return {
+        ...s,
+        settings: {
+          ...s.settings,
+          favouriteExercises: has
+            ? s.settings.favouriteExercises.filter((n) => n.toLowerCase() !== clean.toLowerCase())
+            : [...s.settings.favouriteExercises, clean],
+        },
+      };
+    });
+  }, []);
+
+  const addCustomExercise = useCallback(
+    (name: string, group: GroupName, equipment: Equipment) => {
+      const clean = name.trim().slice(0, 40);
+      if (!clean) return;
+      setState((s) => {
+        if (s.settings.exercises.some((e) => e.name.toLowerCase() === clean.toLowerCase())) return s;
+        return {
+          ...s,
+          settings: {
+            ...s.settings,
+            exercises: [...s.settings.exercises, { name: clean, group, equipment }].slice(-30),
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const removeCustomExercise = useCallback((name: string) => {
+    setState((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        exercises: s.settings.exercises.filter(
+          (e) => e.name.toLowerCase() !== name.trim().toLowerCase(),
+        ),
+      },
+    }));
   }, []);
 
   const setPlanDay = useCallback((day: PlanDay, routineId: string | null) => {
@@ -449,6 +612,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         now,
       ),
       restLeft: restSecondsLeft(state.workout.restUntil, now),
+      currentMove: state.workout.moves[state.workout.moveIndex] ?? null,
+      nextMove: state.workout.moves[state.workout.moveIndex + 1] ?? null,
+      setMoveWeight,
+      setMoveReps,
+      skipMove,
       startWorkout,
       startRoutine,
       pauseWorkout,
@@ -475,6 +643,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addActivity,
       saveRoutine,
       deleteRoutine,
+      duplicateRoutine,
+      toggleFavouriteExercise,
+      addCustomExercise,
+      removeCustomExercise,
       setPlanDay,
     }),
     [
@@ -498,6 +670,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addActivity,
       saveRoutine,
       deleteRoutine,
+      duplicateRoutine,
+      toggleFavouriteExercise,
+      addCustomExercise,
+      removeCustomExercise,
       setPlanDay,
       startWorkout,
       startRoutine,
@@ -507,6 +683,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       skipRest,
       discardWorkout,
       finishWorkout,
+      setMoveWeight,
+      setMoveReps,
+      skipMove,
     ],
   );
 

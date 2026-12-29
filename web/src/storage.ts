@@ -1,11 +1,15 @@
 import { DEFAULT_DASHBOARD, PLAN_DAYS, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
+import { EQUIPMENT, LIBRARY_GROUPS, type Equipment, type GroupName } from './library';
 import type {
   CustomActivity,
+  CustomExercise,
   DashboardPrefs,
   Entry,
+  LoggedMove,
   PersistedState,
   Routine,
   RoutineExercise,
+  SessionMove,
   Settings,
   TimerState,
   WeekPlan,
@@ -14,7 +18,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 7;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -26,6 +30,10 @@ export const DEFAULT_SETTINGS: Settings = {
   routines: [],
   plan: {},
   dashboard: { ...DEFAULT_DASHBOARD },
+  favouriteExercises: [],
+  exercises: [],
+  weeklyWorkouts: 3,
+  weeklyMoveMinutes: 90,
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -37,6 +45,8 @@ export const IDLE_WORKOUT: WorkoutSession = {
   targetSets: 0,
   restSeconds: 60,
   restUntil: null,
+  moves: [],
+  moveIndex: 0,
 };
 
 export const IDLE_TIMER: TimerState = {
@@ -87,7 +97,26 @@ export function sanitizeEntry(raw: unknown): Entry | null {
     distanceKm: num(raw.distanceKm),
     notes: typeof raw.notes === 'string' ? raw.notes : undefined,
     routineId: typeof raw.routineId === 'string' && raw.routineId ? raw.routineId : undefined,
+    moves: sanitizeLoggedMoves(raw.moves),
   };
+}
+
+function sanitizeLoggedMoves(raw: unknown): LoggedMove[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: LoggedMove[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const name = typeof item.name === 'string' ? item.name.trim().slice(0, 40) : '';
+    if (!name) continue;
+    out.push({
+      name,
+      sets: Math.min(20, Math.max(0, Math.round(num(item.sets) ?? 0))),
+      reps: Math.min(100, Math.max(0, Math.round(num(item.reps) ?? 0))),
+      weightKg: positive(item.weightKg),
+    });
+    if (out.length >= 20) break;
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 function sanitizeSettings(raw: unknown, base: Settings): Settings {
@@ -112,7 +141,62 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
     routines: sanitizeRoutines(raw.routines, base.routines),
     plan: sanitizePlan(raw.plan, base.plan),
     dashboard: sanitizeDashboard(raw.dashboard, base.dashboard),
+    favouriteExercises: sanitizeFavourites(raw.favouriteExercises, base.favouriteExercises),
+    exercises: sanitizeExercises(raw.exercises, base.exercises),
+    bodyWeightKg: weight(raw.bodyWeightKg) ?? base.bodyWeightKg,
+    weeklyWorkouts:
+      num(raw.weeklyWorkouts) !== undefined
+        ? Math.min(21, Math.max(0, Math.round(num(raw.weeklyWorkouts) as number)))
+        : base.weeklyWorkouts,
+    weeklyMoveMinutes:
+      num(raw.weeklyMoveMinutes) !== undefined
+        ? Math.min(1200, Math.max(0, Math.round(num(raw.weeklyMoveMinutes) as number)))
+        : base.weeklyMoveMinutes,
   };
+}
+
+/** A sane body weight, or nothing. Used only for the calorie estimate. */
+function weight(v: unknown): number | undefined {
+  const n = positive(v);
+  return n !== undefined && n >= 25 && n <= 250 ? Math.round(n * 10) / 10 : undefined;
+}
+
+function sanitizeFavourites(raw: unknown, base: string[]): string[] {
+  if (!Array.isArray(raw)) return base;
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const name = item.trim().slice(0, 40);
+    if (!name) continue;
+    if (out.some((n) => n.toLowerCase() === name.toLowerCase())) continue;
+    out.push(name);
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+
+const MAX_CUSTOM_EXERCISES = 30;
+
+function sanitizeExercises(raw: unknown, base: CustomExercise[]): CustomExercise[] {
+  if (!Array.isArray(raw)) return base;
+  const out: CustomExercise[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const name = typeof item.name === 'string' ? item.name.trim().slice(0, 40) : '';
+    if (!name) continue;
+    if (out.some((e) => e.name.toLowerCase() === name.toLowerCase())) continue;
+    const group =
+      typeof item.group === 'string' && LIBRARY_GROUPS.includes(item.group as GroupName)
+        ? (item.group as GroupName)
+        : 'Full body';
+    const equipment =
+      typeof item.equipment === 'string' && EQUIPMENT.includes(item.equipment as Equipment)
+        ? (item.equipment as Equipment)
+        : 'Bodyweight';
+    out.push({ name, group, equipment });
+    if (out.length >= MAX_CUSTOM_EXERCISES) break;
+  }
+  return out;
 }
 
 /** Unknown keys are ignored; a card she has never touched stays on. */
@@ -238,6 +322,25 @@ function sanitizeTimer(raw: unknown, base: TimerState): TimerState {
   };
 }
 
+function sanitizeSessionMoves(raw: unknown): SessionMove[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SessionMove[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const name = typeof item.name === 'string' ? item.name.trim().slice(0, 40) : '';
+    if (!name) continue;
+    out.push({
+      name,
+      targetSets: Math.min(20, Math.max(1, Math.round(num(item.targetSets) ?? 3))),
+      sets: Math.min(20, Math.max(0, Math.round(num(item.sets) ?? 0))),
+      reps: Math.min(100, Math.max(1, Math.round(num(item.reps) ?? 10))),
+      weightKg: positive(item.weightKg),
+    });
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
 function sanitizeWorkout(raw: unknown, base: WorkoutSession): WorkoutSession {
   if (!isRecord(raw)) return base;
   const running = raw.running === true;
@@ -251,6 +354,8 @@ function sanitizeWorkout(raw: unknown, base: WorkoutSession): WorkoutSession {
     targetSets: Math.max(0, Math.round(num(raw.targetSets) ?? base.targetSets)),
     restSeconds: Math.min(600, Math.max(0, Math.round(num(raw.restSeconds) ?? base.restSeconds))),
     routineId: typeof raw.routineId === 'string' && raw.routineId ? raw.routineId : undefined,
+    moves: sanitizeSessionMoves(raw.moves),
+    moveIndex: Math.max(0, Math.round(num(raw.moveIndex) ?? 0)),
     // A rest that ended while the app was closed is over, not pending.
     restUntil: (() => {
       const until = num(raw.restUntil) ?? null;

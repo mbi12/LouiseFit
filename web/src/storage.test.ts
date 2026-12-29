@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadState, sanitizeEntry, saveState } from './storage';
+import { DEFAULT_SETTINGS, loadState, sanitizeEntry, saveState } from './storage';
 import { DEFAULT_DASHBOARD } from './types';
 
 class MemoryStorage {
@@ -57,15 +57,11 @@ describe('persistence round trip', () => {
         { id: 'a', kind: 'study', title: 'English', date: '2026-03-02T10:00:00.000Z', minutes: 40 },
       ],
       settings: {
+        ...DEFAULT_SETTINGS,
         name: 'Louise',
         dailyStudyGoal: 90,
         remindersEnabled: true,
         reminderTime: '19:30',
-        subjects: [],
-        activities: [],
-        routines: [],
-        plan: {},
-        dashboard: DEFAULT_DASHBOARD,
       },
       timer: { subject: 'English', startedAt: null, accumulatedMs: 0, running: false },
       workout: {
@@ -77,6 +73,8 @@ describe('persistence round trip', () => {
         targetSets: 0,
         restSeconds: 60,
         restUntil: null,
+        moves: [],
+        moveIndex: 0,
       },
     });
 
@@ -172,5 +170,94 @@ describe('persistence round trip', () => {
     expect(dash.recent).toBe(false);
     expect(dash.streaks).toBe(true);
     expect(Object.keys(dash).sort()).toEqual(Object.keys(DEFAULT_DASHBOARD).sort());
+  });
+
+  it('keeps her favourites clean and her own movements sane', () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({
+        entries: [],
+        settings: {
+          favouriteExercises: ['Squat', ' squat ', '', 42, 'Plank'],
+          exercises: [
+            { name: 'Cable kickback', group: 'Legs & glutes', equipment: 'Machine' },
+            { name: 'Cable kickback', group: 'Core', equipment: 'Bands' },
+            { name: 'Odd one', group: 'Not a group', equipment: 'Not equipment' },
+            'nonsense',
+          ],
+        },
+      }),
+    );
+    const loaded = loadState().settings;
+    expect(loaded.favouriteExercises).toEqual(['Squat', 'Plank']);
+    expect(loaded.exercises).toHaveLength(2);
+    expect(loaded.exercises[1]).toEqual({
+      name: 'Odd one',
+      group: 'Full body',
+      equipment: 'Bodyweight',
+    });
+  });
+
+  it('only keeps a body weight that could be a person', () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({ entries: [], settings: { bodyWeightKg: 4 } }),
+    );
+    expect(loadState().settings.bodyWeightKg).toBeUndefined();
+
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({ entries: [], settings: { bodyWeightKg: 61.4 } }),
+    );
+    expect(loadState().settings.bodyWeightKg).toBe(61.4);
+  });
+
+  it('clamps weekly goals instead of trusting the file', () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({ entries: [], settings: { weeklyWorkouts: 900, weeklyMoveMinutes: -10 } }),
+    );
+    const loaded = loadState().settings;
+    expect(loaded.weeklyWorkouts).toBe(21);
+    expect(loaded.weeklyMoveMinutes).toBe(0);
+  });
+
+  it('keeps per-movement records but clamps nonsense', () => {
+    const entry = sanitizeEntry({
+      kind: 'workout',
+      title: 'Strength training',
+      date: '2026-03-02T10:00:00.000Z',
+      moves: [
+        { name: 'Hip thrust', sets: 99, reps: -3, weightKg: 40 },
+        { name: '', sets: 3, reps: 10 },
+      ],
+    });
+    expect(entry?.moves).toHaveLength(1);
+    expect(entry?.moves?.[0]).toEqual({ name: 'Hip thrust', sets: 20, reps: 0, weightKg: 40 });
+  });
+
+  it('restores a live session mid-movement', () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({
+        entries: [],
+        workout: {
+          activity: 'Strength training',
+          startedAt: 1,
+          accumulatedMs: 0,
+          running: true,
+          setsDone: 4,
+          targetSets: 10,
+          restSeconds: 90,
+          restUntil: null,
+          moveIndex: 1,
+          moves: [{ name: 'Hip thrust', targetSets: 4, sets: 4, reps: 12, weightKg: 40 }],
+        },
+      }),
+    );
+    const w = loadState().workout;
+    expect(w.moveIndex).toBe(1);
+    expect(w.moves[0].name).toBe('Hip thrust');
+    expect(w.restSeconds).toBe(90);
   });
 });

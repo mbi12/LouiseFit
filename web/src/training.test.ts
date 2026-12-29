@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Entry, Routine } from './types';
 import {
   beaten,
+  movementHistory,
   lastPerformance,
   monthGrid,
   nextTarget,
@@ -163,5 +164,34 @@ describe('month grid', () => {
     const cells = grid.weeks.flat();
     expect(cells.some((c) => !c.inMonth)).toBe(true);
     expect(cells.every((c) => c.inMonth || !c.planned || c.planned === 'Glutes & Legs')).toBe(true);
+  });
+});
+
+describe('movement history', () => {
+  it('counts sessions and keeps the most recent numbers', () => {
+    const stats = movementHistory([
+      entry({
+        date: '2026-03-02T10:00:00.000Z',
+        moves: [
+          { name: 'Hip thrust', sets: 4, reps: 12, weightKg: 40 },
+          { name: 'Squat', sets: 3, reps: 8, weightKg: 30 },
+        ],
+      }),
+      entry({
+        date: '2026-03-09T10:00:00.000Z',
+        moves: [{ name: 'Hip thrust', sets: 4, reps: 10, weightKg: 45 }],
+      }),
+    ]);
+    const hip = stats.find((s) => s.name === 'Hip thrust')!;
+    expect(hip.sessions).toBe(2);
+    expect(hip.totalSets).toBe(8);
+    expect(hip.lastReps).toBe(10);
+    expect(hip.lastWeightKg).toBe(45);
+    expect(hip.bestWeightKg).toBe(45);
+    expect(stats[0].name).toBe('Hip thrust');
+  });
+
+  it('ignores entries without movements', () => {
+    expect(movementHistory([entry({ sets: 3, reps: 10 })])).toEqual([]);
   });
 });

@@ -22,7 +22,8 @@ import {
   workoutMinutes,
 } from '../logic';
 import type { Entry } from '../types';
-import { monthGrid, recordsFor } from '../training';
+import { monthGrid, movementHistory, recordsFor } from '../training';
+import { heaviestSet, totalDistance, totalSets, weeklyTrend } from '../fitness';
 
 export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
   const { entries, settings } = useStore();
@@ -54,6 +55,13 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   const allWorkouts = entries.filter((e) => e.kind === 'workout').length;
 
   const bests = useMemo(() => recordsFor(entries), [entries]);
+  const movements = useMemo(() => movementHistory(entries), [entries]);
+  const weightTrend = useMemo(() => weeklyTrend(entries, 8, heaviestSet), [entries]);
+  const distanceTrend = useMemo(() => weeklyTrend(entries, 8, totalDistance), [entries]);
+  const setsTrend = useMemo(() => weeklyTrend(entries, 8, totalSets), [entries]);
+  const hasWeightTrend = weightTrend.some((p) => p.value > 0);
+  const hasDistanceTrend = distanceTrend.some((p) => p.value > 0);
+  const hasSetsTrend = setsTrend.some((p) => p.value > 0);
   const bestRows = [
     { key: 'weight', label: 'Heaviest set', icon: 'dumbbell' as const, unit: ' kg', best: bests.weight },
     { key: 'reps', label: 'Most reps in a set', icon: 'bolt' as const, unit: '', best: bests.reps },
@@ -150,6 +158,81 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
               icon="bolt"
               title="No bests yet"
               body="Log a workout with a weight or a distance and your personal bests start here — they update the moment you beat one."
+            />
+          </Card>
+        )}
+      </Section>
+
+      {movements.length > 0 && (
+        <Section title="Movements">
+          <Group>
+            {movements.map((m) => (
+              <Row
+                key={m.name}
+                icon="dumbbell"
+                tone="pink"
+                title={m.name}
+                sub={`${m.sessions} ${m.sessions === 1 ? 'session' : 'sessions'} · last ${formatDayLabel(
+                  new Date(m.lastDate),
+                )}${m.bestWeightKg ? ` · best ${m.bestWeightKg} kg` : ''}`}
+                value={`${m.lastSets} × ${m.lastReps}${
+                  m.lastWeightKg ? ` · ${m.lastWeightKg} kg` : ''
+                }`}
+                valueTone="pink"
+              />
+            ))}
+          </Group>
+          <p className="tiny">
+            Taken from sessions started from a routine, where each movement is ticked off on its
+            own. Sessions logged by hand record totals, not movements.
+          </p>
+        </Section>
+      )}
+
+      <Section title="Training trends">
+        {hasWeightTrend || hasDistanceTrend || hasSetsTrend ? (
+          <Card flat>
+            {hasWeightTrend && (
+              <>
+                <span className="field__label">Heaviest set · last 8 weeks</span>
+                <WeekBars
+                  label="Heaviest working weight per week, last eight weeks"
+                  unit="kg"
+                  data={weightTrend}
+                />
+              </>
+            )}
+            {hasSetsTrend && (
+              <>
+                <span className="field__label" style={{ marginTop: 12 }}>
+                  Sets logged · last 8 weeks
+                </span>
+                <WeekBars label="Sets logged per week, last eight weeks" unit="sets" data={setsTrend} />
+              </>
+            )}
+            {hasDistanceTrend && (
+              <>
+                <span className="field__label" style={{ marginTop: 12 }}>
+                  Distance · last 8 weeks
+                </span>
+                <WeekBars
+                  label="Kilometres per week, last eight weeks"
+                  unit="km"
+                  data={distanceTrend}
+                />
+              </>
+            )}
+            <p className="tiny" style={{ marginTop: 6 }}>
+              Weight bars are the heaviest set in each week, not an average — one good set is the
+              thing worth seeing.
+            </p>
+          </Card>
+        ) : (
+          <Card>
+            <Empty
+              icon="chart"
+              title="No trends yet"
+              body="Add a weight, a distance or some sets to a workout and the last eight weeks appear here."
             />
           </Card>
         )}

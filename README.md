@@ -194,8 +194,16 @@ phone or closing the tab never loses time; the screen wake lock is held while a 
 weight) for strength work, duration + optional distance for cardio. Notes, sensible validation,
 full history.
 
+**Exercise library** — 40 movements across six groups, each with the muscle it is for and what else
+it works, the equipment it needs, a difficulty, one line to remember and two steps to do it, plus a
+named alternative and a starting set/rep. Search by name, muscle or equipment; filter by group,
+equipment and level; star the ones she actually uses; add movements of her own. No images, because a
+stock photo of someone else is not more useful than the words and a broken image link is worse than
+none.
+
 **Routines** — save the session she keeps repeating once: a name, the moves, sets, reps, weight and
-rest for each, picked from a 40-move library or typed in herself. A saved routine then starts in one
+rest for each, picked from the library or typed in herself. Routines can be reordered, duplicated and
+deleted, and a session started from one walks through its movements in order. A saved routine then starts in one
 tap, carrying its own set target and rest length into the live session. Routines can be edited or
 deleted, and each one can be put on a weekday in **This week's plan**. A list of what she did last
 time sits under the activity picker with a specific next target ("Last time 3 × 12 at 20 kg — go for
@@ -204,6 +212,15 @@ time sits under the activity picker with a specific next target ("Last time 3 ×
 **Personal bests** — heaviest set, most reps, furthest distance and longest session, worked out from
 the entries every time rather than stored, so deleting an entry honestly removes its record. Beating
 one is announced once, when she saves.
+
+**Movement by movement** — a session started from a routine names the movement she is on, counts
+that movement's own sets, takes its weight and reps, and moves on by itself when the last set is
+ticked. Finishing records each movement separately, and Progress keeps a per-movement history with
+her last numbers and her best weight.
+
+**Goals and an estimate** — weekly workout and moving-minute targets with progress against them, and
+on a cardio session a calorie figure labelled as an estimate — the MET maths, her weight from
+Profile, nothing invented. With no weight on file it says so instead of guessing.
 
 **Live training** — "Start a live session" turns the Sports card into a session that talks to her
 while she works. A ring counts the sets she planned, each tap ticks one off and starts a **60 s

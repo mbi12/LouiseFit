@@ -63,6 +63,57 @@ export function beaten(before: Records, after: Records): string[] {
   return out;
 }
 
+/* ── Movement history ────────────────────────────────────── */
+
+export interface MovementStat {
+  name: string;
+  sessions: number;
+  totalSets: number;
+  lastDate: string;
+  lastSets: number;
+  lastReps: number;
+  lastWeightKg?: number;
+  bestWeightKg?: number;
+}
+
+/**
+ * What she has actually done, movement by movement, from the sessions that
+ * recorded them. Built from the entries every time, oldest read last.
+ */
+export function movementHistory(entries: Entry[]): MovementStat[] {
+  const map = new Map<string, MovementStat>();
+  const sorted = [...entries].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+  );
+  for (const e of sorted) {
+    if (e.kind !== 'workout' || !e.moves) continue;
+    for (const m of e.moves) {
+      const found = map.get(m.name);
+      if (!found) {
+        map.set(m.name, {
+          name: m.name,
+          sessions: 1,
+          totalSets: m.sets,
+          lastDate: e.date,
+          lastSets: m.sets,
+          lastReps: m.reps,
+          lastWeightKg: m.weightKg,
+          bestWeightKg: m.weightKg,
+        });
+        continue;
+      }
+      found.sessions += 1;
+      found.totalSets += m.sets;
+      if (m.weightKg && (!found.bestWeightKg || m.weightKg > found.bestWeightKg)) {
+        found.bestWeightKg = m.weightKg;
+      }
+    }
+  }
+  return [...map.values()].sort(
+    (a, b) => b.sessions - a.sessions || a.name.localeCompare(b.name),
+  );
+}
+
 /* ── Progressive overload ────────────────────────────────── */
 
 export interface LastPerformance {

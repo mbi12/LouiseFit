@@ -189,7 +189,9 @@ describe('LouiseFit app', () => {
     await user.click(screen.getByRole('button', { name: /^set 1$/i }));
     await user.click(screen.getByRole('button', { name: /^finish$/i }));
 
-    await waitFor(() => expect(screen.getByText(/Saved Strength training/i)).toBeTruthy());
+    // Finishing now opens the session summary rather than a passing toast.
+    await waitFor(() => expect(screen.getByRole('dialog', { name: /session saved/i })).toBeTruthy());
+    expect(screen.getByText(/1 set/i)).toBeTruthy();
     // Written to the log, as one set.
     const saved = JSON.parse(localStorage.getItem('louisefit:state') as string);
     expect(saved.entries[0].kind).toBe('workout');
@@ -360,5 +362,58 @@ describe('LouiseFit app', () => {
 
     await waitFor(() => expect(screen.getByText(/Added English/)).toBeTruthy());
     await waitFor(() => expect(screen.getAllByText('English').length).toBeGreaterThan(0));
+  });
+
+  it('searches the exercise library and keeps a favourite', async () => {
+    render(<Root />);
+    const user = await openTab(/sports/i);
+    await user.click(screen.getByRole('button', { name: /exercise library/i }));
+
+    expect(screen.getByRole('dialog', { name: /exercise library/i })).toBeTruthy();
+    await user.type(screen.getByLabelText(/^search$/i), 'hip');
+    expect(screen.getByText('Hip thrust')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /add Hip thrust to favourites/i }));
+    await waitFor(() => {
+      const raw = JSON.parse(localStorage.getItem('louisefit:state') as string);
+      expect(raw.settings.favouriteExercises).toContain('Hip thrust');
+    });
+  });
+
+  it('walks through a routine movement by movement and records each one', async () => {
+    render(<Root />);
+    const user = await openTab(/sports/i);
+
+    await user.click(screen.getByRole('button', { name: /build a routine/i }));
+    await user.type(screen.getByLabelText(/what is it called/i), 'Leg day');
+    await user.click(screen.getByRole('button', { name: 'Hip thrust' }));
+    await user.click(screen.getByRole('button', { name: 'Squat' }));
+    await user.click(screen.getByRole('button', { name: /save routine/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Edit routine Leg day/i })).toBeTruthy(),
+    );
+
+    const start = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('Leg day') && b.closest('.chip-row'));
+    await user.click(start as HTMLElement);
+
+    // The first movement, and its own set count.
+    await waitFor(() => expect(screen.getByText(/Hip thrust · set 1 of 3/i)).toBeTruthy());
+    await user.click(screen.getByRole('button', { name: /^set 1$/i }));
+    await user.click(screen.getByRole('button', { name: /^set 2$/i }));
+    await user.click(screen.getByRole('button', { name: /^set 3$/i }));
+
+    // Ticking the last set moves her on to the next movement by itself.
+    await waitFor(() => expect(screen.getByText(/Squat · set 1 of 3/i)).toBeTruthy());
+
+    await user.click(screen.getByRole('button', { name: /^finish$/i }));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: /session saved/i })).toBeTruthy());
+
+    const saved = JSON.parse(localStorage.getItem('louisefit:state') as string);
+    expect(saved.entries[0].moves).toEqual([
+      { name: 'Hip thrust', sets: 3, reps: 12 },
+    ]);
+    expect(saved.entries[0].sets).toBe(3);
   });
 });
