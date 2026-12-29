@@ -12,6 +12,7 @@ import { StudyScreen } from './screens/Study';
 import { SportsScreen } from './screens/Sports';
 import { ProgressScreen } from './screens/Progress';
 import { Onboarding } from './components/Onboarding';
+import { InstallPrompt } from './components/InstallPrompt';
 import { hasOnboarded } from './onboarding';
 import { ProfileScreen } from './screens/Profile';
 import { greeting } from './date';
@@ -130,6 +131,10 @@ function Shell() {
 
       {/* The one place a reminder is raised, whatever screen she is on. */}
       <ReminderRunner />
+
+      {/* On the way in, once, until she installs it or says not now. It sits
+          under the splash and under any sheet, so it never covers a question. */}
+      <InstallPrompt />
 
       {editing && <EntryEditor entry={editing} onClose={() => setEditing(null)} />}
     </div>

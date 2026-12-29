@@ -37,6 +37,21 @@ Updates land on their own. The service worker is generated with `skipWaiting` an
 every tab to close. The one thing iOS *does* cache hard is the home-screen icon: to pick up a new
 one, delete the icon and add it again.
 
+## The install card
+
+The web app opens with one card above the tab bar: **Download**, and a way to say no. What that tap
+does depends on what the browser actually allows, and nothing is claimed beyond it:
+
+- **Android, Chrome-based:** the browser's real install prompt. One tap, the icon lands on the home
+  screen, and the card never comes back.
+- **iPhone, Safari:** the three taps Safari insists on — Share, Add to Home Screen, Add — put on
+  screen with the share glyph. No page can press those buttons for her, so it does not pretend to.
+- **Other Android browsers:** the menu route (⋮ → Add to Home screen), plus a link to the APK.
+- **Desktop, or already installed:** the card is not shown at all.
+
+"Not now" is remembered in `louisefit:installDismissed`, so it never nags twice. While the card is
+up, the page keeps clear of it.
+
 ## The iPhone app (compiled by GitHub, signed with her Apple ID)
 
 The Xcode project is compiled on GitHub's macOS runners — no Mac of your own is needed to *build*
