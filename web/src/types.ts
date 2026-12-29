@@ -372,6 +372,36 @@ export interface WorkoutSession {
   restUntil: number | null;
 }
 
+/* ── Reminders ───────────────────────────────────────────── */
+
+export type ReminderKind =
+  | 'workout'
+  | 'study'
+  | 'assignment'
+  | 'exam'
+  | 'habit'
+  | 'water'
+  | 'custom';
+
+/**
+ * One reminder she set. Deliberately small: a time and the days it repeats on,
+ * or a single date for something with a deadline. There is no "repeat every 3
+ * hours" or cron language — nothing here fires while the app is closed, so an
+ * elaborate schedule would be a promise the platform cannot keep.
+ */
+export interface Reminder {
+  id: string;
+  kind: ReminderKind;
+  title: string;
+  /** "HH:MM", 24-hour, local time. */
+  time: string;
+  /** Weekdays it repeats on, 0 = Sunday … 6 = Saturday. Empty means every day. */
+  days: number[];
+  /** A single day, "YYYY-MM-DD", for one-off things like a deadline. */
+  date?: string;
+  enabled: boolean;
+}
+
 export interface PersistedState {
   version: number;
   entries: Entry[];
@@ -384,6 +414,9 @@ export interface PersistedState {
   slots: Slot[];
   checkins: Checkin[];
   habits: Habit[];
+  reminders: Reminder[];
+  /** Reminder notices already shown, as `kind:id:YYYY-MM-DD`. Pruned after three weeks. */
+  firedReminders: string[];
 }
 
 export interface EntryDraft {

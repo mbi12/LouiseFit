@@ -38,6 +38,7 @@ import type {
   SubjectInfo,
   PersistedState,
   PlanDay,
+  Reminder,
   Routine,
   SessionMove,
   Settings,
@@ -47,6 +48,7 @@ import type {
 } from './types';
 import { DEFAULT_SUBJECT_INFO, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
 import { isoDay } from './wellness';
+import { pruneFired } from './reminders';
 
 /** What a check-in form can write. The date and id are derived, never typed. */
 export interface CheckinPatch {
@@ -165,6 +167,16 @@ interface StoreValue {
   setPlanDay: (day: PlanDay, routineId: string | null) => void;
   /** Copies a routine with "copy" after its name. Returns the new id. */
   duplicateRoutine: (id: string) => string | null;
+  /* ── Reminders ─────────────────────────────────────────── */
+  reminders: Reminder[];
+  /** Notice keys already shown — `kind:id:YYYY-MM-DD`. */
+  firedReminders: string[];
+  /** Adds the reminder, or replaces it when the id is already known. */
+  saveReminder: (reminder: Reminder) => void;
+  deleteReminder: (id: string) => void;
+  toggleReminder: (id: string) => void;
+  /** Record that these notices have been shown, so they are said once. */
+  markRemindersFired: (keys: string[]) => void;
   /** Star or unstar a movement in the library. */
   toggleFavouriteExercise: (name: string) => void;
   /** Remember a movement she typed in herself. */
@@ -324,6 +336,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [state],
   );
+
+  const saveReminder = useCallback((reminder: Reminder) => {
+    setState((s) => {
+      const cleaned: Reminder = {
+        ...reminder,
+        id: reminder.id || newId(),
+        title: reminder.title.trim().slice(0, 60),
+        days: reminder.date ? [] : [...new Set(reminder.days)].sort((a, b) => a - b),
+      };
+      if (!cleaned.title) return s;
+      const exists = s.reminders.some((r) => r.id === cleaned.id);
+      const reminders = exists
+        ? s.reminders.map((r) => (r.id === cleaned.id ? cleaned : r))
+        : [...s.reminders, cleaned].slice(-30);
+      return { ...s, reminders };
+    });
+  }, []);
+
+  const deleteReminder = useCallback((id: string) => {
+    setState((s) => ({ ...s, reminders: s.reminders.filter((r) => r.id !== id) }));
+  }, []);
+
+  const toggleReminder = useCallback((id: string) => {
+    setState((s) => ({
+      ...s,
+      reminders: s.reminders.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)),
+    }));
+  }, []);
+
+  const markRemindersFired = useCallback((keys: string[]) => {
+    if (keys.length === 0) return;
+    setState((s) => {
+      const fresh = keys.filter((k) => !s.firedReminders.includes(k));
+      if (fresh.length === 0) return s;
+      return { ...s, firedReminders: pruneFired([...s.firedReminders, ...fresh], new Date()) };
+    });
+  }, []);
 
   const addSubject = useCallback((name: string) => {
     const clean = name.trim().slice(0, 30);
@@ -1082,6 +1131,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addCustomExercise,
       removeCustomExercise,
       setPlanDay,
+      reminders: state.reminders,
+      firedReminders: state.firedReminders,
+      saveReminder,
+      deleteReminder,
+      toggleReminder,
+      markRemindersFired,
     }),
     [
       state,
@@ -1144,6 +1199,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toggleHabit,
       setCycle,
       markMilestonesSeen,
+      saveReminder,
+      deleteReminder,
+      toggleReminder,
+      markRemindersFired,
     ],
   );
 

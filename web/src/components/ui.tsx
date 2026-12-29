@@ -445,12 +445,17 @@ export function Sheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The effect below must run once, on open. A sheet whose parent re-renders —
+  // a form typing into its own state, say — hands it a new `onClose` every
+  // keystroke, and re-running would pull focus out of the field being typed in.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        closeRef.current();
         return;
       }
       if (e.key !== 'Tab') return;
@@ -481,7 +486,7 @@ export function Sheet({
       document.body.style.overflow = '';
       opener?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div

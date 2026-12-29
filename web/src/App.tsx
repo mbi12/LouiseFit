@@ -6,6 +6,7 @@ import { EntryEditor } from './components/EntryEditor';
 import { Icon } from './components/Icon';
 import { AnimatedEmblem } from './components/Logo';
 import { Splash } from './components/Splash';
+import { ReminderRunner } from './components/ReminderRunner';
 import { HomeScreen } from './screens/Home';
 import { StudyScreen } from './screens/Study';
 import { SportsScreen } from './screens/Sports';
@@ -110,6 +111,9 @@ function Shell() {
 
       {/* No tab is "current" on Profile, so the section she came from stays lit. */}
       <TabBar active={tab === 'profile' ? returnTo : tab} onChange={navigate} />
+
+      {/* The one place a reminder is raised, whatever screen she is on. */}
+      <ReminderRunner />
 
       {editing && <EntryEditor entry={editing} onClose={() => setEditing(null)} />}
     </div>

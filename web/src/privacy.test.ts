@@ -21,6 +21,7 @@ const base = {
   exams: [],
   notes: [],
   slots: [],
+  reminders: [],
 };
 
 const row = (input: Parameters<typeof privacyInventory>[0], label: string) => {
@@ -36,6 +37,7 @@ describe('the inventory', () => {
     expect(row(base, 'Her name')).toBe('not entered');
     expect(row(base, 'Her photo')).toBe('none');
     expect(row(base, 'Cycle dates')).toBe('none');
+    expect(row(base, 'Reminders')).toBe('0 reminders');
   });
 
   it('counts only real things', () => {
@@ -80,6 +82,8 @@ describe('the keys', () => {
     expect(presentKeys(store)).toEqual(['louisefit:state']);
     expect(STORAGE_KEYS).toContain('louisefit:state');
     expect(STORAGE_KEYS.every((k) => k.startsWith('louisefit:'))).toBe(true);
+    // Which reminders have been shown lives inside the main entry, not in a key.
+    expect(STORAGE_KEYS).not.toContain('louisefit:lastReminder');
   });
 
   it('survives a browser that refuses storage', () => {

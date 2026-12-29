@@ -13,6 +13,7 @@ import type {
   Entry,
   Exam,
   Habit,
+  Reminder,
   Settings,
   Slot,
   StudyNote,
@@ -28,12 +29,12 @@ export interface PrivacyInput {
   exams: Exam[];
   notes: StudyNote[];
   slots: Slot[];
+  reminders: Reminder[];
 }
 
 /** Every key this app writes. Kept here so the claim can be verified in one place. */
 export const STORAGE_KEYS = [
   'louisefit:state',
-  'louisefit:lastReminder',
   'louisefit:splashOn',
   'louisefit:goalParty',
 ] as const;
@@ -77,6 +78,7 @@ export function privacyInventory(state: PrivacyInput): InventoryRow[] {
       value: settings.cycle.lastStart ? 'saved' : 'none',
     },
     { label: 'Body weight', value: settings.bodyWeightKg ? 'saved' : 'none' },
+    { label: 'Reminders', value: plural(state.reminders.length, 'reminder') },
   ];
 }
 
