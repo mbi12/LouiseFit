@@ -9,6 +9,7 @@ import { studyMinutes } from '../logic';
 import { backupIsDue } from '../backup';
 import { haptic } from '../haptics';
 import { readPhoto } from '../avatar';
+import { STORAGE_KEYS, privacyInventory, presentKeys, sensitiveThings } from '../privacy';
 
 const REMINDER_FLAG = 'louisefit:lastReminder';
 
@@ -22,6 +23,7 @@ function _settingsLine(avatar: string | undefined, busy: boolean, error: string 
 export function ProfileScreen() {
   const { settings, updateSettings, entries, clearAllData, exportData, importData, setCycle } =
     useStore();
+  const { checkins, habits, assignments, exams, notes, slots } = useStore();
   const notify = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -116,6 +118,8 @@ export function ProfileScreen() {
   }
 
   const initial = (settings.name.trim() || 'L').slice(0, 1).toUpperCase();
+  const privacy = { entries, settings, checkins, habits, assignments, exams, notes, slots };
+  const sensitive = sensitiveThings(privacy);
 
   return (
     <>
@@ -494,6 +498,118 @@ export function ProfileScreen() {
         </Card>
       </Section>
 
+      <Section title="Privacy">
+        <Card>
+          <div className="row-between">
+            <span className="hero__eyebrow">Nothing leaves this phone</span>
+            <Icon name="lock" size={18} />
+          </div>
+          <p className="wellness__line">
+            LouiseFit has no account, no server and no analytics. There is no sign-in, no tracking
+            script, no crash reporting and no advertising — and the app makes no network requests
+            once it has loaded, which is why it works with the phone in flight mode.
+          </p>
+          <p className="tiny">
+            Your entries, your name, your photo, your check-ins and anything you wrote are kept in
+            this browser's storage on this device only. Nothing is copied anywhere for a backup
+            unless you choose to save a file yourself.
+          </p>
+        </Card>
+
+        <Card flat>
+          <div className="row-between">
+            <span className="field__label">What is on this phone</span>
+            <span className="tiny">counted now</span>
+          </div>
+          {privacyInventory(privacy).map((row) => (
+            <div className="row-between" key={row.label} style={{ marginTop: 8 }}>
+              <span className="tiny" style={{ color: 'var(--text-2)' }}>
+                {row.label}
+              </span>
+              <span className="tiny" style={{ color: 'var(--text)' }}>
+                {row.value}
+              </span>
+            </div>
+          ))}
+        </Card>
+
+        <Card flat>
+          <span className="field__label">Where it lives</span>
+          <p className="tiny">
+            Everything above is one entry in this browser's storage on this phone, under the key{' '}
+            <strong>louisefit:state</strong>. {presentKeys(localStorage).length} of the app's{' '}
+            {STORAGE_KEYS.length} keys have anything in them right now. The other three hold a single
+            date each: when the reminder last ran, when the goal celebration last fired, and whether
+            today's loading screen has been seen.
+          </p>
+          <p className="tiny">
+            Anyone who can unlock this phone and open this browser can read the app. It is not
+            separately password-protected, because there is nowhere to keep a password.
+          </p>
+        </Card>
+
+        {(sensitive.photo || sensitive.letter || sensitive.cycle) && (
+          <Card flat>
+            <span className="field__label">Delete just this</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+              {sensitive.photo && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm btn--block"
+                  onClick={() => {
+                    updateSettings({ avatar: undefined });
+                    notify('Photo deleted');
+                    haptic('medium');
+                  }}
+                >
+                  Delete my photo
+                </button>
+              )}
+              {sensitive.letter && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm btn--block"
+                  onClick={() => {
+                    updateSettings({ letter: undefined, showLetter: false });
+                    notify('Message deleted');
+                    haptic('medium');
+                  }}
+                >
+                  Delete the message on Home
+                </button>
+              )}
+              {sensitive.cycle && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm btn--block"
+                  onClick={() => {
+                    setCycle({ lastStart: undefined, enabled: false });
+                    notify('Cycle dates deleted');
+                    haptic('medium');
+                  }}
+                >
+                  Delete my cycle dates
+                </button>
+              )}
+            </div>
+          </Card>
+        )}
+
+        <Card flat>
+          <span className="field__label">Worth knowing</span>
+          <p className="tiny">
+            A backup file you export is a plain JSON file: unencrypted, and readable by anyone you
+            send it to. Keep it somewhere you trust, or don't keep one.
+          </p>
+          <p className="tiny">
+            Deleting the app, clearing the browser's website data, or restoring the phone removes
+            everything — there is no copy to recover. Safari also clears a website's storage after
+            seven days without use unless the app is on the home screen, which is one more reason to
+            install it.
+          </p>
+        </Card>
+      </Section>
+
       <Section title="Your data">
         {backupIsDue(entries.length, settings.lastBackupAt) && (
           <Card>
@@ -538,7 +654,6 @@ export function ProfileScreen() {
               e.target.value = '';
             }}
           />
-          <Row icon="lock" title="Private on this device" sub="No account, no server" />
           <Row
             icon="trash"
             tone="peach"
