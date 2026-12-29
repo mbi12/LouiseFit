@@ -77,8 +77,12 @@ on the study side.
   outside the browser (see below).
 - `web/src/components/Splash.tsx` — the loading screen. The vessel springs between the two
   halves on its own every 2.8 s with a sparkle burst, the wordmark reveals letter by letter
-  and the Study/Sports pill slides with the morph. Holds ~1.4 s, fades ~0.4 s, then unmounts.
-  Reduced-motion users get the same logo, held still, for less time.
+  and the Study/Sports pill slides with the morph. Runs 10 s, then fades ~0.4 s and unmounts.
+  A loading bar fills across exactly that window, in the wordmark's rose→violet gradient; its
+  width is driven from elapsed time rather than a CSS transition, so it stays accurate when
+  the tab is throttled and under `prefers-reduced-motion` (where transitions collapse).
+  A tap (or Escape) skips it. Reduced-motion users get the same logo held still for the same
+  10 s — it is a wait, not an animation.
 - `web/src/components/Logo.tsx` — the static 28 px mark in the header. Below 44 px the rings,
   page lines and shadow drop out and the artwork scales up, because a 10 px canvas glow at
   that size swallows the whole shield.
@@ -156,7 +160,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 37 tests (logic + rendered UI flows)
+npm test           # 38 tests (logic + rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -169,7 +173,7 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 37/37 passing, including DOM tests that mount the app, start
+- `npx vitest run` — 38/38 passing, including DOM tests that mount the app, start
   the timer, watch it reach 01:05, finish the session, edit an entry and delete it
 - `npm run build` — production build + service worker generated
 - Vercel build of the same commit — succeeded (build log shows `tsc --noEmit && vite build`)

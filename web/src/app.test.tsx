@@ -39,6 +39,14 @@ describe('LouiseFit app', () => {
     expect(screen.getByText('Nothing logged yet')).toBeTruthy();
   });
 
+  it('lets a tap skip the loading screen', async () => {
+    render(<Root />);
+    const user = userEvent.setup();
+    const splash = screen.getByTestId('splash');
+    await user.click(splash);
+    expect(screen.queryByTestId('splash')).toBeNull();
+  });
+
   it('reaches Profile from the header corner and returns to the same tab', async () => {
     render(<Root />);
     const user = userEvent.setup();
@@ -68,8 +76,11 @@ describe('LouiseFit app', () => {
   it('shows the logo on load, then gets out of the way', async () => {
     render(<Root />);
     expect(screen.getByTestId('splash')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull(), { timeout: 4000 });
-  });
+    // The load runs for SPLASH_HOLD_MS (10s) plus the fade.
+    await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull(), {
+      timeout: 14_000,
+    });
+  }, 20_000);
 
   it('logs a study session and shows it on Home', async () => {
     render(<Root />);

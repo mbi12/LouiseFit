@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawEmblem, spawnBurst, stepParticles, type Particle } from './emblem';
 
-/** How long the lockup is held before it starts fading. */
-export const SPLASH_HOLD_MS = 1400;
+/** How long the load runs for. The bar fills across exactly this window. */
+export const SPLASH_HOLD_MS = 10_000;
 /** Fade length; keep in sync with the .splash transition in styles.css. */
 export const SPLASH_FADE_MS = 420;
 const PHASE_MS = 2800;
@@ -27,6 +27,7 @@ const CHARS: { ch: string; fit: boolean }[] = [
  */
 export function Splash({ onDone }: { onDone: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [sports, setSports] = useState(false);
 
@@ -93,22 +94,35 @@ export function Splash({ onDone }: { onDone: () => void }) {
 
       raf = requestAnimationFrame(frame);
     } else if (ctx) {
-      // Reduced motion: still her logo, just held still.
+      // Reduced motion: still her logo, just held still. The load itself takes
+      // the same time — it is a wait, not an animation.
       drawEmblem(ctx, VESSEL, 0, 0);
     }
 
-    const hold = window.setTimeout(
-      () => setLeaving(true),
-      reduced ? 700 : SPLASH_HOLD_MS,
-    );
-    const done = window.setTimeout(
-      () => onDone(),
-      (reduced ? 700 : SPLASH_HOLD_MS) + SPLASH_FADE_MS,
-    );
+    // The bar is driven straight from elapsed time rather than a CSS
+    // transition, so it stays honest under prefers-reduced-motion (where the
+    // global stylesheet collapses transitions to nothing) and when the tab is
+    // throttled in the background.
+    const started = performance.now();
+    const tick = window.setInterval(() => {
+      const t = Math.min(1, (performance.now() - started) / SPLASH_HOLD_MS);
+      if (barRef.current) barRef.current.style.width = `${(t * 100).toFixed(2)}%`;
+    }, 50);
+
+    // Escape hatch: the loader blocks the app, so a tap or Escape skips it.
+    const skip = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDone();
+    };
+    window.addEventListener('keydown', skip);
+
+    const hold = window.setTimeout(() => setLeaving(true), SPLASH_HOLD_MS);
+    const done = window.setTimeout(() => onDone(), SPLASH_HOLD_MS + SPLASH_FADE_MS);
 
     return () => {
       stopped = true;
       cancelAnimationFrame(raf);
+      window.clearInterval(tick);
+      window.removeEventListener('keydown', skip);
       window.clearTimeout(hold);
       window.clearTimeout(done);
     };
@@ -119,34 +133,44 @@ export function Splash({ onDone }: { onDone: () => void }) {
       className={`splash${leaving ? ' splash--leaving' : ''}`}
       data-testid="splash"
       role="status"
-      aria-label="LouiseFit"
+      aria-label="LouiseFit is loading"
+      onClick={onDone}
     >
       <div className="splash__inner" aria-hidden="true">
         <div className={`splash__glow${sports ? ' splash__glow--sports' : ''}`} />
-        <div className="splash__lockup">
-          <div className="splash__vessel">
-            <canvas ref={canvasRef} style={{ width: VESSEL, height: VESSEL }} />
-            <div className="splash__glint" />
-          </div>
-          <div className="splash__text">
-            <div className="brand__wordmark">
-              {CHARS.map((c, i) => (
+
+        <div className="splash__stack">
+          <div className="splash__lockup">
+            <div className="splash__vessel">
+              <canvas ref={canvasRef} style={{ width: VESSEL, height: VESSEL }} />
+              <div className="splash__glint" />
+            </div>
+            <div className="splash__text">
+              <div className="brand__wordmark">
+                {CHARS.map((c, i) => (
+                  <span
+                    key={`${c.ch}-${i}`}
+                    className={`brand__char${c.fit ? ' brand__char--fit' : ''}`}
+                    style={{ animationDelay: `${i * 34 + 80}ms` }}
+                  >
+                    {c.ch}
+                  </span>
+                ))}
+              </div>
+              <div className="splash__modes">
+                <div className={`splash__thumb${sports ? ' splash__thumb--sports' : ''}`} />
+                <span className={`splash__label${sports ? '' : ' splash__label--on'}`}>Study</span>
                 <span
-                  key={`${c.ch}-${i}`}
-                  className={`brand__char${c.fit ? ' brand__char--fit' : ''}`}
-                  style={{ animationDelay: `${i * 34 + 80}ms` }}
+                  className={`splash__label splash__label--sports${sports ? ' splash__label--on' : ''}`}
                 >
-                  {c.ch}
+                  Sports
                 </span>
-              ))}
+              </div>
             </div>
-            <div className="splash__modes">
-              <div className={`splash__thumb${sports ? ' splash__thumb--sports' : ''}`} />
-              <span className={`splash__label${sports ? '' : ' splash__label--on'}`}>Study</span>
-              <span className={`splash__label splash__label--sports${sports ? ' splash__label--on' : ''}`}>
-                Sports
-              </span>
-            </div>
+          </div>
+
+          <div className="splash__bar">
+            <div className="splash__bar-fill" ref={barRef} />
           </div>
         </div>
       </div>
