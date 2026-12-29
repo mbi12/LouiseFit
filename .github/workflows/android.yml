@@ -19,6 +19,7 @@ on:
 permissions:
   contents: write
   statuses: write
+  checks: write
 
 jobs:
   apk:
@@ -87,6 +88,7 @@ jobs:
       - name: Verify the APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           APK=$(ls android/app/build/outputs/apk/release/*.apk)
@@ -103,13 +105,34 @@ jobs:
           APKSIGNER="$BT/apksigner"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | head -20
           echo "--- end ---"
-          JSON=$(printf '{"state":"success","context":"apk","description":"%s","target_url":"https://github.com/%s/actions/runs/%s"}' \
-            "$SIZE - signed - ${SHA:0:12}" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
-          echo "$JSON" | curl -fsS -X POST \
+
+          # A check run carries the whole report, so the result can be read from
+          # the API (or the PR's Checks tab) without fetching the APK.
+          REPORT=$(printf 'Built `%s` on %s.\n\n- size: %s\n- sha256: `%s`\n- dex files: %s\n- bundled web files: %s\n\n````\n%s\n````' \
+            "$(basename "$APK")" "$(uname -m)" "$SIZE" "$SHA" "$DEX" "$ASSETS" \
+            "$("$APKSIGNER" verify --verbose --print-certs "$APK" | head -20)")
+          python3 - "$REPORT" <<'EOF' > /tmp/check.json
+          import json, os, sys
+          print(json.dumps({
+              "name": "apk",
+              "head_sha": os.environ["HEAD_SHA"],
+              "status": "completed",
+              "conclusion": "success",
+              "output": {"title": "Release APK built and signed", "summary": sys.argv[1]},
+          }))
+          EOF
+          curl -fsS -X POST \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
-            -d @- > /dev/null
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/check-runs" \
+            -d @/tmp/check.json > /dev/null || echo "check run not created"
+
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -d "$(printf '{"state":"success","context":"apk","description":"%s","target_url":"https://github.com/%s/actions/runs/%s"}' \
+              "$SIZE signed, sha256 ${SHA:0:12}" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")" > /dev/null
           echo "status posted"
 
       - name: Name the file after the commit
