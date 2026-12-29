@@ -20,6 +20,11 @@ LouiseFit gets onto a phone today.
 2. Tap **Share**, then **Add to Home Screen**.
 3. Launch it from the home screen: full screen, own icon, works offline.
 
+Updates land on their own. The service worker is generated with `skipWaiting` and `clientsClaim`
+(`registerType: 'autoUpdate'`), so a new build takes over on the next open instead of waiting for
+every tab to close. The one thing iOS *does* cache hard is the home-screen icon: to pick up a new
+one, delete the icon and add it again.
+
 ## Design system
 
 Brand hues come from the Stitch design system; the layout language follows the fitness-app
@@ -75,7 +80,10 @@ The screens are not flat colour blocks:
 - **A photograph** — `web/public/media/petals.jpg`, a close-up of pale rose petals and silk,
   sits under the pink wash on the home hero card. Generated for this project (not stock), 44 kB,
   compressed to 1100 px wide and precached for offline. The gradient above it is translucent,
-  so the type still sits on ~90 % pink and the contrast figures above still hold.
+  so the type still sits on ~90 % pink and the contrast figures above still hold. It is
+  generated art, not a stock photo, and it is referenced in exactly one place
+  (`styles.css`, the hero rule) — swapping in a photo of your own is one file with the same
+  name and crop, and nothing else needs to change.
 - **Corner bloom** — every pastel surface carries a soft white radial in its top-right, which
   is what makes the cards read as lit objects rather than fills.
 - **Film grain** — a 3 % `feTurbulence` layer over the whole app (inline SVG data URI, no
@@ -100,12 +108,15 @@ on the study side.
   outside the browser (see below).
 - `web/src/components/Splash.tsx` — the loading screen. The vessel springs between the two
   halves on its own every 2.8 s with a sparkle burst, the wordmark reveals letter by letter
-  and the Study/Sports pill slides with the morph. Runs 10 s, then fades ~0.4 s and unmounts.
+  and the Study/Sports pill slides with the morph. **Ten seconds on the first open of the day,
+  1.4 s on every open after that** (the full reveal is a gift once; on the fifth open of the
+  morning it is a toll), then it fades ~0.4 s and unmounts. The decision is made from the
+  calendar date in `localStorage`, not from a running timer, so a reload can't reset it.
   A loading bar fills across exactly that window, in the wordmark's rose→violet gradient; its
   width is driven from elapsed time rather than a CSS transition, so it stays accurate when
   the tab is throttled and under `prefers-reduced-motion` (where transitions collapse).
   A tap (or Escape) skips it. Reduced-motion users get the same logo held still for the same
-  10 s — it is a wait, not an animation.
+  time — it is a wait, not an animation.
 - `web/src/components/Logo.tsx` — the mark in the header: 32 px, and alive. It springs between
   book and dumbbell on the same 2.8 s cycle at ~30 fps (60 buys nothing at 32 px), sits in the
   header on **every** screen so it never vanishes when she changes tabs, and holds still for
@@ -196,14 +207,30 @@ confirmation. The SwiftUI starter could only ever append.
 Honest list, because faked functionality is worse than none:
 
 - ✅ Persistence via `localStorage`, validated on load, corrupt payloads fall back to safe defaults
-- ✅ Date-scoped totals, week arithmetic, timer math — covered by 35 tests (27 pure logic + 8 that render the real app in a DOM: logging, the live timer, edit/delete, persistence)
+- ✅ Date-scoped totals, week arithmetic, timer math, and the tab-bar bubble's entire feel — the
+  dead zone, the give curve, the strain table and the rubber band are pinned by tests in
+  `bubble.test.ts`, so the numbers quoted in this file can't silently drift.
 - ✅ Offline support via a generated service worker (Workbox precache)
 - ✅ Edit / delete with confirmation, input validation, export
+- ✅ **Goal celebration** — when the day's study passes the goal, her mark throws its own
+  particle burst across the screen (the same `spawnBurst` the logo uses for its flip), once a
+  day. Silent for `prefers-reduced-motion`.
+- ✅ **Backup nudge** — export remembers when it last ran and Profile asks again only after a
+  month, or once there are three entries and no backup has ever been taken. A `localStorage` key
+  is the only copy of the log.
+- ⚠️ **The keyboard is handled, not witnessed.** The entry sheet is bottom-anchored, so it
+  publishes the keyboard's height via `visualViewport` as `--kb` and rides above it. That is the
+  standard fix for iOS, where the keyboard covers the page instead of resizing it — but I have no
+  iPhone here, so this is the first thing to check on yours.
+- ⚠️ **Haptics need iOS 17.4+.** There is no Vibration API on iOS at all; the Taptic Engine is
+  reached by toggling a 1 px invisible `<input switch>` inside the gesture. Older iOS and every
+  desktop get silence rather than an error.
 - ⚠️ **Reminders are not push notifications.** iOS will not let an installed web app fire a
   notification while it is closed without a push server, and no server is invented here. The
   reminder fires the next time you open the app after your reminder time, if you are behind your
   goal. The UI says this in plain words.
-- ⚠️ Dark theme only, per the design system's `#191116` surface.
+- ✅ Light only, on purpose: the blush canvas is the design. `color-scheme: light` is pinned so
+  native pickers and the date/time wheels don't flip to dark under a dark-mode phone.
 - ❌ No accounts, sync, HealthKit or App Store build. None are faked.
 
 ## Development
@@ -212,7 +239,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 38 tests (logic + rendered UI flows)
+npm test           # 59 tests (logic, feel, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -225,9 +252,11 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 38/38 passing, including DOM tests that mount the app, start
+- `npx vitest run` — 59/59 passing, including DOM tests that mount the app, start
   the timer, watch it reach 01:05, finish the session, edit an entry and delete it
-- `npm run build` — production build + service worker generated
+- `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
+- Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
+  to within 0.01 s, which is why the feel doesn't change between the two screen refresh rates
 - Vercel build of the same commit — succeeded (build log shows `tsc --noEmit && vite build`)
 
 I could not test on a real iPhone from here (no device in this environment), so treat touch feel

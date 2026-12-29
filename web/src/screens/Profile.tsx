@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { dayRange } from '../date';
 import { studyMinutes } from '../logic';
+import { backupIsDue } from '../backup';
 
 const REMINDER_FLAG = 'louisefit:lastReminder';
 
@@ -164,11 +165,23 @@ export function ProfileScreen() {
       </Section>
 
       <Section title="Your data">
+        {backupIsDue(entries.length, settings.lastBackupAt) && (
+          <Card>
+            <p className="muted" style={{ margin: 0 }}>
+              {entries.length} entries and no server behind them — this phone holds the only
+              copy. Save a backup below; it takes a second.
+            </p>
+          </Card>
+        )}
         <Group>
           <Row
             icon="download"
             title="Export JSON"
-            sub="Save a copy of everything"
+            sub={
+              settings.lastBackupAt
+                ? `Last backup ${new Date(settings.lastBackupAt).toLocaleDateString()}`
+                : 'Save a copy of everything'
+            }
             chevron
             onClick={() => {
               exportData();

@@ -12,6 +12,7 @@ import { SportsScreen } from './screens/Sports';
 import { ProgressScreen } from './screens/Progress';
 import { ProfileScreen } from './screens/Profile';
 import { greeting } from './date';
+import { useKeyboardInset } from './viewport';
 import type { Entry } from './types';
 
 /** The app's mark: the emblem in miniature plus the name, set once. */
@@ -79,6 +80,7 @@ function Header({
 }
 
 function Shell() {
+  useKeyboardInset();
   const [tab, setTab] = useState<TabKey>('home');
   // Profile is pushed over whatever section she was in, so Back returns there.
   const [returnTo, setReturnTo] = useState<TabKey>('home');

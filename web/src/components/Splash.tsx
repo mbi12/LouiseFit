@@ -1,10 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawEmblem, spawnBurst, stepParticles, type Particle } from './emblem';
+import { dayKey } from '../date';
 
-/** How long the load runs for. The bar fills across exactly this window. */
+/** The full reveal, on the first open of the day. */
 export const SPLASH_HOLD_MS = 10_000;
+/** Every later open that day: long enough to land, short enough to ignore. */
+export const SPLASH_SHORT_MS = 1_400;
 /** Fade length; keep in sync with the .splash transition in styles.css. */
 export const SPLASH_FADE_MS = 420;
+
+const SPLASH_KEY = 'louisefit:splashOn';
+
+/**
+ * Ten seconds is a fine gift once. On the fourth open of the morning it is a
+ * toll, so the full load runs on the first open of each day and a short pass
+ * after that. Clock-based, so it survives reloads without a timer.
+ */
+export function splashHoldMs(now = new Date()): number {
+  try {
+    return localStorage.getItem(SPLASH_KEY) === dayKey(now) ? SPLASH_SHORT_MS : SPLASH_HOLD_MS;
+  } catch {
+    return SPLASH_HOLD_MS;
+  }
+}
+
+export function markSplashShown(now = new Date()): void {
+  try {
+    localStorage.setItem(SPLASH_KEY, dayKey(now));
+  } catch {
+    // Private mode: every open gets the full load. Harmless.
+  }
+}
 const PHASE_MS = 2800;
 const VESSEL = 114;
 
@@ -30,6 +56,9 @@ export function Splash({ onDone }: { onDone: () => void }) {
   const barRef = useRef<HTMLDivElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [sports, setSports] = useState(false);
+  // Fixed for the life of this mount, so a re-render can't change the promise.
+  const holdRef = useRef(0);
+  if (holdRef.current === 0) holdRef.current = splashHoldMs();
 
   useEffect(() => {
     const reduced =
@@ -103,9 +132,11 @@ export function Splash({ onDone }: { onDone: () => void }) {
     // transition, so it stays honest under prefers-reduced-motion (where the
     // global stylesheet collapses transitions to nothing) and when the tab is
     // throttled in the background.
+    const holdMs = holdRef.current;
+    markSplashShown();
     const started = performance.now();
     const tick = window.setInterval(() => {
-      const t = Math.min(1, (performance.now() - started) / SPLASH_HOLD_MS);
+      const t = Math.min(1, (performance.now() - started) / holdMs);
       if (barRef.current) barRef.current.style.width = `${(t * 100).toFixed(2)}%`;
     }, 50);
 
@@ -115,8 +146,8 @@ export function Splash({ onDone }: { onDone: () => void }) {
     };
     window.addEventListener('keydown', skip);
 
-    const hold = window.setTimeout(() => setLeaving(true), SPLASH_HOLD_MS);
-    const done = window.setTimeout(() => onDone(), SPLASH_HOLD_MS + SPLASH_FADE_MS);
+    const hold = window.setTimeout(() => setLeaving(true), holdMs);
+    const done = window.setTimeout(() => onDone(), holdMs + SPLASH_FADE_MS);
 
     return () => {
       stopped = true;

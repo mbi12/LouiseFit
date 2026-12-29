@@ -66,6 +66,10 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
       typeof raw.reminderTime === 'string' && /^\d{2}:\d{2}$/.test(raw.reminderTime)
         ? raw.reminderTime
         : base.reminderTime,
+    lastBackupAt:
+      typeof raw.lastBackupAt === 'string' && !Number.isNaN(new Date(raw.lastBackupAt).getTime())
+        ? raw.lastBackupAt
+        : base.lastBackupAt,
   };
 }
 

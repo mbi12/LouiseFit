@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast';
 import { formatDayLabel, formatTimeOfDay, weekRange } from '../date';
 import { summaryLine, workoutCount, workoutMinutes } from '../logic';
 import { WORKOUT_ACTIVITIES, workoutModeFor, type Entry } from '../types';
+import { haptic } from '../haptics';
 
 export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
   const { entries, addEntry } = useStore();
@@ -47,6 +48,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
     const err = addEntry(draft);
     setError(err);
     if (!err) {
+      haptic('medium');
       notify(`Saved ${activity}`);
       setNotes('');
       setDistance('');

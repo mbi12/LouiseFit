@@ -87,6 +87,20 @@ describe('LouiseFit app', () => {
     });
   }, 20_000);
 
+  it('keeps the full load to the first open of the day', async () => {
+    const d = new Date();
+    localStorage.setItem(
+      'louisefit:splashOn',
+      `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`,
+    );
+    render(<Root />);
+    expect(screen.getByTestId('splash')).toBeTruthy();
+    // Already opened today: the short pass, not the ten second reveal.
+    await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull(), {
+      timeout: 4_000,
+    });
+  }, 8_000);
+
   it('logs a study session and shows it on Home', async () => {
     render(<Root />);
     const user = await openTab(/study/i);

@@ -21,6 +21,7 @@ import {
 } from '../date';
 import { studyMinutes, summaryLine, timerIsActive } from '../logic';
 import { STUDY_SUBJECTS, type Entry } from '../types';
+import { haptic } from '../haptics';
 
 type WakeLockLike = { release: () => Promise<void> };
 
@@ -76,8 +77,13 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
 
   function handleFinish() {
     const saved = finishTimer();
-    if (saved) notify(`Saved ${saved.minutes} min of ${saved.title}`);
-    else notify('Nothing to save yet — let the timer run a few seconds.');
+    if (saved) {
+      haptic('medium');
+      notify(`Saved ${saved.minutes} min of ${saved.title}`);
+    } else {
+      haptic('light');
+      notify('Nothing to save yet — let the timer run a few seconds.');
+    }
   }
 
   const week = weekRange(0);
@@ -134,14 +140,28 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
 
           <div className="timer__actions">
             {!active && (
-              <button type="button" className="btn btn--primary btn--block" onClick={startTimer}>
+              <button
+                type="button"
+                className="btn btn--primary btn--block"
+                onClick={() => {
+                  haptic('light');
+                  startTimer();
+                }}
+              >
                 <Icon name="play" size={17} />
                 Start focus session
               </button>
             )}
             {timer.running && (
               <>
-                <button type="button" className="btn btn--secondary" onClick={pauseTimer}>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => {
+                    haptic('light');
+                    pauseTimer();
+                  }}
+                >
                   <Icon name="pause" size={17} />
                   Pause
                 </button>
@@ -153,7 +173,14 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
             )}
             {active && !timer.running && (
               <>
-                <button type="button" className="btn btn--primary" onClick={resumeTimer}>
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => {
+                    haptic('light');
+                    resumeTimer();
+                  }}
+                >
                   <Icon name="play" size={17} />
                   Resume
                 </button>
@@ -171,6 +198,7 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
               className="btn btn--danger btn--sm btn--block"
               onClick={() => {
                 discardTimer();
+                haptic('light');
                 notify('Session discarded');
               }}
             >
@@ -220,6 +248,7 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
             className="btn btn--secondary btn--block"
             onClick={() => {
               const err = addEntry({ kind: 'study', title: manualSubject, minutes: manualMinutes });
+              if (!err) haptic('medium');
               setError(err);
               if (!err) notify(`Logged ${manualMinutes} min of ${manualSubject}`);
             }}

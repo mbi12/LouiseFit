@@ -3,6 +3,7 @@ import { Sheet } from './ui';
 import { Icon } from './Icon';
 import { useStore } from '../store';
 import { workoutModeFor, type Entry, type EntryDraft } from '../types';
+import { haptic } from '../haptics';
 
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
@@ -52,6 +53,7 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
       setError(err);
       return;
     }
+    haptic('medium');
     onClose();
   }
 
@@ -191,6 +193,7 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
             className="btn btn--danger"
             onClick={() => {
               deleteEntry(entry.id);
+              haptic('medium');
               onClose();
             }}
           >

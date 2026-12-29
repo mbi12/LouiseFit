@@ -124,3 +124,12 @@ export function weekLabel(weekOffset: number): string {
   if (weekOffset === 1) return 'Next week';
   return `${Math.abs(weekOffset)} weeks ago`;
 }
+
+/**
+ * A stable key for "this calendar day, locally". Used by the once-a-day things
+ * (the full splash, the goal celebration) so they are decided by the clock and
+ * not by a running timer that a reload would reset.
+ */
+export function dayKey(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}

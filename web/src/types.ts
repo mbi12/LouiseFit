@@ -22,6 +22,8 @@ export interface Settings {
   dailyStudyGoal: number;
   remindersEnabled: boolean;
   reminderTime: string;
+  /** ISO timestamp of the last export; drives the backup nudge in Profile. */
+  lastBackupAt?: string;
 }
 
 export interface TimerState {

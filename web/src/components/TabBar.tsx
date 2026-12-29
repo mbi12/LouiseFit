@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './Icon';
 import { haptic } from '../haptics';
+import { MAX_STRETCH, STRAIN_PER_PX, bubbleTarget, dragOutcome } from '../bubble';
 
 export type TabKey = 'home' | 'study' | 'sports' | 'progress' | 'profile';
 
@@ -25,32 +26,7 @@ const DAMPING = 22;
 const TAIL_STIFFNESS = 150;
 const TAIL_DAMPING = 13;
 
-/** How far it can be dragged past either end of the bar before it stops giving. */
-const EDGE_GIVE = 22;
-/** Pull absorbed before the bubble starts to move at all. This is the "sticky"
- *  part of the feel: it strains in place, then lets go. */
-const DEAD_ZONE = 16;
-/** Progressive give. Zero pull moves 1:1; the further it is dragged the less of
- *  that drag it keeps, so the whole gesture has weight to it. */
-const RESIST = 520;
-/** Hard ceiling on how far out of shape it can be pulled. */
-const MAX_STRETCH = 0.34;
-/** Pixels of pull that equal one full unit of strain. */
-const STRAIN_PER_PX = 120;
-
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-
-/** Rubber band: the first millimetres move freely, the last barely at all. */
-function rubber(over: number, give: number): number {
-  const sign = Math.sign(over);
-  const d = Math.abs(over);
-  return sign * give * (1 - 1 / (d / give + 1));
-}
-
-/** Progressive give: slope 1 at the start, falling away as it is stretched. */
-function give(distance: number): number {
-  return distance - (distance * distance) / (distance + RESIST);
-}
 
 
 export function TabBar({
@@ -264,22 +240,12 @@ export function TabBar({
     const a = anim.current;
     const finger = clamp(clientX - rect.left, 0, rect.width);
     const delta = finger - a.anchor;
-    const held = Math.max(0, Math.abs(delta) - DEAD_ZONE);
-    const moved = give(held);
 
     // Strain is read from what the bubble is *refusing*, not from raw distance:
-    // the part of the pull banked against the dead zone, plus every pixel of
-    // motion the resistance has swallowed. That is why it swells as you fight
-    // it, and why it stays near its own tab instead of bloating mid-crossing.
-    a.pull = Math.sign(delta) * (Math.min(Math.abs(delta), DEAD_ZONE) + (held - moved) * 0.9);
-
-    let want = a.anchor + Math.sign(delta) * moved;
-    const lo = BUBBLE / 2 + 4;
-    const hi = rect.width - BUBBLE / 2 - 4;
-    if (want < lo) want = lo + rubber(want - lo, EDGE_GIVE);
-    if (want > hi) want = hi + rubber(want - hi, EDGE_GIVE);
-
-    a.target = want;
+    // the pull banked against the dead zone plus every pixel the resistance has
+    // swallowed. See bubble.ts — the table is pinned by its tests.
+    a.pull = dragOutcome(delta).resisted;
+    a.target = bubbleTarget(delta, a.anchor, BUBBLE / 2 + 4, rect.width - BUBBLE / 2 - 4);
     // The body may not be moving yet; the stretch has to keep up with the finger.
     if (!a.running) draw();
     return a;

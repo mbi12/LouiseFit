@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store';
 import {
   Card,
@@ -32,6 +32,8 @@ import {
   workoutMinutes,
 } from '../logic';
 import type { Entry } from '../types';
+import { Celebration } from '../components/Celebration';
+import { markCelebrated, shouldCelebrate } from '../celebration';
 
 export function HomeScreen({
   onNavigate,
@@ -75,8 +77,18 @@ export function HomeScreen({
 
   const monthLabel = today.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
+  // Once a day, when the goal is met — including the moment she crosses it here,
+  // and again when she comes back to Home having done it somewhere else.
+  const [party, setParty] = useState(false);
+  useEffect(() => {
+    if (!shouldCelebrate(todayStudy, goal)) return;
+    markCelebrated();
+    setParty(true);
+  }, [todayStudy, goal]);
+
   return (
     <>
+      {party && <Celebration onDone={() => setParty(false)} />}
       <Section>
         <Card tone="accent">
           <div className="row-between">

@@ -166,6 +166,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     a.download = `louisefit-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    // Remember it, so Profile stops asking.
+    setState((s) => ({
+      ...s,
+      settings: { ...s.settings, lastBackupAt: new Date().toISOString() },
+    }));
   }, [state]);
 
   const value = useMemo<StoreValue>(
