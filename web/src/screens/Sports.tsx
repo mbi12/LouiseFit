@@ -58,7 +58,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
       <Section>
         <Card>
           <div className="row-between">
-            <span className="hero__eyebrow" style={{ color: 'var(--lime)' }}>Log a workout</span>
+            <span className="hero__eyebrow" >Log a workout</span>
             <span className="tiny">{mode === 'cardio' ? 'Cardio' : 'Strength'}</span>
           </div>
 
@@ -67,7 +67,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
               <button
                 key={a}
                 type="button"
-                className="chip chip--lime"
+                className="chip chip--accent"
                 aria-pressed={activity === a}
                 onClick={() => {
                   setActivity(a);
@@ -137,7 +137,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
       <Section title="This week">
         <div className="grid-2">
           <Mini
-            tone="lime"
+            tone="accent"
             icon="dumbbell"
             label="Workouts"
             value={String(weekWorkouts)}

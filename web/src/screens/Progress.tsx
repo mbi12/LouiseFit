@@ -101,14 +101,14 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
               centerValue={`${Math.round(completion * 100)}%`}
               centerLabel="Target"
               segments={[
-                { value: weekStudy, color: 'var(--lime)' },
+                { value: weekStudy, color: 'var(--accent)' },
                 { value: weekMove, color: 'var(--lavender)' },
                 { value: left, color: 'var(--pink)' },
               ]}
             />
             <Legend
               items={[
-                { color: 'var(--lime)', name: 'Study', value: formatMinutes(weekStudy) },
+                { color: 'var(--accent)', name: 'Study', value: formatMinutes(weekStudy) },
                 {
                   color: 'var(--lavender)',
                   name: 'Training',
@@ -155,7 +155,7 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
                   <Row
                     key={b.date.toISOString()}
                     icon="calendar"
-                    tone={b.isToday ? 'lime' : 'muted'}
+                    tone={b.isToday ? 'accent' : 'muted'}
                     title={`${weekdayLong(b.date)}${b.isToday ? ' · today' : ''}`}
                     sub={formatDayLabel(b.date)}
                     value={bits.join(' · ')}

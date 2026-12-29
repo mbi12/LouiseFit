@@ -77,7 +77,7 @@ export function HomeScreen({
   return (
     <>
       <Section>
-        <Card tone="lime">
+        <Card tone="accent">
           <div className="row-between">
             <span className="hero__eyebrow">Today&rsquo;s focus</span>
             <Icon name="bolt" size={20} strokeWidth={2} />
@@ -150,14 +150,14 @@ export function HomeScreen({
               centerValue={`${Math.round(fraction * 100)}%`}
               centerLabel="Goal"
               segments={[
-                { value: todayStudy, color: 'var(--lime)' },
+                { value: todayStudy, color: 'var(--accent)' },
                 { value: todayMove * 0.5, color: 'var(--lavender)' },
                 { value: Math.max(0, remaining), color: 'var(--pink)' },
               ]}
             />
             <Legend
               items={[
-                { color: 'var(--lime)', name: 'Study', value: formatMinutes(todayStudy) },
+                { color: 'var(--accent)', name: 'Study', value: formatMinutes(todayStudy) },
                 { color: 'var(--lavender)', name: 'Training', value: `${todayWorkouts}` },
                 { color: 'var(--pink)', name: 'Left', value: formatMinutes(remaining) },
               ]}

@@ -79,7 +79,7 @@ export function ProfileScreen() {
                   fontSize: 22,
                   fontWeight: 700,
                   color: '#0a0a0b',
-                  background: 'linear-gradient(155deg, #e4ff9a, var(--lime))',
+                  background: 'linear-gradient(155deg, #e4ff9a, var(--accent))',
                   boxShadow: '0 0 22px rgba(216,250,107,.32)',
                 }}
               >
@@ -129,7 +129,7 @@ export function ProfileScreen() {
         <Card>
           <div className="row-between">
             <div className="row" style={{ gap: 10, padding: 0, border: 'none' }}>
-              <span className="row__icon row__icon--lime">
+              <span className="row__icon row__icon--accent">
                 <Icon name="bell" size={17} />
               </span>
               <span className="stepper__label">Evening reminder</span>

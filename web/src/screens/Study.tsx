@@ -91,7 +91,7 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
       <Section>
         <Card>
           <div className="row-between">
-            <span className="hero__eyebrow" style={{ color: 'var(--lime)' }}>
+            <span className="hero__eyebrow" >
               Focus session
             </span>
             <span className="tiny">{timer.subject}</span>
@@ -102,7 +102,7 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
               <button
                 key={s}
                 type="button"
-                className="chip chip--lime"
+                className="chip chip--accent"
                 aria-pressed={timer.subject === s}
                 disabled={active}
                 onClick={() => setTimerSubject(s)}

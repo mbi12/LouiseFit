@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
-type Tone = 'pink' | 'lavender' | 'peach' | 'lime' | 'muted';
-export type CardTone = 'dark' | 'lime' | 'pink' | 'lavender' | 'peach';
+type Tone = 'pink' | 'lavender' | 'peach' | 'accent' | 'muted';
+export type CardTone = 'dark' | 'pink' | 'lavender' | 'peach' | 'accent';
 
 export function Section({
   title,
@@ -48,7 +48,7 @@ export function Mini({
   hint,
   icon,
 }: {
-  tone?: 'pink' | 'lavender' | 'lime' | 'peach';
+  tone?: 'pink' | 'lavender' | 'accent' | 'peach';
   label: string;
   value: string;
   hint?: string;
@@ -91,7 +91,7 @@ export function Row({
   title: string;
   sub?: string;
   value?: string;
-  valueTone?: 'pink' | 'lavender' | 'lime';
+  valueTone?: 'pink' | 'lavender' | 'accent';
   onClick?: () => void;
   chevron?: boolean;
   accessory?: ReactNode;
@@ -256,14 +256,14 @@ export function ProgressRing({
   label,
   sub,
   size = 112,
-  tone = 'lime',
+  tone = 'accent',
   stroke = 11,
 }: {
   fraction: number;
   label: string;
   sub?: string;
   size?: number;
-  tone?: 'lime' | 'lavender';
+  tone?: 'accent' | 'lavender';
   stroke?: number;
 }) {
   const r = (size - stroke) / 2;
