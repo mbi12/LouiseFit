@@ -326,6 +326,8 @@ export interface Settings {
   waterGoal: number;
   /** Off unless she turns it on. */
   cycle: CycleInfo;
+  /** Milestones she has already been told about, so it happens once. */
+  seenMilestones: string[];
 }
 
 export interface TimerState {

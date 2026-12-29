@@ -30,6 +30,8 @@ import { CheckinSheet } from '../components/CheckinSheet';
 import { HabitSheet } from '../components/HabitSheet';
 import { haptic } from '../haptics';
 import { MOOD_LABELS, type Habit } from '../types';
+import { milestones as milestonesFor, nextUp, unseen } from '../achievements';
+import { allTime, bestRunOfDays, bestStudyMonth, habitHistory, monthBuckets } from '../analytics';
 import {
   activeHabits,
   checkinDays,
@@ -48,7 +50,18 @@ import {
 } from '../wellness';
 
 export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
-  const { entries, settings, checkins, habits, addWater, toggleHabit } = useStore();
+  const {
+    entries,
+    settings,
+    checkins,
+    habits,
+    assignments,
+    exams,
+    notes,
+    addWater,
+    toggleHabit,
+    markMilestonesSeen,
+  } = useStore();
   const [weekOffset, setWeekOffset] = useState(0);
   const [calOffset, setCalOffset] = useState(0);
   const [checkinSheet, setCheckinSheet] = useState(false);
@@ -98,6 +111,27 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   const checkinCount = checkinDays(checkins, 14, today);
   const myHabits = activeHabits(habits);
   const cycle = cycleState(settings.cycle, today);
+  const months = useMemo(() => monthBuckets(entries, checkins, 6, today), [entries, checkins, today]);
+  const bestMonth = bestStudyMonth(months);
+  const totals = useMemo(() => allTime(entries), [entries]);
+  const bestRun = useMemo(() => bestRunOfDays(entries), [entries]);
+  const myMilestones = useMemo(
+    () =>
+      milestonesFor({
+        entries,
+        assignments,
+        exams,
+        notes,
+        habits,
+        checkins,
+        waterGoal: settings.waterGoal,
+      }, today),
+    [entries, assignments, exams, notes, habits, checkins, settings.waterGoal],
+  );
+  const earnedlist = myMilestones.filter((m) => m.earned);
+  const soon = nextUp(myMilestones, 3);
+  const fresh = unseen(myMilestones, settings.seenMilestones);
+  const monthPeak = Math.max(1, ...months.map((m) => m.studyMinutes));
   const monthStudy = monthMinutes(entries);
   const studyDays = consistency(entries, 28);
   const movements = useMemo(() => movementHistory(entries), [entries]);
@@ -371,6 +405,100 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
             hint={weekMove > 0 ? `${weekMove} min moved` : 'Sets and reps'}
           />
         </div>
+      </Section>
+
+      <Section title="Milestones">
+        {fresh.length > 0 && (
+          <Card tone="accent">
+            <div className="row-between">
+              <span className="hero__eyebrow">New</span>
+              <Icon name="sparkle" size={18} />
+            </div>
+            <p className="wellness__line">
+              {fresh.map((m) => m.title).join(' · ')} — earned from what you actually did.
+            </p>
+            <button
+              type="button"
+              className="btn btn--secondary btn--block"
+              onClick={() => {
+                markMilestonesSeen(fresh.map((m) => m.id));
+                haptic('light');
+              }}
+            >
+              Noted
+            </button>
+          </Card>
+        )}
+
+        <Card flat>
+          <div className="row-between">
+            <span className="field__label">Reached</span>
+            <span className="tiny">
+              {earnedlist.length} of {myMilestones.length}
+            </span>
+          </div>
+          <div className="meter" aria-hidden="true" style={{ marginTop: 8 }}>
+            <span
+              className="meter__fill"
+              style={{ width: `${Math.round((earnedlist.length / myMilestones.length) * 100)}%` }}
+            />
+          </div>
+          <p className="tiny">
+            Worked out from your log every time you open this, so nothing is awarded twice and
+            nothing is awarded for nothing.
+          </p>
+        </Card>
+
+        {earnedlist.length > 0 ? (
+          <Group>
+            {earnedlist.map((m) => (
+              <Row
+                key={m.id}
+                icon={m.group === 'study' ? 'book' : m.group === 'training' ? 'dumbbell' : 'sparkle'}
+                tone={m.group === 'study' ? 'lavender' : m.group === 'training' ? 'pink' : 'accent'}
+                title={m.title}
+                sub={
+                  m.earnedAt
+                    ? `${m.sub} · ${formatDayLabel(new Date(m.earnedAt))}`
+                    : m.sub
+                }
+                value="Earned"
+                valueTone="pink"
+              />
+            ))}
+          </Group>
+        ) : (
+          <Card>
+            <Empty
+              icon="sparkle"
+              title="Nothing reached yet"
+              body="The first session, the first workout, a full week — they appear here as they happen."
+            />
+          </Card>
+        )}
+
+        {soon.length > 0 && (
+          <Card flat>
+            <span className="field__label">Closest</span>
+            {soon.map((m) => (
+              <div key={m.id} className="soon">
+                <div className="row-between">
+                  <span className="soon__title">{m.title}</span>
+                  <span className="tiny">
+                    {m.value} / {m.target}
+                  </span>
+                </div>
+                <div className="meter" style={{ marginTop: 6 }}>
+                  <span
+                    className="meter__fill"
+                    style={{ width: `${Math.round((m.value / m.target) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+            <p className="tiny">Nothing here expires. It will still be waiting next month.</p>
+          </Card>
+        )}
       </Section>
 
       <Section title="Personal bests">
@@ -657,6 +785,107 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
             Shade is relative to your own busiest day, not to a target.
           </p>
         </Card>
+      </Section>
+
+      <Section title="Long view">
+        <Card flat>
+          <div className="row-between">
+            <span className="field__label">Last six months</span>
+            <span className="tiny">
+              {totals.studyMinutes > 0
+                ? `${formatMinutes(totals.studyMinutes)} studied in all`
+                : 'nothing logged yet'}
+            </span>
+          </div>
+          <div className="months" role="img" aria-label="Study minutes and workouts for the last six months">
+            {months.map((m) => (
+              <div className="months__col" key={m.key}>
+                <div className="months__bars">
+                  <span
+                    className="months__bar months__bar--study"
+                    style={{ height: `${Math.max(2, Math.round((m.studyMinutes / monthPeak) * 100))}%` }}
+                    title={`${m.label}: ${formatMinutes(m.studyMinutes)} studied`}
+                  />
+                  <span
+                    className="months__bar months__bar--move"
+                    style={{
+                      height: `${Math.max(2, Math.round((m.moveMinutes / monthPeak) * 100))}%`,
+                    }}
+                    title={`${m.label}: ${m.workouts} workouts, ${formatMinutes(m.moveMinutes)}`}
+                  />
+                </div>
+                <span className="months__label">{m.label}</span>
+              </div>
+            ))}
+          </div>
+          <div className="cal__legend">
+            <span className="cal__key">
+              <i className="dot dot--study" /> Study
+            </span>
+            <span className="cal__key">
+              <i className="dot dot--move" /> Training
+            </span>
+          </div>
+          <p className="tiny">
+            {bestMonth
+              ? `Your biggest study month so far is ${bestMonth.label}, at ${formatMinutes(bestMonth.studyMinutes)}.`
+              : 'No month has any study in it yet.'}
+          </p>
+        </Card>
+
+        <Group>
+          <Row
+            icon="book"
+            tone="lavender"
+            title="Every study session"
+            value={totals.studyMinutes > 0 ? formatMinutes(totals.studyMinutes) : 'None yet'}
+          />
+          <Row
+            icon="dumbbell"
+            tone="pink"
+            title="Every workout"
+            value={totals.workouts > 0 ? `${totals.workouts}` : 'None yet'}
+          />
+          <Row
+            icon="timer"
+            tone="accent"
+            title="Every hour moved"
+            value={totals.moveMinutes > 0 ? formatMinutes(totals.moveMinutes) : 'None yet'}
+          />
+          <Row
+            icon="target"
+            tone="muted"
+            title="Days with something logged"
+            value={`${totals.activeDays}`}
+          />
+          <Row
+            icon="bolt"
+            tone="lavender"
+            title="Longest run of days"
+            value={bestRun > 0 ? `${bestRun}` : '—'}
+          />
+          {totals.distanceKm > 0 && (
+            <Row
+              icon="flag"
+              tone="accent"
+              title="Distance covered"
+              value={`${Math.round(totals.distanceKm * 10) / 10} km`}
+            />
+          )}
+          {myHabits.length > 0 && (
+            <Row
+              icon="sparkle"
+              tone="pink"
+              title="Habit weeks met"
+              value={`${myHabits.reduce((total, h) => total + habitHistory(h).weeksMet, 0)}`}
+            />
+          )}
+        </Group>
+        <p className="tiny">
+          {totals.firstEntry
+            ? `Everything here starts on ${formatDayLabel(new Date(totals.firstEntry))}.`
+            : 'Log one session and the totals start from there.'}
+        </p>
       </Section>
 
       <Section title="Balance">

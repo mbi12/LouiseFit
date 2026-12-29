@@ -2676,3 +2676,77 @@ button.section__action {
   opacity: 0.45;
   cursor: default;
 }
+
+/* ── Long view & milestones ───────────────────────────────── */
+
+.months {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 120px;
+  margin: 14px 0 10px;
+}
+
+.months__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.months__bars {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+
+.months__bar {
+  width: 9px;
+  min-height: 3px;
+  border-radius: 4px 4px 2px 2px;
+}
+
+.months__bar--study {
+  background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+}
+
+.months__bar--move {
+  background: linear-gradient(180deg, var(--lavender-strong), var(--subject-lavender));
+}
+
+.months__label {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot--study {
+  background: var(--accent);
+}
+
+.dot--move {
+  background: var(--lavender-strong);
+}
+
+.soon {
+  margin-top: 10px;
+}
+
+.soon__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
