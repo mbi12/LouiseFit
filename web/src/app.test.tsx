@@ -54,6 +54,8 @@ describe('LouiseFit app', () => {
 
     // Four sections in the bar; Profile is not one of them.
     expect(within(nav).getAllByRole('button')).toHaveLength(4);
+    // The springy bubble that rides behind them.
+    expect(nav.querySelector('.tabbar__bubble')).toBeTruthy();
     expect(within(nav).queryByRole('button', { name: /^profile$/i })).toBeNull();
 
     await user.click(within(nav).getByRole('button', { name: /^study$/i }));

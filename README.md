@@ -121,8 +121,14 @@ the canvas package.
 ### Interface language
 
 - **Floating pill tab bar** — a centred, frosted white capsule of four circular buttons (Home,
-  Study, Sports, Progress), the active one filled with the brand pink. Icon-only, with
-  screen-reader labels preserved.
+  Study, Sports, Progress). Icon-only, with screen-reader labels preserved.
+- **The bubble** — the pink pill behind the active tab is a real spring, not a background
+  colour: stiffness 420, damping 26 (under-damped on purpose, so it overshoots slightly and
+  settles like a bubble). Put a finger down anywhere in the bar and it runs to that x, lagging
+  a little behind the touch; drag across and it follows, stretching up to 12 % along its
+  direction of travel and squashing the other way; lift and it springs to the nearest tab and
+  selects it. The tab it is currently under turns to dark ink even mid-drag. Reduced motion
+  moves it without the spring.
 - **Profile is not a tab.** It opens from the round button in the header's top-right corner and
   closes from the chevron that replaces it, so the bar carries only the four sections she uses
   daily. The section she opened it from stays lit underneath, and Back returns her there.

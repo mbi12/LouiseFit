@@ -1468,6 +1468,9 @@ button.row:active {
 
 /* ── Floating pill tab bar ─────────────────────────────── */
 .tabbar {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   position: fixed;
   left: 50%;
   bottom: calc(16px + env(safe-area-inset-bottom));
@@ -1491,30 +1494,50 @@ button.row:active {
     0 2px 8px rgba(150, 70, 105, 0.08);
 }
 
+/* The bubble is the only thing that is "filled pink" in the bar. It lives
+   behind the buttons and is moved by a spring in TabBar.tsx, so it can sit
+   between two tabs while a finger drags across. */
+.tabbar__bubble {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 120% at 32% 18%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 52%),
+    linear-gradient(150deg, #ffc7dd 0%, var(--accent) 58%, var(--accent-deep) 100%);
+  box-shadow:
+    0 8px 18px rgba(240, 120, 170, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(120, 60, 95, 0.12);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
 .tabbar__btn {
+  position: relative;
+  z-index: 1;
   width: 48px;
   height: 48px;
   border-radius: 999px;
   display: grid;
   place-items: center;
   color: var(--text-3);
-  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease,
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tabbar__btn:active {
   transform: scale(0.92);
 }
 
-.tabbar__btn[aria-current='page'] {
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 45%),
-    linear-gradient(150deg, #ffc7dd 0%, var(--accent) 60%, var(--accent-deep) 100%);
+/* Dark ink wherever the bubble currently is — including mid-drag, when that is
+   not yet the selected tab. */
+.tabbar__btn[aria-current='page'],
+.tabbar__btn--hot {
   color: var(--accent-ink);
-  box-shadow:
-    0 6px 16px rgba(240, 120, 170, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -1px 0 rgba(120, 60, 95, 0.12);
 }
 
 /* ── Sheet ─────────────────────────────────────────────── */
