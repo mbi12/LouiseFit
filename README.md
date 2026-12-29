@@ -190,6 +190,26 @@ logging. The timer derives elapsed time from timestamps, so backgrounding the ap
 phone or closing the tab never loses time; the screen wake lock is held while a session runs
 (iOS 16.4+).
 
+**Study — the four views.** *Focus* is the timer plus a **Subjects** list: each subject gets a
+colour, an icon, an optional weekly minute target and a one-line note, and every session she logs
+counts towards it. *Work* holds **assignments** (title, subject, deadline, low/normal/high priority,
+not started / in progress / done, an open-vs-done filter and a tick that timestamps the moment she
+finished) and **exams** (date, optional time, a revision topic list with a tick each, and a done
+flag once it is over). *Plan* is a **timetable** — as many weekday slots as she wants with a start
+and end time — plus today's slots and the week's planned minutes against what she actually studied.
+*Notes* is a searchable notebook, per subject, that can be tied to the session it came from.
+
+**Pomodoro, really done** — the focus ring fills to her chosen block (25 / 5, 50 / 10, 15 / 3, or her
+own numbers in Profile → Focus timer). When the block is full the card says so, offers the break,
+fires one notification if she has allowed them, and counts the break down from a stored end time —
+so the break survives a locked phone too. A long break comes round every *n* blocks, and going back
+to focus ends the break. Starting a block always clears a break that was left running.
+
+**Study counts on Home and in Progress** — Home shows today's timetable, what is due in the next
+three days and the next exam's countdown (each switchable in Profile → Dashboard), and Progress adds
+a per-subject donut for the selected week, the month's total, active days out of 28, and a ten-week
+heatmap shaded against her own busiest day rather than a target.
+
 **Sports** — activity picker that switches fields by type: sets × reps (+ an optional working
 weight) for strength work, duration + optional distance for cardio. Notes, sensible validation,
 full history.
@@ -238,7 +258,7 @@ ring on the days she planned a routine. **All totals are computed
 from each entry's date** — there are no hard-coded demo values and no all-time sums pretending to
 be weekly ones.
 
-**Profile** — display name, daily goal, reminder toggle with real notification permission
+**Profile** — display name, daily goal, the focus/break/long-break rhythm, reminder toggle with real notification permission
 handling, JSON export, and a clear-all-data action behind a confirmation. Data never leaves the
 device.
 
@@ -288,6 +308,11 @@ Honest list, because faked functionality is worse than none:
   goal. The UI says this in plain words.
 - ✅ Light only, on purpose: the blush canvas is the design. `color-scheme: light` is pinned so
   native pickers and the date/time wheels don't flip to dark under a dark-mode phone.
+- ⚠️ **Study reminders are still reopen-only**, like every other reminder here: an exam
+  countdown is visible whenever she opens the app, but it cannot wake her phone.
+- ⚠️ **Her school work starts empty on purpose.** No subjects, exams, assignments, timetable or
+  notes are seeded — she adds her own, and everything works (and says something sensible) while
+  it is empty.
 - ❌ No accounts, sync, HealthKit or App Store build. None are faked.
 
 ## Development
@@ -296,7 +321,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 85 tests (logic, feel, restore, motivation, and rendered UI flows)
+npm test           # 169 tests (logic, feel, restore, motivation, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -309,8 +334,10 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 85/85 passing, including DOM tests that mount the app, start
-  the timer, watch it reach 01:05, finish the session, edit an entry and delete it
+- `npx vitest run` — 169/169 passing across 16 files, including DOM tests that mount the app,
+  start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
+  assignment and tick it off, save an exam with a revision topic, write and search a note, add a
+  timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break
 - `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
 - Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
   to within 0.01 s, which is why the feel doesn't change between the two screen refresh rates

@@ -1,16 +1,32 @@
-import { DEFAULT_DASHBOARD, PLAN_DAYS, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
+import {
+  DEFAULT_DASHBOARD,
+  DEFAULT_POMODORO,
+  DEFAULT_SUBJECT_INFO,
+  PLAN_DAYS,
+  STUDY_SUBJECTS,
+  SUBJECT_COLORS,
+  SUBJECT_ICONS,
+  WORKOUT_ACTIVITIES,
+} from './types';
 import { EQUIPMENT, LIBRARY_GROUPS, type Equipment, type GroupName } from './library';
 import type {
+  Assignment,
   CustomActivity,
   CustomExercise,
   DashboardPrefs,
   Entry,
+  Exam,
   LoggedMove,
   PersistedState,
+  Pomodoro,
+  RevisionItem,
   Routine,
   RoutineExercise,
   SessionMove,
   Settings,
+  Slot,
+  StudyNote,
+  SubjectInfo,
   TimerState,
   WeekPlan,
   WorkoutMode,
@@ -18,7 +34,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -34,6 +50,8 @@ export const DEFAULT_SETTINGS: Settings = {
   exercises: [],
   weeklyWorkouts: 3,
   weeklyMoveMinutes: 90,
+  subjectInfo: {},
+  pomodoro: { ...DEFAULT_POMODORO },
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -141,6 +159,8 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
     routines: sanitizeRoutines(raw.routines, base.routines),
     plan: sanitizePlan(raw.plan, base.plan),
     dashboard: sanitizeDashboard(raw.dashboard, base.dashboard),
+    subjectInfo: sanitizeSubjectInfo(raw.subjectInfo, base.subjectInfo),
+    pomodoro: sanitizePomodoro(raw.pomodoro, base.pomodoro),
     favouriteExercises: sanitizeFavourites(raw.favouriteExercises, base.favouriteExercises),
     exercises: sanitizeExercises(raw.exercises, base.exercises),
     bodyWeightKg: weight(raw.bodyWeightKg) ?? base.bodyWeightKg,
@@ -153,6 +173,156 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
         ? Math.min(1200, Math.max(0, Math.round(num(raw.weeklyMoveMinutes) as number)))
         : base.weeklyMoveMinutes,
   };
+}
+
+const MAX_SUBJECT_INFO = 30;
+
+function sanitizeSubjectInfo(
+  raw: unknown,
+  base: Record<string, SubjectInfo>,
+): Record<string, SubjectInfo> {
+  if (!isRecord(raw)) return base;
+  const out: Record<string, SubjectInfo> = {};
+  let count = 0;
+  for (const [rawName, value] of Object.entries(raw)) {
+    if (count >= MAX_SUBJECT_INFO) break;
+    const name = rawName.trim().slice(0, 30);
+    if (!name || !isRecord(value)) continue;
+    const color = (SUBJECT_COLORS as readonly string[]).includes(value.color as string)
+      ? (value.color as SubjectInfo['color'])
+      : DEFAULT_SUBJECT_INFO.color;
+    const icon = (SUBJECT_ICONS as readonly string[]).includes(value.icon as string)
+      ? (value.icon as SubjectInfo['icon'])
+      : DEFAULT_SUBJECT_INFO.icon;
+    const goal = num(value.weeklyGoal);
+    out[name] = {
+      color,
+      icon,
+      weeklyGoal: goal !== undefined ? Math.min(3000, Math.max(0, Math.round(goal))) : 0,
+      note: typeof value.note === 'string' ? value.note.slice(0, 200) : '',
+    };
+    count += 1;
+  }
+  return out;
+}
+
+function sanitizePomodoro(raw: unknown, base: Pomodoro): Pomodoro {
+  if (!isRecord(raw)) return base;
+  const clamp = (v: unknown, lo: number, hi: number, fallback: number) => {
+    const n = num(v);
+    return n === undefined ? fallback : Math.min(hi, Math.max(lo, Math.round(n)));
+  };
+  return {
+    focus: clamp(raw.focus, 5, 180, base.focus),
+    break: clamp(raw.break, 1, 60, base.break),
+    longBreak: clamp(raw.longBreak, 5, 120, base.longBreak),
+    cycles: clamp(raw.cycles, 1, 12, base.cycles),
+  };
+}
+
+const MAX_ASSIGNMENTS = 200;
+const MAX_EXAMS = 50;
+const MAX_NOTES = 300;
+const MAX_SLOTS = 60;
+const isoSafe = (v: unknown): string | undefined => {
+  if (typeof v !== 'string') return undefined;
+  return Number.isNaN(new Date(v).getTime()) ? undefined : v;
+};
+
+function sanitizeAssignment(raw: unknown): Assignment | null {
+  if (!isRecord(raw)) return null;
+  const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 120) : '';
+  const due = isoSafe(raw.due);
+  if (!title || !due) return null;
+  const status = raw.status === 'done' || raw.status === 'doing' ? raw.status : 'todo';
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    title,
+    subject: typeof raw.subject === 'string' && raw.subject ? raw.subject.slice(0, 30) : 'Other',
+    due,
+    priority: raw.priority === 'high' || raw.priority === 'low' ? raw.priority : 'normal',
+    status,
+    notes: typeof raw.notes === 'string' ? raw.notes.slice(0, 1000) : undefined,
+    createdAt: isoSafe(raw.createdAt) ?? new Date().toISOString(),
+    doneAt: isoSafe(raw.doneAt),
+  };
+}
+
+function sanitizeRevision(raw: unknown): RevisionItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: RevisionItem[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const text = typeof item.text === 'string' ? item.text.trim().slice(0, 200) : '';
+    if (!text) continue;
+    out.push({ id: typeof item.id === 'string' && item.id ? item.id : newId(), text, done: item.done === true });
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+
+function sanitizeExam(raw: unknown): Exam | null {
+  if (!isRecord(raw)) return null;
+  const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 120) : '';
+  const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : '';
+  if (!title || !date) return null;
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    title,
+    subject: typeof raw.subject === 'string' && raw.subject ? raw.subject.slice(0, 30) : 'Other',
+    date,
+    time: typeof raw.time === 'string' && /^\d{2}:\d{2}$/.test(raw.time) ? raw.time : undefined,
+    notes: typeof raw.notes === 'string' ? raw.notes.slice(0, 1000) : undefined,
+    revision: sanitizeRevision(raw.revision),
+    done: raw.done === true,
+  };
+}
+
+function sanitizeNote(raw: unknown): StudyNote | null {
+  if (!isRecord(raw)) return null;
+  const body = typeof raw.body === 'string' ? raw.body.trim().slice(0, 4000) : '';
+  if (!body) return null;
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    subject: typeof raw.subject === 'string' && raw.subject ? raw.subject.slice(0, 30) : 'Other',
+    body,
+    createdAt: isoSafe(raw.createdAt) ?? new Date().toISOString(),
+    entryId: typeof raw.entryId === 'string' && raw.entryId ? raw.entryId : undefined,
+  };
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function sanitizeSlot(raw: unknown): Slot | null {
+  if (!isRecord(raw)) return null;
+  const weekday = num(raw.weekday);
+  const start = typeof raw.start === 'string' && HHMM.test(raw.start) ? raw.start : '';
+  const end = typeof raw.end === 'string' && HHMM.test(raw.end) ? raw.end : '';
+  if (weekday === undefined || weekday < 0 || weekday > 6 || !start || !end) return null;
+  if (end <= start) return null;
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    weekday: Math.round(weekday),
+    subject: typeof raw.subject === 'string' && raw.subject ? raw.subject.slice(0, 30) : 'Other',
+    start,
+    end,
+  };
+}
+
+function sanitizeList<T>(raw: unknown, parse: (v: unknown) => T | null, cap: number): T[] {
+  if (!Array.isArray(raw)) return [];
+  const out: T[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    const parsed = parse(item);
+    if (!parsed) continue;
+    const id = (parsed as { id?: string }).id;
+    if (id && seen.has(id)) continue;
+    if (id) seen.add(id);
+    out.push(parsed);
+    if (out.length >= cap) break;
+  }
+  return out;
 }
 
 /** A sane body weight, or nothing. Used only for the calorie estimate. */
@@ -314,11 +484,15 @@ function sanitizeTimer(raw: unknown, base: TimerState): TimerState {
   const running = raw.running === true;
   const startedAt = num(raw.startedAt) ?? null;
   const accumulatedMs = Math.max(0, num(raw.accumulatedMs) ?? 0);
+  const breakUntil = num(raw.breakUntil) ?? null;
   return {
     subject: typeof raw.subject === 'string' && raw.subject ? raw.subject : base.subject,
     running: running && startedAt !== null,
     startedAt: running && startedAt !== null ? startedAt : null,
     accumulatedMs,
+    // A break that ended while the app was closed is over.
+    breakUntil: breakUntil !== null && breakUntil > Date.now() ? breakUntil : null,
+    blocksDone: Math.max(0, Math.round(num(raw.blocksDone) ?? 0)),
   };
 }
 
@@ -382,6 +556,19 @@ export function emptyState(): PersistedState {
     settings: { ...DEFAULT_SETTINGS },
     timer: { ...IDLE_TIMER },
     workout: { ...IDLE_WORKOUT },
+    assignments: [],
+    exams: [],
+    notes: [],
+    slots: [],
+  };
+}
+
+function readStudy(raw: Record<string, unknown>): Pick<PersistedState, 'assignments' | 'exams' | 'notes' | 'slots'> {
+  return {
+    assignments: sanitizeList(raw.assignments, sanitizeAssignment, MAX_ASSIGNMENTS),
+    exams: sanitizeList(raw.exams, sanitizeExam, MAX_EXAMS),
+    notes: sanitizeList(raw.notes, sanitizeNote, MAX_NOTES),
+    slots: sanitizeList(raw.slots, sanitizeSlot, MAX_SLOTS),
   };
 }
 
@@ -410,6 +597,7 @@ export function loadState(): PersistedState {
     settings: sanitizeSettings(parsed.settings, base.settings),
     timer: sanitizeTimer(parsed.timer, base.timer),
     workout: sanitizeWorkout(parsed.workout, base.workout),
+    ...readStudy(parsed),
   });
 }
 
@@ -429,6 +617,7 @@ export function sanitizeState(raw: unknown): PersistedState | null {
     settings: sanitizeSettings(raw.settings, base.settings),
     timer: sanitizeTimer(raw.timer, base.timer),
     workout: sanitizeWorkout(raw.workout, base.workout),
+    ...readStudy(raw),
   });
 }
 
@@ -486,6 +675,11 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
     ),
   };
 
+  function merged<T extends { id: string }>(currentList: T[], incomingList: T[]): T[] {
+    const ids = new Set(currentList.map((x) => x.id));
+    return [...currentList, ...incomingList.filter((x) => !ids.has(x.id))];
+  }
+
   return {
     state: linkPlan({
       version: SCHEMA_VERSION,
@@ -493,6 +687,10 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
       settings,
       timer: current.timer,
       workout: current.workout,
+      assignments: merged(current.assignments, incoming.assignments),
+      exams: merged(current.exams, incoming.exams),
+      notes: merged(current.notes, incoming.notes),
+      slots: merged(current.slots, incoming.slots),
     }),
     added,
     skipped,

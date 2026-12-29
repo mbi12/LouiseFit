@@ -38,6 +38,7 @@ import { useAppReady } from '../ready';
 import { markCelebrated, shouldCelebrate } from '../celebration';
 import { plannedRoutine } from '../training';
 import { dailyLine } from '../daily';
+import { dueLabel, dueSoon, examLabel, nextExam, revisionProgress, todaySlots } from '../study';
 import { QuickAdd } from '../components/QuickAdd';
 
 export function HomeScreen({
@@ -47,7 +48,7 @@ export function HomeScreen({
   onNavigate: (tab: TabKey) => void;
   onEditEntry: (entry: Entry) => void;
 }) {
-  const { entries, settings } = useStore();
+  const { entries, settings, assignments, exams, slots } = useStore();
   const cards = settings.dashboard;
   const today = new Date();
   const todayRange = dayRange(today);
@@ -76,6 +77,9 @@ export function HomeScreen({
     today,
   );
   const [quickAdd, setQuickAdd] = useState(false);
+  const due = dueSoon(assignments, 3);
+  const exam = nextExam(exams);
+  const todaysSlots = todaySlots(slots, today);
   const who = settings.name.trim();
   const initial = (who || 'L').slice(0, 1).toUpperCase();
 
@@ -270,6 +274,67 @@ export function HomeScreen({
           </p>
         </Card>
       </Section>
+
+      {cards.studyPlan && todaysSlots.length > 0 && (
+        <Section title="Today's study">
+          <Group>
+            {todaysSlots.map((s) => (
+              <Row
+                key={s.id}
+                icon="clock"
+                tone="lavender"
+                title={s.subject}
+                sub={`${s.start}–${s.end}`}
+                value="Scheduled"
+                valueTone="lavender"
+              />
+            ))}
+          </Group>
+        </Section>
+      )}
+
+      {cards.assignments && due.length > 0 && (
+        <Section title="Due soon">
+          <Group>
+            {due.map((a) => (
+              <Row
+                key={a.id}
+                icon="flag"
+                tone="accent"
+                title={a.title}
+                sub={`${a.subject} · ${dueLabel(a, today)}`}
+                value={a.priority === 'high' ? 'High' : undefined}
+                valueTone="pink"
+                chevron
+                onClick={() => onNavigate('study')}
+                ariaLabel={`Open ${a.title} in Study`}
+              />
+            ))}
+          </Group>
+        </Section>
+      )}
+
+      {cards.exams && exam && (
+        <Section title="Next exam">
+          <Group>
+            <Row
+              icon="calendar"
+              tone="peach"
+              title={exam.title}
+              sub={`${exam.subject} · ${exam.date}${
+                exam.revision.length > 0
+                  ? ` · revision ${revisionProgress(exam).done}/${revisionProgress(exam).total}`
+                  : ''
+              }`}
+              value={examLabel(exam, today)}
+              valueTone="pink"
+              chevron
+              onClick={() => onNavigate('study')}
+              ariaLabel={`Open exam ${exam.title} in Study`}
+            />
+          </Group>
+        </Section>
+      )}
 
       {cards.recent && (
       <Section

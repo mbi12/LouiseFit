@@ -76,6 +76,10 @@ describe('persistence round trip', () => {
         moves: [],
         moveIndex: 0,
       },
+      assignments: [],
+      exams: [],
+      notes: [],
+      slots: [],
     });
 
     const loaded = loadState();
@@ -259,5 +263,97 @@ describe('persistence round trip', () => {
     expect(w.moveIndex).toBe(1);
     expect(w.moves[0].name).toBe('Hip thrust');
     expect(w.restSeconds).toBe(90);
+  });
+});
+
+describe('study data (v8)', () => {
+  const put = (over: Record<string, unknown>) => {
+    localStorage.setItem('louisefit:state', JSON.stringify({ entries: [], ...over }));
+    return loadState();
+  };
+
+  it('gives an older file empty study lists and the default rhythm', () => {
+    const s = put({ version: 7 });
+    expect(s.version).toBe(8);
+    expect(s.assignments).toEqual([]);
+    expect(s.exams).toEqual([]);
+    expect(s.notes).toEqual([]);
+    expect(s.slots).toEqual([]);
+    expect(s.settings.pomodoro).toEqual({ focus: 25, break: 5, longBreak: 15, cycles: 4 });
+    expect(s.settings.subjectInfo).toEqual({});
+  });
+
+  it('keeps real work and drops what could never be shown', () => {
+    const s = put({
+      assignments: [
+        {
+          id: 'a1',
+          title: 'Lab report',
+          subject: 'Biology',
+          due: '2026-05-14T17:00:00.000Z',
+          priority: 'high',
+          status: 'doing',
+          createdAt: '2026-05-01T00:00:00.000Z',
+        },
+        { id: 'a2', title: 'No date', subject: 'Maths' },
+        { id: 'a3', title: '', subject: 'Maths', due: '2026-05-14T17:00:00.000Z' },
+        { id: 'a1', title: 'Duplicate id', subject: 'Maths', due: '2026-05-14T17:00:00.000Z' },
+      ],
+      slots: [
+        { id: 's1', weekday: 0, subject: 'Maths', start: '16:00', end: '17:30' },
+        { id: 's2', weekday: 9, subject: 'Maths', start: '16:00', end: '17:30' },
+        { id: 's3', weekday: 1, subject: 'Maths', start: '18:00', end: '18:00' },
+      ],
+    });
+    expect(s.assignments.map((a) => a.id)).toEqual(['a1']);
+    expect(s.assignments[0]).toMatchObject({ priority: 'high', status: 'doing' });
+    expect(s.slots.map((x) => x.id)).toEqual(['s1']);
+  });
+
+  it('cleans up exams, their revision and her notes', () => {
+    const s = put({
+      exams: [
+        {
+          id: 'e1',
+          title: 'Paper 1',
+          subject: 'Biology',
+          date: '2026-05-20',
+          revision: [
+            { id: 'r1', text: 'Cells', done: true },
+            { id: 'r2', text: '', done: false },
+          ],
+        },
+        { id: 'e2', title: 'Bad date', subject: 'Biology', date: '20 May' },
+      ],
+      notes: [
+        { id: 'n1', subject: 'Biology', body: '  Mitochondria  ', createdAt: '2026-05-02T10:00:00.000Z' },
+        { id: 'n2', subject: 'Biology', body: '   ', createdAt: '2026-05-02T10:00:00.000Z' },
+      ],
+    });
+    expect(s.exams).toHaveLength(1);
+    expect(s.exams[0].revision.map((r) => r.id)).toEqual(['r1']);
+    expect(s.notes).toHaveLength(1);
+    expect(s.notes[0].body).toBe('Mitochondria');
+  });
+
+  it('clamps the rhythm and the subject details instead of trusting them', () => {
+    const s = put({
+      settings: {
+        pomodoro: { focus: 400, break: 0, longBreak: 999, cycles: 40 },
+        subjectInfo: {
+          Biology: { color: 'neon', icon: 'skull', weeklyGoal: 99999, note: 'x' },
+        },
+      },
+    });
+    expect(s.settings.pomodoro).toEqual({ focus: 180, break: 1, longBreak: 120, cycles: 12 });
+    expect(s.settings.subjectInfo.Biology).toMatchObject({ color: 'blush', icon: 'book' });
+    expect(s.settings.subjectInfo.Biology.weeklyGoal).toBe(3000);
+  });
+
+  it('throws away a break that ended while the app was closed', () => {
+    const s = put({
+      timer: { subject: 'Maths', startedAt: null, accumulatedMs: 0, running: false, breakUntil: 1 },
+    });
+    expect(s.timer.breakUntil ?? null).toBeNull();
   });
 });

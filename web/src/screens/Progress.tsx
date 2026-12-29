@@ -24,6 +24,8 @@ import {
 import type { Entry } from '../types';
 import { monthGrid, movementHistory, recordsFor } from '../training';
 import { heaviestSet, totalDistance, totalSets, weeklyTrend } from '../fitness';
+import { consistency, heatmap, monthMinutes, subjectBreakdown } from '../study';
+import { formatMinutes as fmtMin } from '../date';
 
 export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
   const { entries, settings } = useStore();
@@ -55,6 +57,17 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   const allWorkouts = entries.filter((e) => e.kind === 'workout').length;
 
   const bests = useMemo(() => recordsFor(entries), [entries]);
+  const weekSubjects = useMemo(
+    () =>
+      subjectBreakdown(entries, (e) => {
+        const t = new Date(e.date).getTime();
+        return t >= range.start.getTime() && t < range.end.getTime();
+      }),
+    [entries, range.start, range.end],
+  );
+  const heat = useMemo(() => heatmap(entries, 10), [entries]);
+  const monthStudy = monthMinutes(entries);
+  const studyDays = consistency(entries, 28);
   const movements = useMemo(() => movementHistory(entries), [entries]);
   const weightTrend = useMemo(() => weeklyTrend(entries, 8, heaviestSet), [entries]);
   const distanceTrend = useMemo(() => weeklyTrend(entries, 8, totalDistance), [entries]);
@@ -344,6 +357,78 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
           {settings.routines.length === 0 && (
             <p className="tiny">Add a routine in Sports and its days show here as planned.</p>
           )}
+        </Card>
+      </Section>
+
+      <Section title="Study by subject">
+        {weekSubjects.length === 0 ? (
+          <Card>
+            <Empty
+              icon="book"
+              title="No study this week"
+              body="Log a session and the split between your subjects appears here."
+            />
+          </Card>
+        ) : (
+          <Card>
+            <div className="donut">
+              <Donut
+                size={112}
+                thickness={16}
+                centerValue={formatMinutes(weekStudy)}
+                centerLabel="Studied"
+                segments={weekSubjects.map((s) => ({
+                  value: s.minutes,
+                  color: `var(--subject-${settings.subjectInfo[s.subject]?.color ?? 'blush'})`,
+                }))}
+              />
+              <Legend
+                items={weekSubjects.slice(0, 5).map((s) => ({
+                  color: `var(--subject-${settings.subjectInfo[s.subject]?.color ?? 'blush'})`,
+                  name: s.subject,
+                  value: formatMinutes(s.minutes),
+                }))}
+              />
+            </div>
+            <p className="tiny">
+              {monthStudy > 0
+                ? `${fmtMin(monthStudy)} studied this month · ${studyDays} of the last 28 days had a session.`
+                : 'Colours come from each subject — set them in Study → Subjects.'}
+            </p>
+          </Card>
+        )}
+      </Section>
+
+      <Section title="Consistency">
+        <Card flat>
+          <span className="field__label">Last 10 weeks</span>
+          <div className="heat" role="img" aria-label="Study heatmap for the last ten weeks">
+            {heat.map((week, wi) => (
+              <div className="heat__col" key={wi}>
+                {week.map((day) => (
+                  <span
+                    key={day.date.toISOString()}
+                    className={`heat__cell heat__cell--${day.level}`}
+                    title={`${day.date.toDateString()}: ${day.minutes} min`}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="cal__legend">
+            <span className="cal__key">
+              <i className="heat__cell heat__cell--0" /> Nothing
+            </span>
+            <span className="cal__key">
+              <i className="heat__cell heat__cell--2" /> Some
+            </span>
+            <span className="cal__key">
+              <i className="heat__cell heat__cell--4" /> A lot
+            </span>
+          </div>
+          <p className="tiny">
+            Shade is relative to your own busiest day, not to a target.
+          </p>
         </Card>
       </Section>
 
