@@ -1,0 +1,142 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Root } from './App';
+
+beforeEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  vi.stubGlobal('scrollTo', () => {});
+  // jsdom has no Notification API; Profile guards for that, but be explicit.
+  vi.stubGlobal('Notification', undefined);
+});
+
+async function openTab(name: RegExp) {
+  const user = userEvent.setup();
+  const nav = screen.getByRole('navigation', { name: /main sections/i });
+  await user.click(within(nav).getByRole('button', { name }));
+  return user;
+}
+
+describe('LouiseFit app', () => {
+  it('renders Home with empty states', () => {
+    render(<Root />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
+    expect(screen.getByText('Nothing logged yet')).toBeTruthy();
+  });
+
+  it('logs a study session and shows it on Home', async () => {
+    render(<Root />);
+    const user = await openTab(/study/i);
+
+    await user.click(screen.getByRole('button', { name: /save study session/i }));
+    await waitFor(() => expect(screen.getByText(/Logged 30 min of Mathematics/)).toBeTruthy());
+
+    // Appears in Study history
+    expect(screen.getAllByText('Mathematics').length).toBeGreaterThan(0);
+
+    // And on Home
+    await user.click(
+      within(screen.getByRole('navigation', { name: /main sections/i })).getByRole('button', {
+        name: /home/i,
+      }),
+    );
+    expect(screen.getByText(/30 min today/)).toBeTruthy();
+  });
+
+  it('logs a workout', async () => {
+    render(<Root />);
+    const user = await openTab(/sports/i);
+    await user.click(screen.getByRole('button', { name: /save workout/i }));
+    await waitFor(() => expect(screen.getByText(/Saved Strength training/)).toBeTruthy());
+    expect(screen.getAllByText('Strength training').length).toBeGreaterThan(1);
+  });
+
+  it('switches cardio workouts to duration fields', async () => {
+    render(<Root />);
+    const user = await openTab(/sports/i);
+    await user.click(screen.getByRole('button', { name: 'Running' }));
+    expect(screen.getByLabelText(/^duration$/i)).toBeTruthy();
+    expect(screen.getByLabelText(/^distance in km/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/^sets \/ rounds$/i)).toBeNull();
+  });
+
+  it('runs the focus timer and saves the session', async () => {
+    // Drive the clock instead of faking timers: the component derives elapsed time
+    // from Date.now(), so this exercises the real code path with real intervals.
+    let clock = new Date('2026-03-04T10:00:00').getTime();
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+
+    const user = userEvent.setup();
+    render(<Root />);
+
+    const nav = screen.getByRole('navigation', { name: /main sections/i });
+    await user.click(within(nav).getByRole('button', { name: /study/i }));
+
+    await user.click(screen.getByRole('button', { name: /start focus session/i }));
+    expect(screen.getByText('00:00')).toBeTruthy();
+
+    clock += 65_000;
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    expect(screen.getByText('01:05')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /^finish$/i }));
+    await waitFor(() => expect(screen.getByText(/Saved 1 min of Mathematics/)).toBeTruthy());
+
+    // Timer reset to zero, and the session landed in history
+    expect(screen.getByText('00:00')).toBeTruthy();
+    expect(screen.getAllByText('1 min focus').length).toBeGreaterThan(0);
+  }, 15_000);
+
+  it('persists entries to localStorage', async () => {
+    render(<Root />);
+    const user = await openTab(/sports/i);
+    await user.click(screen.getByRole('button', { name: /save workout/i }));
+    await waitFor(() => {
+      const raw = localStorage.getItem('louisefit:state');
+      expect(raw).toBeTruthy();
+      expect(raw as string).toContain('Strength training');
+    });
+  });
+
+  it('edits and deletes an entry', async () => {
+    render(<Root />);
+    const user = await openTab(/sports/i);
+    await user.click(screen.getByRole('button', { name: /save workout/i }));
+    await waitFor(() => expect(screen.getByText(/Saved Strength training/)).toBeTruthy());
+
+    // Open the entry editor from the history list
+    const historyButtons = screen
+      .getAllByRole('button')
+      .filter((b) => (b.getAttribute('aria-label') ?? '').startsWith('Edit '));
+    await user.click(historyButtons[0]);
+    expect(screen.getByRole('dialog', { name: /edit entry/i })).toBeTruthy();
+
+    const reps = screen.getByLabelText(/^reps$/i);
+    await user.clear(reps);
+    await user.type(reps, '20');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(screen.getByText(/3 × 20/)).toBeTruthy());
+
+    // Now delete it
+    const again = screen
+      .getAllByRole('button')
+      .filter((b) => (b.getAttribute('aria-label') ?? '').startsWith('Edit '));
+    await user.click(again[0]);
+    await user.click(screen.getByRole('button', { name: /delete this entry/i }));
+    await user.click(screen.getByRole('button', { name: /yes, delete/i }));
+
+    await waitFor(() => expect(screen.getByText('No workouts yet')).toBeTruthy());
+  });
+
+  it('shows the weekly progress screen with an honest empty state', async () => {
+    render(<Root />);
+    await openTab(/progress/i);
+    expect(screen.getByText('Nothing recorded this week')).toBeTruthy();
+    expect(screen.getByText('This week')).toBeTruthy();
+  });
+});

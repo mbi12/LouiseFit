@@ -50,7 +50,7 @@ confirmation. The SwiftUI starter could only ever append.
 Honest list, because faked functionality is worse than none:
 
 - ✅ Persistence via `localStorage`, validated on load, corrupt payloads fall back to safe defaults
-- ✅ Date-scoped totals, week arithmetic, timer math — covered by 27 unit tests
+- ✅ Date-scoped totals, week arithmetic, timer math — covered by 35 tests (27 pure logic + 8 that render the real app in a DOM: logging, the live timer, edit/delete, persistence)
 - ✅ Offline support via a generated service worker (Workbox precache)
 - ✅ Edit / delete with confirmation, input validation, export
 - ⚠️ **Reminders are not push notifications.** iOS will not let an installed web app fire a
@@ -66,7 +66,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 27 unit tests (date maths, timer, validation, persistence)
+npm test           # 35 tests (logic + rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -78,8 +78,10 @@ browser tab and the home-screen icon stay identical.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 27/27 passing
+- `npx vitest run` — 35/35 passing, including DOM tests that mount the app, start
+  the timer, watch it reach 01:05, finish the session, edit an entry and delete it
 - `npm run build` — production build + service worker generated
+- Vercel build of the same commit — succeeded (build log shows `tsc --noEmit && vite build`)
 
 I could not test on a real iPhone from here (no device in this environment), so treat touch feel
 and iOS Safari quirks as needing one pass on your phone.
