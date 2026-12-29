@@ -129,6 +129,7 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         <Card flat>
           <span className="field__label">Study minutes · last 8 weeks</span>
           <WeekBars
+            label="Study minutes per week, last eight weeks"
             data={eightWeeks.map((w) => ({
               label: w.label,
               value: w.value,

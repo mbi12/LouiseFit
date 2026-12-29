@@ -77,13 +77,19 @@ export function AnimatedEmblem({ size = 32 }: { size?: number }) {
 
     // iOS can keep a hidden standalone app alive; no reason to paint 32px of
     // purple for a screen nobody is looking at.
+    let awake = true;
     const onVisibility = () => {
       if (document.hidden) {
+        awake = false;
         cancelAnimationFrame(raf);
-      } else if (!stopped) {
-        last = performance.now();
-        raf = requestAnimationFrame(frame);
+        return;
       }
+      // Guarded: visibilitychange can fire more than once while already awake,
+      // and a second rAF chain would run the mark at double speed.
+      if (awake || stopped) return;
+      awake = true;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
     };
     document.addEventListener('visibilitychange', onVisibility);
 

@@ -75,8 +75,22 @@ describe('restoring a backup', () => {
     });
     if (typeof result === 'string') throw new Error(result);
     expect(result.state.settings.name).toBe('Louise');
-    expect(result.state.settings.subjects).toEqual(['Biology', 'Geography']);
+    // Geography is built in already, so it is not duplicated as a custom subject.
+    expect(result.state.settings.subjects).toEqual(['Biology']);
     expect(result.state.settings.activities).toEqual([{ name: 'Hockey', mode: 'cardio' }]);
+  });
+
+  it('keeps her current goal and reminders, whatever the file says', () => {
+    const current = emptyState();
+    current.settings.dailyStudyGoal = 120;
+    current.settings.remindersEnabled = false;
+    const result = mergeImport(current, {
+      entries: [entry('a', '2026-01-02T09:00:00.000Z')],
+      settings: { dailyStudyGoal: 30, remindersEnabled: true, reminderTime: '06:00' },
+    });
+    if (typeof result === 'string') throw new Error(result);
+    expect(result.state.settings.dailyStudyGoal).toBe(120);
+    expect(result.state.settings.remindersEnabled).toBe(false);
   });
 
   it('survives a file full of rubbish', () => {

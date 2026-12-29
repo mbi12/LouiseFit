@@ -133,7 +133,6 @@ export function Splash({ onDone }: { onDone: () => void }) {
     // global stylesheet collapses transitions to nothing) and when the tab is
     // throttled in the background.
     const holdMs = holdRef.current;
-    markSplashShown();
     const started = performance.now();
     const tick = window.setInterval(() => {
       const t = Math.min(1, (performance.now() - started) / holdMs);
@@ -147,7 +146,12 @@ export function Splash({ onDone }: { onDone: () => void }) {
     window.addEventListener('keydown', skip);
 
     const hold = window.setTimeout(() => setLeaving(true), holdMs);
-    const done = window.setTimeout(() => onDone(), holdMs + SPLASH_FADE_MS);
+    // Marked on completion, not on mount: tapping to skip should not burn the
+    // one full reveal of the day.
+    const done = window.setTimeout(() => {
+      markSplashShown();
+      onDone();
+    }, holdMs + SPLASH_FADE_MS);
 
     return () => {
       stopped = true;

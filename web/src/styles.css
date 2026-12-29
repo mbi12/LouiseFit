@@ -875,6 +875,11 @@ button {
   opacity: 0.4;
 }
 
+/* A set that is already done stays solid; only the sets still to come fade. */
+.chip[aria-pressed='true']:disabled {
+  opacity: 1;
+}
+
 .segmented {
   display: flex;
   gap: 6px;
@@ -1601,7 +1606,9 @@ button.row:active {
 .sheet {
   width: 100%;
   max-width: 560px;
-  max-height: 90dvh;
+  /* The keyboard is not part of dvh; subtract it so the sheet never opens
+     taller than the space she can actually see. */
+  max-height: calc(90dvh - var(--kb, 0px));
   overflow-y: auto;
   background:
     radial-gradient(90% 60% at 50% 0%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0) 60%),
