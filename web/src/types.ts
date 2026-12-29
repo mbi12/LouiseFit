@@ -166,6 +166,69 @@ export const POMODORO_PRESETS: { label: string; focus: number; break: number }[]
   { label: '15 / 3', focus: 15, break: 3 },
 ];
 
+/* ── Wellness ────────────────────────────────────────────── */
+
+/** 1 is the low end, 5 the high end. Never a score out of anything. */
+export type Scale = 1 | 2 | 3 | 4 | 5;
+
+export const MOOD_LABELS: Record<Scale, string> = {
+  1: 'Rough',
+  2: 'Low',
+  3: 'Okay',
+  4: 'Good',
+  5: 'Great',
+};
+
+export const ENERGY_LABELS: Record<Scale, string> = {
+  1: 'Drained',
+  2: 'Tired',
+  3: 'Steady',
+  4: 'Up for it',
+  5: 'Buzzing',
+};
+
+/** One day's check-in. At most one per date, so the date doubles as the id. */
+export interface Checkin {
+  id: string;
+  /** yyyy-mm-dd in her own calendar. */
+  date: string;
+  mood?: Scale;
+  energy?: Scale;
+  /** Hours slept, in half hours. */
+  sleepHours?: number;
+  /** Glasses of water. */
+  water?: number;
+  note?: string;
+  createdAt: string;
+}
+
+/** A habit she wants to keep, counted as days per week rather than a streak. */
+export interface Habit {
+  id: string;
+  name: string;
+  /** Days a week she is going for, 1–7. */
+  perWeek: number;
+  /** The yyyy-mm-dd days she ticked it. */
+  ticks: string[];
+  createdAt: string;
+  /** Hidden from the list without deleting what she did. */
+  archived?: boolean;
+}
+
+/**
+ * Optional cycle note-keeping, off until she turns it on. Everything shown comes
+ * from her own start date and length; nothing is predicted for her.
+ */
+export interface CycleInfo {
+  enabled: boolean;
+  /** yyyy-mm-dd of the first day of her last period, if she entered one. */
+  lastStart?: string;
+  /** Her usual length in days. */
+  length: number;
+}
+
+export const DEFAULT_CYCLE: CycleInfo = { enabled: false, length: 28 };
+
 /** Which dashboard cards she wants on Home. Everything defaults to on. */
 export interface DashboardPrefs {
   motivation: boolean;
@@ -177,6 +240,8 @@ export interface DashboardPrefs {
   assignments: boolean;
   exams: boolean;
   studyPlan: boolean;
+  water: boolean;
+  habits: boolean;
 }
 
 export const DASHBOARD_CARDS: { key: keyof DashboardPrefs; label: string; sub: string }[] = [
@@ -189,6 +254,8 @@ export const DASHBOARD_CARDS: { key: keyof DashboardPrefs; label: string; sub: s
   { key: 'assignments', label: 'Due soon', sub: 'Assignments, soonest first' },
   { key: 'exams', label: 'Next exam', sub: 'How many days are left' },
   { key: 'studyPlan', label: 'Today\u2019s study', sub: 'From your weekly timetable' },
+  { key: 'water', label: 'Water', sub: 'Tap a glass as you drink it' },
+  { key: 'habits', label: 'Habits', sub: 'What is still open today' },
 ];
 
 export const DEFAULT_DASHBOARD: DashboardPrefs = {
@@ -201,6 +268,8 @@ export const DEFAULT_DASHBOARD: DashboardPrefs = {
   assignments: true,
   exams: true,
   studyPlan: true,
+  water: true,
+  habits: true,
 };
 
 export const PLAN_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -253,6 +322,10 @@ export interface Settings {
   subjectInfo: Record<string, SubjectInfo>;
   /** Her focus/break rhythm. */
   pomodoro: Pomodoro;
+  /** Glasses of water she aims for in a day. */
+  waterGoal: number;
+  /** Off unless she turns it on. */
+  cycle: CycleInfo;
 }
 
 export interface TimerState {
@@ -301,6 +374,8 @@ export interface PersistedState {
   exams: Exam[];
   notes: StudyNote[];
   slots: Slot[];
+  checkins: Checkin[];
+  habits: Habit[];
 }
 
 export interface EntryDraft {

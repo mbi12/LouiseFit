@@ -39,6 +39,9 @@ import { markCelebrated, shouldCelebrate } from '../celebration';
 import { plannedRoutine } from '../training';
 import { dailyLine } from '../daily';
 import { dueLabel, dueSoon, examLabel, nextExam, revisionProgress, todaySlots } from '../study';
+import { HabitSheet } from '../components/HabitSheet';
+import { haptic } from '../haptics';
+import { activeHabits, habitDoneToday, isoDay, openHabits, waterToday } from '../wellness';
 import { QuickAdd } from '../components/QuickAdd';
 
 export function HomeScreen({
@@ -48,7 +51,17 @@ export function HomeScreen({
   onNavigate: (tab: TabKey) => void;
   onEditEntry: (entry: Entry) => void;
 }) {
-  const { entries, settings, assignments, exams, slots } = useStore();
+  const {
+    entries,
+    settings,
+    assignments,
+    exams,
+    slots,
+    checkins,
+    habits,
+    addWater,
+    toggleHabit,
+  } = useStore();
   const cards = settings.dashboard;
   const today = new Date();
   const todayRange = dayRange(today);
@@ -77,6 +90,10 @@ export function HomeScreen({
     today,
   );
   const [quickAdd, setQuickAdd] = useState(false);
+  const [habitSheet, setHabitSheet] = useState(false);
+  const glasses = waterToday(checkins, today);
+  const myHabits = activeHabits(habits);
+  const openToday = openHabits(habits, today);
   const due = dueSoon(assignments, 3);
   const exam = nextExam(exams);
   const todaysSlots = todaySlots(slots, today);
@@ -275,6 +292,91 @@ export function HomeScreen({
         </Card>
       </Section>
 
+      {cards.water && (
+        <Section title="Water">
+          <Card>
+            <div className="row-between">
+              <span className="field__label">Today</span>
+              <span className="tiny">
+                {glasses} of {settings.waterGoal} glasses
+              </span>
+            </div>
+            <div className="water" role="group" aria-label="Glasses of water today">
+              {Array.from({ length: settings.waterGoal }).map((_, i) => (
+                <span
+                  key={i}
+                  className={`water__glass${i < glasses ? ' water__glass--full' : ''}`}
+                  aria-hidden="true"
+                />
+              ))}
+            </div>
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn btn--secondary"
+                aria-label="Remove a glass"
+                onClick={() => {
+                  addWater(-1);
+                  haptic('light');
+                }}
+              >
+                <Icon name="minus" size={16} />
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  addWater(1);
+                  haptic('light');
+                }}
+              >
+                <Icon name="plus" size={16} />
+                A glass
+              </button>
+            </div>
+          </Card>
+        </Section>
+      )}
+
+      {cards.habits && myHabits.length > 0 && (
+        <Section
+          title="Habits"
+          action={
+            <button type="button" className="section__action" onClick={() => setHabitSheet(true)}>
+              + New
+            </button>
+          }
+        >
+          <Group>
+            {openToday.length === 0 ? (
+              <Row
+                icon="check"
+                tone="accent"
+                title="All done for today"
+                sub={`${myHabits.filter((h) => habitDoneToday(h, today)).length} of ${myHabits.length} ticked`}
+              />
+            ) : (
+              openToday.map((h) => (
+                <Row
+                  key={h.id}
+                  icon="sparkle"
+                  tone="lavender"
+                  title={h.name}
+                  sub="Tap to tick it"
+                  value="Tick"
+                  valueTone="pink"
+                  onClick={() => {
+                    toggleHabit(h.id, isoDay(today));
+                    haptic('medium');
+                  }}
+                  ariaLabel={`Tick ${h.name} today`}
+                />
+              ))
+            )}
+          </Group>
+        </Section>
+      )}
+
       {cards.studyPlan && todaysSlots.length > 0 && (
         <Section title="Today's study">
           <Group>
@@ -373,6 +475,7 @@ export function HomeScreen({
       )}
 
       {quickAdd && <QuickAdd onClose={() => setQuickAdd(false)} />}
+      {habitSheet && <HabitSheet onClose={() => setHabitSheet(false)} />}
     </>
   );
 }

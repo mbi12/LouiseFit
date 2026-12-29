@@ -210,6 +210,16 @@ three days and the next exam's countdown (each switchable in Profile → Dashboa
 a per-subject donut for the selected week, the month's total, active days out of 28, and a ten-week
 heatmap shaded against her own busiest day rather than a target.
 
+**Wellness & habits** — one check-in a day, all of it optional: mood and energy on a five-word
+scale, how long she slept, glasses of water, and a line of notes only if she wants to. Progress
+keeps the last fourteen days of mood as dots with the gaps left visible, the average mood and sleep
+over that window, and last night on its own. **Water** is a row of glasses on Home and in Progress
+that fills as she taps — a goal in Profile, never a rule. **Habits** are counted as days per week
+rather than a streak, so a missed Tuesday is a Tuesday: each one shows its seven days, holds its
+target, and says "3 of 4 this week". Home lists only the ones still open today, and ticking one
+there removes it from the list. The **cycle** page is off unless she turns it on; when it is on it
+counts days from her own start date and expected length and says nothing about how she will feel.
+
 **Sports** — activity picker that switches fields by type: sets × reps (+ an optional working
 weight) for strength work, duration + optional distance for cardio. Notes, sensible validation,
 full history.
@@ -308,6 +318,9 @@ Honest list, because faked functionality is worse than none:
   goal. The UI says this in plain words.
 - ✅ Light only, on purpose: the blush canvas is the design. `color-scheme: light` is pinned so
   native pickers and the date/time wheels don't flip to dark under a dark-mode phone.
+- ⚠️ **Wellness is what she types in, nothing more.** There is no HealthKit, no watch and no
+  sleep sensor: sleep hours and mood are hers to enter. The cycle page is arithmetic on two numbers
+  she supplies — it does not predict symptoms and it is not medical advice.
 - ⚠️ **Study reminders are still reopen-only**, like every other reminder here: an exam
   countdown is visible whenever she opens the app, but it cannot wake her phone.
 - ⚠️ **Her school work starts empty on purpose.** No subjects, exams, assignments, timetable or
@@ -321,7 +334,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 169 tests (logic, feel, restore, motivation, and rendered UI flows)
+npm test           # 195 tests (logic, feel, restore, motivation, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -334,10 +347,12 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 169/169 passing across 16 files, including DOM tests that mount the app,
+- `npx vitest run` — 195/195 passing across 18 files, including DOM tests that mount the app,
   start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
   assignment and tick it off, save an exam with a revision topic, write and search a note, add a
-  timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break
+  timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break,
+  check in with a mood and a night's sleep, add water and take a glass back, add a habit, tick it
+  from Progress and from Home, and see the cycle day after turning it on
 - `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
 - Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
   to within 0.01 s, which is why the feel doesn't change between the two screen refresh rates
