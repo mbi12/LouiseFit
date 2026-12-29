@@ -287,6 +287,19 @@ greeting will read, and a few words from him that can replace the day's line on 
 has been entered Home asks for one instead of guessing, and the avatar is a sparkle rather than an
 invented initial.
 
+**Privacy** — a card in Profile, above "Your data", that says in plain words where everything
+lives: no account, no server, no analytics, no crash reporting, no tracking script, and no network
+request at all once the app has loaded (the reason it works in flight mode). Under it,
+**What is on this phone** counts what is actually stored right now — study sessions, workouts,
+sessions with a note, days checked in, habits, assignments, exams, notes, timetable slots,
+subjects, routines — and marks her name, photo, message and cycle dates as saved or not entered.
+**Where it lives** names the storage key and the three one-date keys the app also writes. Three
+buttons under **Delete just this** clear the photo, the message on Home or the cycle dates
+**one at a time**, leaving every entry, her name and everything else intact — the alternative to
+the all-or-nothing "Clear all data". It also admits what it cannot promise: the app is not
+separately password-protected, an exported backup is unencrypted JSON, and clearing website data
+loses the only copy.
+
 **Profile** — display name, daily goal, the focus/break/long-break rhythm, reminder toggle with real notification permission
 handling, JSON export, and a clear-all-data action behind a confirmation. Data never leaves the
 device.
@@ -351,6 +364,11 @@ Honest list, because faked functionality is worse than none:
 - ⚠️ **Her school work starts empty on purpose.** No subjects, exams, assignments, timetable or
   notes are seeded — she adds her own, and everything works (and says something sensible) while
   it is empty.
+- ⚠️ **The privacy card is a mirror, not a lock.** It counts and describes what is stored and can
+  delete three sensitive things individually — but anyone who can unlock the phone and open the
+  browser can read the log. There is no passcode, because there is nowhere local to keep one that
+  would actually stop someone holding the phone. The claim it does make is narrow and checked by a
+  test: no `fetch`, no `XMLHttpRequest`, no WebSocket, anywhere in the app.
 - ❌ No accounts, sync, HealthKit or App Store build. None are faked.
 
 ## Development
