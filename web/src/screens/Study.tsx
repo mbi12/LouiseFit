@@ -1,9 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { Card, Empty, Group, ProgressRing, Row, Section, Segmented, Stepper } from '../components/ui';
+import {
+  Card,
+  Empty,
+  Group,
+  ProgressRing,
+  Row,
+  Section,
+  Segmented,
+  Stepper,
+} from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { formatClock, formatDayLabel, formatMinutes, formatTimeOfDay, weekRange } from '../date';
+import {
+  formatClock,
+  formatDayLabel,
+  formatMinutes,
+  formatTimeOfDay,
+  weekRange,
+} from '../date';
 import { studyMinutes, summaryLine, timerIsActive } from '../logic';
 import { STUDY_SUBJECTS, type Entry } from '../types';
 
@@ -74,9 +89,11 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
   return (
     <>
       <Section>
-        <Card hero>
+        <Card>
           <div className="row-between">
-            <span className="hero__label">Focus session</span>
+            <span className="hero__eyebrow" style={{ color: 'var(--lime)' }}>
+              Focus session
+            </span>
             <span className="tiny">{timer.subject}</span>
           </div>
 
@@ -85,7 +102,7 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
               <button
                 key={s}
                 type="button"
-                className="chip chip--lavender"
+                className="chip chip--lime"
                 aria-pressed={timer.subject === s}
                 disabled={active}
                 onClick={() => setTimerSubject(s)}
@@ -109,40 +126,39 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
               fraction={fraction}
               label={formatClock(timerMs)}
               sub={`of ${target} min`}
-              size={192}
-              stroke={13}
-              tone="lavender"
+              size={200}
+              stroke={14}
             />
             <span className="timer__state">{stateText}</span>
           </div>
 
           <div className="timer__actions">
             {!active && (
-              <button type="button" className="btn btn--lavender btn--block" onClick={startTimer}>
-                <Icon name="play" size={18} />
+              <button type="button" className="btn btn--primary btn--block" onClick={startTimer}>
+                <Icon name="play" size={17} />
                 Start focus session
               </button>
             )}
             {timer.running && (
               <>
                 <button type="button" className="btn btn--secondary" onClick={pauseTimer}>
-                  <Icon name="pause" size={18} />
+                  <Icon name="pause" size={17} />
                   Pause
                 </button>
                 <button type="button" className="btn btn--primary" onClick={handleFinish}>
-                  <Icon name="check" size={18} />
+                  <Icon name="check" size={17} />
                   Finish
                 </button>
               </>
             )}
             {active && !timer.running && (
               <>
-                <button type="button" className="btn btn--lavender" onClick={resumeTimer}>
-                  <Icon name="play" size={18} />
+                <button type="button" className="btn btn--primary" onClick={resumeTimer}>
+                  <Icon name="play" size={17} />
                   Resume
                 </button>
-                <button type="button" className="btn btn--primary" onClick={handleFinish}>
-                  <Icon name="check" size={18} />
+                <button type="button" className="btn btn--secondary" onClick={handleFinish}>
+                  <Icon name="check" size={17} />
                   Finish
                 </button>
               </>
@@ -164,14 +180,14 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
 
           <p className="timer__hint">
             {active
-              ? 'Subject is locked while running so the log stays accurate. Time is kept from timestamps — locking your phone loses nothing.'
-              : 'Time is derived from timestamps, so locking your phone or closing the app never loses a session.'}
+              ? 'Subject is locked while running so the log stays accurate. Time comes from timestamps, so locking your phone loses nothing.'
+              : 'Time is derived from timestamps — locking your phone or closing the app never loses a session.'}
           </p>
         </Card>
       </Section>
 
       <Section title="Log time manually">
-        <Card tight>
+        <Card>
           <div className="field">
             <label className="field__label" htmlFor="manual-subject">
               Subject
@@ -237,7 +253,6 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
                   e.notes ? ` · ${e.notes}` : ''
                 }`}
                 value={summaryLine(e)}
-                valueTone="lavender"
                 chevron
                 onClick={() => onEditEntry(e)}
                 ariaLabel={`Edit ${e.title} study session`}

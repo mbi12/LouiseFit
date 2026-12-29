@@ -27,10 +27,8 @@ export function TabBar({
           aria-current={active === t.key ? 'page' : undefined}
           onClick={() => onChange(t.key)}
         >
-          <span className="tabbar__icon">
-            <Icon name={t.icon} size={23} strokeWidth={active === t.key ? 2 : 1.7} />
-          </span>
-          <span>{t.label}</span>
+          <Icon name={t.icon} size={22} strokeWidth={active === t.key ? 2.1 : 1.8} />
+          <span className="sr-only">{t.label}</span>
         </button>
       ))}
     </nav>

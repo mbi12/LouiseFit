@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
-type Tone = 'pink' | 'lavender' | 'peach' | 'muted';
+type Tone = 'pink' | 'lavender' | 'peach' | 'lime' | 'muted';
+export type CardTone = 'dark' | 'lime' | 'pink' | 'lavender' | 'peach';
 
 export function Section({
   title,
@@ -27,18 +28,44 @@ export function Section({
 
 export function Card({
   children,
-  hero = false,
-  tight = false,
+  tone = 'dark',
+  flat = false,
 }: {
   children: ReactNode;
-  hero?: boolean;
-  tight?: boolean;
+  tone?: CardTone;
+  flat?: boolean;
+}) {
+  const toneClass = tone === 'dark' ? '' : ` card--${tone}`;
+  return (
+    <div className={`card${toneClass}${flat ? ' card--flat' : ''}`}>{children}</div>
+  );
+}
+
+export function Mini({
+  tone = 'pink',
+  label,
+  value,
+  hint,
+  icon,
+}: {
+  tone?: 'pink' | 'lavender' | 'lime' | 'peach';
+  label: string;
+  value: string;
+  hint?: string;
+  icon?: IconName;
 }) {
   return (
-    <div
-      className={`card${hero ? ' card--hero' : ''}${tight ? ' card--tight' : ''}`}
-    >
-      {children}
+    <div className={`mini mini--${tone}`}>
+      <div className="mini__top">
+        <span className="mini__label">{label}</span>
+        {icon && (
+          <span className="mini__icon">
+            <Icon name={icon} size={19} strokeWidth={2} />
+          </span>
+        )}
+      </div>
+      <span className="mini__value">{value}</span>
+      {hint && <span className="mini__hint">{hint}</span>}
     </div>
   );
 }
@@ -49,7 +76,7 @@ export function Group({ children }: { children: ReactNode }) {
 
 export function Row({
   icon,
-  tone = 'pink',
+  tone = 'muted',
   title,
   sub,
   value,
@@ -64,7 +91,7 @@ export function Row({
   title: string;
   sub?: string;
   value?: string;
-  valueTone?: 'pink' | 'lavender';
+  valueTone?: 'pink' | 'lavender' | 'lime';
   onClick?: () => void;
   chevron?: boolean;
   accessory?: ReactNode;
@@ -73,7 +100,7 @@ export function Row({
   const body = (
     <>
       {icon && (
-        <span className={`row__icon${tone !== 'pink' ? ` row__icon--${tone}` : ''}`}>
+        <span className={`row__icon${tone !== 'muted' ? ` row__icon--${tone}` : ''}`}>
           <Icon name={icon} size={17} />
         </span>
       )}
@@ -105,29 +132,121 @@ export function Row({
   return <div className="row">{body}</div>;
 }
 
-export function Tile({
-  icon,
-  tone = 'pink',
-  label,
-  value,
-  hint,
+export interface StripDay {
+  letter: string;
+  num: number;
+  isToday: boolean;
+  marked: boolean;
+}
+
+export function WeekStrip({
+  monthLabel,
+  days,
 }: {
-  icon: IconName;
-  tone?: Tone;
-  label: string;
-  value: string;
-  hint?: string;
+  monthLabel: string;
+  days: StripDay[];
 }) {
   return (
-    <div className="tile">
-      <div className="tile__top">
-        <span className={`tile__chip${tone !== 'pink' ? ` tile__chip--${tone}` : ''}`}>
-          <Icon name={icon} size={17} />
-        </span>
+    <div className="week-strip">
+      <div className="week-strip__head">
+        <span className="week-strip__month">{monthLabel}</span>
       </div>
-      <span className="tile__label">{label}</span>
-      <span className="tile__value">{value}</span>
-      {hint && <span className="tile__hint">{hint}</span>}
+      <div className="week-strip__days">
+        {days.map((d, i) => (
+          <div
+            key={`${d.letter}-${d.num}-${i}`}
+            className={`day${d.isToday ? ' day--today' : ''}${d.marked ? ' day--marked' : ''}`}
+          >
+            <span className="day__letter">{d.letter}</span>
+            <span className="day__num">{d.num}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Donut({
+  segments,
+  size = 104,
+  thickness = 14,
+  centerValue,
+  centerLabel,
+}: {
+  segments: { value: number; color: string }[];
+  size?: number;
+  thickness?: number;
+  centerValue: string;
+  centerLabel: string;
+}) {
+  const r = (size - thickness) / 2;
+  const c = 2 * Math.PI * r;
+  const total = segments.reduce((s, seg) => s + seg.value, 0);
+  let offset = 0;
+
+  return (
+    <div className="donut__chart" style={{ width: size, height: size }}>
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        role="img"
+        aria-label={`${centerLabel}: ${centerValue}`}
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="rgba(255,255,255,0.07)"
+          strokeWidth={thickness}
+        />
+        {total > 0 &&
+          segments.map((seg, i) => {
+            if (seg.value <= 0) return null;
+            const len = (seg.value / total) * c;
+            const dash = `${Math.max(0, len - 3)} ${c - Math.max(0, len - 3)}`;
+            const el = (
+              <circle
+                key={i}
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                fill="none"
+                stroke={seg.color}
+                strokeWidth={thickness}
+                strokeLinecap="round"
+                strokeDasharray={dash}
+                strokeDashoffset={-offset}
+                transform={`rotate(-90 ${size / 2} ${size / 2})`}
+              />
+            );
+            offset += len;
+            return el;
+          })}
+      </svg>
+      <div className="donut__center">
+        <span className="donut__value">{centerValue}</span>
+        <span className="donut__label">{centerLabel}</span>
+      </div>
+    </div>
+  );
+}
+
+export function Legend({
+  items,
+}: {
+  items: { color: string; name: string; value: string }[];
+}) {
+  return (
+    <div className="legend">
+      {items.map((it) => (
+        <div key={it.name} className="legend__item">
+          <span className="legend__dot" style={{ background: it.color }} aria-hidden="true" />
+          <span className="legend__name">{it.name}</span>
+          <span className="legend__value">{it.value}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -137,14 +256,14 @@ export function ProgressRing({
   label,
   sub,
   size = 112,
-  tone = 'pink',
+  tone = 'lime',
   stroke = 11,
 }: {
   fraction: number;
   label: string;
   sub?: string;
   size?: number;
-  tone?: 'pink' | 'lavender';
+  tone?: 'lime' | 'lavender';
   stroke?: number;
 }) {
   const r = (size - stroke) / 2;
@@ -182,10 +301,10 @@ export function ProgressRing({
       <text
         className="ring__text"
         x="50%"
-        y={sub ? '46%' : '52%'}
+        y={sub ? '45%' : '52%'}
         textAnchor="middle"
         dominantBaseline="middle"
-        fontSize={size * 0.21}
+        fontSize={size * 0.22}
       >
         {label}
       </text>
@@ -222,8 +341,8 @@ export function WeekBars({
             <div
               className="bars__fill"
               style={{
-                height: d.value === 0 ? '3px' : `${Math.max(7, (d.value / max) * 100)}%`,
-                opacity: d.value === 0 ? 0.3 : 1,
+                height: d.value === 0 ? '3px' : `${Math.max(8, (d.value / max) * 100)}%`,
+                opacity: d.value === 0 ? 0.25 : 1,
               }}
               title={`${d.label}: ${d.value} min`}
             />

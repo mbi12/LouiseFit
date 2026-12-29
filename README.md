@@ -22,14 +22,20 @@ LouiseFit gets onto a phone today.
 
 ## Design system
 
-Taken from the Stitch project's design system, and used verbatim:
+Brand hues come from the Stitch design system; the layout language follows the fitness-app
+reference the owner picked.
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| Primary | `#FFB0CD` | focus ring, primary buttons, active tab, study bars |
-| Secondary | `#D3BBFF` | study accents, weekly ring, segmented controls |
-| Tertiary | `#FFB59C` | "minutes moved" and cardio accents |
-| Surface | `#191116` | app canvas, dark theme base |
+| Accent | `#D8FA6B` | primary buttons, active tab pod, today marker, rings, study bars |
+| Primary | `#FFB0CD` | pink pastel cards, workout accents |
+| Secondary | `#D3BBFF` | lavender pastel cards, study accents |
+| Tertiary | `#FFB59C` | training-time accents |
+| Canvas | `#08080A` | near-black app background |
+| Surface | `#141416` | dark cards and groups |
+
+Pastel cards carry **dark type** (`#0E0E11`), which is what gives the layout its punch: big
+pastel blocks with a small dark label and a huge number.
 
 Type is **Rubik**, self-hosted via `@fontsource/rubik` (latin subset only) so it renders
 offline instead of reaching for Google Fonts. The app icon is generated from
@@ -37,18 +43,17 @@ offline instead of reaching for Google Fonts. The app icon is generated from
 
 ### Interface language
 
-The UI is built to read as a native iPhone app rather than a website:
-
-- **A drawn SVG icon set** (`components/Icon.tsx`, 24px grid, 1.7px stroke, rounded caps)
-  instead of emoji, which never render consistently across platforms.
-- **iOS inset grouped lists** — hairline separators, 16px inset, chevrons, 54pt rows.
-- **Glass chrome**: the header and tab bar are translucent with backdrop blur, and honour
-  `env(safe-area-inset-*)` so they sit correctly under the notch and home indicator.
-- **Hero rings** for today's goal, the live timer and the weekly target, instead of plain
-  progress bars.
-- **Bottom sheets** with a grabber, rounded top corners and a spring-in transition.
-- Press states, `prefers-reduced-motion` support, 44pt minimum targets, dynamic type via
-  relative sizing, and `color-scheme: dark` so native controls match.
+- **Floating pill tab bar** — a centred, blurred capsule of circular buttons, the active one
+  filled lime. Icon-only, with screen-reader labels preserved.
+- **White pill filters** for subject and activity selection, plus lime segmented controls for
+  session length.
+- **Week strip** — Mon–Sun with the day number, today in a lime capsule, days with logged
+  activity marked.
+- **Donut + legend** for today's balance and the weekly target, instead of a bare progress bar.
+- **Pastel stat cards** with an oversized number and a one-line hint.
+- **Drawn SVG icon set** (`components/Icon.tsx`, 24px grid, 1.8px stroke) — no emoji anywhere.
+- **Bottom sheets** with a grabber and a spring-in transition; 44pt+ targets throughout;
+  `prefers-reduced-motion` respected; `env(safe-area-inset-*)` under the notch and home bar.
 
 ## Features
 

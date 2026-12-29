@@ -1,9 +1,35 @@
+import { useMemo } from 'react';
 import { useStore } from '../store';
-import { Card, Empty, Group, ProgressRing, Row, Section, Tile } from '../components/ui';
+import {
+  Card,
+  Donut,
+  Empty,
+  Group,
+  Legend,
+  Mini,
+  Row,
+  Section,
+  WeekStrip,
+} from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { TabKey } from '../components/TabBar';
-import { dayRange, formatDayLabel, formatMinutes, formatTimeOfDay, weekRange } from '../date';
-import { goalFraction, recentEntries, studyMinutes, workoutCount } from '../logic';
+import {
+  dayRange,
+  formatDayLabel,
+  formatMinutes,
+  formatTimeOfDay,
+  startOfWeek,
+  weekRange,
+  weekdayShort,
+} from '../date';
+import {
+  dayBuckets,
+  goalFraction,
+  recentEntries,
+  studyMinutes,
+  workoutCount,
+  workoutMinutes,
+} from '../logic';
 import type { Entry } from '../types';
 
 export function HomeScreen({
@@ -20,9 +46,11 @@ export function HomeScreen({
 
   const todayStudy = studyMinutes(entries, todayRange);
   const todayWorkouts = workoutCount(entries, todayRange);
+  const todayMove = workoutMinutes(entries, todayRange);
   const weekStudy = studyMinutes(entries, week);
   const weekWorkouts = workoutCount(entries, week);
   const recent = recentEntries(entries, 4);
+
   const goal = settings.dailyStudyGoal;
   const fraction = goalFraction(todayStudy, goal);
   const remaining = Math.max(0, goal - todayStudy);
@@ -34,63 +62,77 @@ export function HomeScreen({
         ? 'Goal reached. Anything more is a bonus.'
         : `${formatMinutes(remaining)} left of today's goal.`;
 
+  const strip = useMemo(() => {
+    const buckets = dayBuckets(entries, startOfWeek(today), today);
+    return buckets.map((b) => ({
+      letter: weekdayShort(b.date).slice(0, 1),
+      num: b.date.getDate(),
+      isToday: b.isToday,
+      marked: b.studyMin > 0 || b.workouts > 0,
+    }));
+  }, [entries, today]);
+
+  const monthLabel = today.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
   return (
     <>
       <Section>
-        <Card hero>
-          <div className="hero">
-            <ProgressRing
-              fraction={fraction}
-              label={`${Math.round(fraction * 100)}%`}
-              sub={`${todayStudy}/${goal}`}
-              size={104}
-            />
+        <Card tone="lime">
+          <div className="row-between">
+            <span className="hero__eyebrow">Today&rsquo;s focus</span>
+            <Icon name="bolt" size={20} strokeWidth={2} />
+          </div>
+          <div className="hero__row">
             <div className="hero__meta">
-              <span className="hero__label">Today&rsquo;s focus</span>
               <span className="hero__value">{formatMinutes(todayStudy)}</span>
-              <span className="hero__note">{note}</span>
+              <p className="hero__note">{note}</p>
             </div>
           </div>
+          <div className="bar" aria-hidden="true">
+            <div className="bar__fill" style={{ width: `${Math.round(fraction * 100)}%` }} />
+          </div>
+          <span className="tiny">{Math.round(fraction * 100)}% of your daily goal</span>
         </Card>
       </Section>
 
-      <Section title="Quick actions">
-        <div className="quick">
+      <Section>
+        <div className="btn-row">
           <button
             type="button"
-            className="quick__tile quick__tile--lavender"
+            className="btn btn--primary"
             onClick={() => onNavigate('study')}
           >
-            <span className="quick__icon">
-              <Icon name="play" size={18} />
-            </span>
-            <span className="quick__label">Start focus</span>
-            <span className="quick__hint">Timer or manual</span>
+            <Icon name="play" size={17} />
+            Start focus
           </button>
           <button
             type="button"
-            className="quick__tile quick__tile--pink"
+            className="btn btn--secondary"
             onClick={() => onNavigate('sports')}
           >
-            <span className="quick__icon">
-              <Icon name="dumbbell" size={18} />
-            </span>
-            <span className="quick__label">Log workout</span>
-            <span className="quick__hint">Sets, reps or cardio</span>
+            <Icon name="dumbbell" size={17} />
+            Log workout
           </button>
         </div>
       </Section>
 
+      <Section>
+        <Card flat>
+          <WeekStrip monthLabel={monthLabel} days={strip} />
+        </Card>
+      </Section>
+
       <Section title="This week">
         <div className="grid-2">
-          <Tile
+          <Mini
+            tone="pink"
             icon="book"
-            tone="lavender"
             label="Focus"
             value={formatMinutes(weekStudy)}
             hint={`${todayStudy} min today`}
           />
-          <Tile
+          <Mini
+            tone="lavender"
             icon="dumbbell"
             label="Workouts"
             value={String(weekWorkouts)}
@@ -99,10 +141,42 @@ export function HomeScreen({
         </div>
       </Section>
 
+      <Section title="Today">
+        <Card>
+          <div className="donut">
+            <Donut
+              size={104}
+              thickness={15}
+              centerValue={`${Math.round(fraction * 100)}%`}
+              centerLabel="Goal"
+              segments={[
+                { value: todayStudy, color: 'var(--lime)' },
+                { value: todayMove * 0.5, color: 'var(--lavender)' },
+                { value: Math.max(0, remaining), color: 'var(--pink)' },
+              ]}
+            />
+            <Legend
+              items={[
+                { color: 'var(--lime)', name: 'Study', value: formatMinutes(todayStudy) },
+                { color: 'var(--lavender)', name: 'Training', value: `${todayWorkouts}` },
+                { color: 'var(--pink)', name: 'Left', value: formatMinutes(remaining) },
+              ]}
+            />
+          </div>
+          <p className="tiny">
+            {todayStudy === 0 && todayWorkouts === 0
+              ? 'Nothing logged yet today — start with ten minutes.'
+              : 'Study counts toward your goal; training is tracked on its own.'}
+          </p>
+        </Card>
+      </Section>
+
       <Section
         title="Recent activity"
         action={
-          entries.length > 0 ? <span className="section__action">{entries.length} logged</span> : undefined
+          entries.length > 0 ? (
+            <span className="section__action">{entries.length} logged</span>
+          ) : undefined
         }
       >
         {recent.length === 0 ? (

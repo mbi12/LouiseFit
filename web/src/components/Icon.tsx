@@ -24,7 +24,9 @@ export type IconName =
   | 'calendar'
   | 'sparkle'
   | 'info'
-  | 'flag';
+  | 'flag'
+  | 'bolt'
+  | 'dots';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -119,6 +121,15 @@ const PATHS: Record<IconName, ReactNode> = {
   flag: (
     <>
       <path d="M6 21V4.2M6 4.2h10.4l-1.8 3.6 1.8 3.6H6" />
+    </>
+  ),
+  bolt: <path d="M13.2 2.8 5.4 13.4h5.4l-1 7.8 8-10.8h-5.4z" />,
+  dots: (
+    <>
+      <circle cx="7" cy="7" r="1.5" />
+      <circle cx="17" cy="7" r="1.5" />
+      <circle cx="7" cy="17" r="1.5" />
+      <circle cx="17" cy="17" r="1.5" />
     </>
   ),
 };

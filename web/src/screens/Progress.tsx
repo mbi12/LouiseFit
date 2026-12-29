@@ -1,15 +1,19 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
-import { Card, Empty, Group, ProgressRing, Row, Section, Tile, WeekBars } from '../components/ui';
+import {
+  Card,
+  Donut,
+  Empty,
+  Group,
+  Legend,
+  Mini,
+  Row,
+  Section,
+  WeekBars,
+} from '../components/ui';
 import { Icon } from '../components/Icon';
 import { formatDayLabel, formatMinutes, weekLabel, weekRange, weekdayLong } from '../date';
-import {
-  dayBuckets,
-  goalFraction,
-  studyMinutes,
-  workoutCount,
-  workoutMinutes,
-} from '../logic';
+import { dayBuckets, studyMinutes, workoutCount, workoutMinutes } from '../logic';
 import type { Entry } from '../types';
 
 export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
@@ -23,8 +27,9 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   const weekWorkouts = workoutCount(entries, range);
   const weekMove = workoutMinutes(entries, range);
   const weekTarget = settings.dailyStudyGoal * 7;
-  const fraction = goalFraction(weekStudy, weekTarget);
   const activeDays = buckets.filter((b) => b.studyMin > 0 || b.workouts > 0).length;
+  const left = Math.max(0, weekTarget - weekStudy);
+  const completion = weekTarget > 0 ? Math.min(1, weekStudy / weekTarget) : 0;
 
   const sessions = entries
     .filter((e) => {
@@ -39,7 +44,7 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   return (
     <>
       <Section>
-        <Card tight>
+        <Card>
           <div className="week">
             <button
               type="button"
@@ -68,16 +73,17 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         </Card>
       </Section>
 
-      <Section title="Totals">
+      <Section title="This week">
         <div className="grid-2">
-          <Tile
-            icon="book"
+          <Mini
             tone="lavender"
+            icon="book"
             label="Study"
             value={formatMinutes(weekStudy)}
             hint={`${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`}
           />
-          <Tile
+          <Mini
+            tone="pink"
             icon="dumbbell"
             label="Workouts"
             value={String(weekWorkouts)}
@@ -86,32 +92,44 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         </div>
       </Section>
 
-      <Section title="Study balance">
+      <Section title="Balance">
         <Card>
-          <div className="hero">
-            <ProgressRing
-              fraction={fraction}
-              label={`${Math.round(fraction * 100)}%`}
-              sub={`of ${formatMinutes(weekTarget)}`}
-              size={96}
-              tone="lavender"
+          <div className="donut">
+            <Donut
+              size={112}
+              thickness={16}
+              centerValue={`${Math.round(completion * 100)}%`}
+              centerLabel="Target"
+              segments={[
+                { value: weekStudy, color: 'var(--lime)' },
+                { value: weekMove, color: 'var(--lavender)' },
+                { value: left, color: 'var(--pink)' },
+              ]}
             />
-            <div className="hero__meta">
-              <span className="hero__value">{formatMinutes(weekStudy)}</span>
-              <span className="hero__note">
-                {weekStudy >= weekTarget
-                  ? 'Weekly target met. Nice work.'
-                  : `${formatMinutes(weekTarget - weekStudy)} left of your weekly target.`}
-              </span>
-            </div>
+            <Legend
+              items={[
+                { color: 'var(--lime)', name: 'Study', value: formatMinutes(weekStudy) },
+                {
+                  color: 'var(--lavender)',
+                  name: 'Training',
+                  value: `${weekWorkouts}×`,
+                },
+                { color: 'var(--pink)', name: 'Left', value: formatMinutes(left) },
+              ]}
+            />
           </div>
+          <p className="tiny">
+            Target is your daily goal × 7. Every figure is calculated from the date on each
+            entry — nothing here is hard-coded.
+          </p>
+        </Card>
+      </Section>
+
+      <Section title="Daily study">
+        <Card flat>
           <WeekBars
             data={buckets.map((b) => ({ label: b.label, value: b.studyMin, isToday: b.isToday }))}
           />
-          <p className="tiny">
-            Target is your daily goal × 7. Every number here is calculated from the date on each
-            entry — nothing is hard-coded.
-          </p>
         </Card>
       </Section>
 
@@ -130,14 +148,14 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
               .filter((b) => b.studyMin > 0 || b.workouts > 0)
               .map((b) => {
                 const bits: string[] = [];
-                if (b.studyMin > 0) bits.push(`${b.studyMin} min study`);
+                if (b.studyMin > 0) bits.push(`${b.studyMin} min`);
                 if (b.workouts > 0)
                   bits.push(`${b.workouts} ${b.workouts === 1 ? 'workout' : 'workouts'}`);
                 return (
                   <Row
                     key={b.date.toISOString()}
                     icon="calendar"
-                    tone={b.isToday ? 'pink' : 'muted'}
+                    tone={b.isToday ? 'lime' : 'muted'}
                     title={`${weekdayLong(b.date)}${b.isToday ? ' · today' : ''}`}
                     sub={formatDayLabel(b.date)}
                     value={bits.join(' · ')}

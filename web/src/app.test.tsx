@@ -138,6 +138,7 @@ describe('LouiseFit app', () => {
     render(<Root />);
     await openTab(/progress/i);
     expect(screen.getByText('Nothing recorded this week')).toBeTruthy();
-    expect(screen.getByText('This week')).toBeTruthy();
+    // "This week" now appears both as the section heading and the week switcher label.
+    expect(screen.getAllByText('This week').length).toBeGreaterThan(0);
   });
 });

@@ -67,21 +67,20 @@ export function ProfileScreen() {
       <Section>
         <Card>
           <div className="row-between">
-            <div className="row" style={{ gap: 14 }}>
+            <div className="row" style={{ gap: 14, padding: 0, border: 'none' }}>
               <span
-                className="avatar"
                 aria-hidden="true"
                 style={{
-                  width: 54,
-                  height: 54,
-                  borderRadius: 18,
+                  width: 56,
+                  height: 56,
+                  borderRadius: 999,
                   display: 'grid',
                   placeItems: 'center',
                   fontSize: 22,
-                  fontWeight: 600,
-                  color: '#2a0f1e',
-                  background: 'linear-gradient(160deg, #ffc2d8, #ffb0cd)',
-                  boxShadow: '0 0 22px rgba(255,176,205,.3)',
+                  fontWeight: 700,
+                  color: '#0a0a0b',
+                  background: 'linear-gradient(155deg, #e4ff9a, var(--lime))',
+                  boxShadow: '0 0 22px rgba(216,250,107,.32)',
                 }}
               >
                 {initial}
@@ -91,6 +90,7 @@ export function ProfileScreen() {
                 <span className="row__sub">Study · Move · Grow</span>
               </div>
             </div>
+            <Icon name="sparkle" size={20} />
           </div>
 
           <div className="field">
@@ -111,7 +111,7 @@ export function ProfileScreen() {
       </Section>
 
       <Section title="Daily goal">
-        <Card tight>
+        <Card>
           <Stepper
             label="Focus per day"
             value={settings.dailyStudyGoal}
@@ -126,13 +126,13 @@ export function ProfileScreen() {
       </Section>
 
       <Section title="Reminders">
-        <Card tight>
+        <Card>
           <div className="row-between">
-            <div className="row" style={{ gap: 10 }}>
-              <span className="row__icon">
+            <div className="row" style={{ gap: 10, padding: 0, border: 'none' }}>
+              <span className="row__icon row__icon--lime">
                 <Icon name="bell" size={17} />
               </span>
-              <span className="row__title">Evening reminder</span>
+              <span className="stepper__label">Evening reminder</span>
             </div>
             <Switch
               checked={settings.remindersEnabled}
@@ -167,7 +167,6 @@ export function ProfileScreen() {
         <Group>
           <Row
             icon="download"
-            tone="muted"
             title="Export JSON"
             sub="Save a copy of everything"
             chevron
@@ -176,12 +175,7 @@ export function ProfileScreen() {
               notify('Backup downloaded');
             }}
           />
-          <Row
-            icon="lock"
-            tone="muted"
-            title="Private on this device"
-            sub="No account, no server, no analytics"
-          />
+          <Row icon="lock" title="Private on this device" sub="No account, no server" />
           <Row
             icon="trash"
             tone="peach"
@@ -193,7 +187,7 @@ export function ProfileScreen() {
         </Group>
 
         {confirmClear && (
-          <Card tight>
+          <Card>
             <p className="muted" style={{ margin: 0 }}>
               This deletes every entry and resets your goal. It cannot be undone.
             </p>
@@ -222,16 +216,14 @@ export function ProfileScreen() {
       </Section>
 
       <Section title="Install">
-        <Card tight>
-          <div className="row-between">
-            <div className="row" style={{ gap: 10 }}>
-              <span className="row__icon row__icon--lavender">
-                <Icon name="sparkle" size={17} />
-              </span>
-              <div className="stack">
-                <span className="row__title">Add to Home Screen</span>
-                <span className="row__sub">Safari → Share → Add to Home Screen</span>
-              </div>
+        <Card>
+          <div className="row" style={{ gap: 10, padding: 0, border: 'none' }}>
+            <span className="row__icon row__icon--lavender">
+              <Icon name="bolt" size={17} />
+            </span>
+            <div className="stack">
+              <span className="row__title">Add to Home Screen</span>
+              <span className="row__sub">Safari → Share → Add to Home Screen</span>
             </div>
           </div>
           <p className="tiny">

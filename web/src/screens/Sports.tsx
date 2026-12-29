@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { Card, Empty, Group, Row, Section, Stepper, Tile } from '../components/ui';
+import { Card, Empty, Group, Mini, Row, Section, Stepper } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { formatDayLabel, formatTimeOfDay, weekRange } from '../date';
@@ -56,9 +56,9 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
   return (
     <>
       <Section>
-        <Card hero>
+        <Card>
           <div className="row-between">
-            <span className="hero__label">Log a workout</span>
+            <span className="hero__eyebrow" style={{ color: 'var(--lime)' }}>Log a workout</span>
             <span className="tiny">{mode === 'cardio' ? 'Cardio' : 'Strength'}</span>
           </div>
 
@@ -67,7 +67,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
               <button
                 key={a}
                 type="button"
-                className="chip"
+                className="chip chip--lime"
                 aria-pressed={activity === a}
                 onClick={() => {
                   setActivity(a);
@@ -136,15 +136,16 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
 
       <Section title="This week">
         <div className="grid-2">
-          <Tile
+          <Mini
+            tone="lime"
             icon="dumbbell"
             label="Workouts"
             value={String(weekWorkouts)}
             hint={weekWorkouts === 0 ? 'None yet' : 'Sessions logged'}
           />
-          <Tile
-            icon="timer"
+          <Mini
             tone="peach"
+            icon="timer"
             label="Minutes moved"
             value={String(weekMoveMin)}
             hint="Cardio only"
