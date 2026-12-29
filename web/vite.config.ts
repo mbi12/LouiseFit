@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-180.png', 'favicon.svg'],
+      includeAssets: ['icon-180.png', 'favicon.png'],
       manifest: {
         name: 'LouiseFit',
         short_name: 'LouiseFit',

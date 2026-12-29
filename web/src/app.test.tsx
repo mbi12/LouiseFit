@@ -12,6 +12,11 @@ beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {});
   // jsdom has no Notification API; Profile guards for that, but be explicit.
   vi.stubGlobal('Notification', undefined);
+  // jsdom has no 2D context; the logo would otherwise log a "not implemented"
+  // warning for every render.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    null as unknown as CanvasRenderingContext2D,
+  );
 });
 
 async function openTab(name: RegExp) {
@@ -58,6 +63,12 @@ describe('LouiseFit app', () => {
       within(screen.getByRole('banner')).getByRole('button', { name: /^back$/i }),
     );
     expect(screen.getByRole('heading', { level: 1, name: /^study$/i })).toBeTruthy();
+  });
+
+  it('shows the logo on load, then gets out of the way', async () => {
+    render(<Root />);
+    expect(screen.getByTestId('splash')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull(), { timeout: 4000 });
   });
 
   it('logs a study session and shows it on Home', async () => {

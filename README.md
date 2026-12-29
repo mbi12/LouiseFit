@@ -62,8 +62,32 @@ The screens are not flat colour blocks:
 - **Type scale** — hero number 46 px, stat numbers 35 px, screen titles 34 px, tighter tracking.
 
 Type is **Rubik**, self-hosted via `@fontsource/rubik` (latin subset only) so it renders
-offline instead of reaching for Google Fonts. The app icon is generated from
-`web/public/favicon.svg` in the same palette.
+offline instead of reaching for Google Fonts.
+
+## The logo
+
+The mark is hers: a glass vessel holding an emblem that morphs between an **open book**
+(Study) and a **dumbbell** (Sports) — dual activity rings outside, gull-wing pages that fold
+into weight plates, the book spine becoming the grip bar, and a rose bookmark that only exists
+on the study side.
+
+- `web/src/components/emblem.ts` — the emblem, drawn on canvas from the owner's design.
+  `drawEmblem(ctx, size, morph, time)` where `morph` runs 0 (book) to 1 (dumbbell). Pure
+  drawing code: it has no React and no DOM beyond the canvas context, so it can be rendered
+  outside the browser (see below).
+- `web/src/components/Splash.tsx` — the loading screen. The vessel springs between the two
+  halves on its own every 2.8 s with a sparkle burst, the wordmark reveals letter by letter
+  and the Study/Sports pill slides with the morph. Holds ~1.4 s, fades ~0.4 s, then unmounts.
+  Reduced-motion users get the same logo, held still, for less time.
+- `web/src/components/Logo.tsx` — the static 28 px mark in the header. Below 44 px the rings,
+  page lines and shadow drop out and the artwork scales up, because a 10 px canvas glow at
+  that size swallows the whole shield.
+- `web/public/icon-{512,192,180}.png` and `favicon.png` are rendered **from the same code**, so
+  the home-screen tile can never drift from the splash.
+
+Icons: `npm i --no-save @napi-rs/canvas && node scripts/make-icons.mjs` (esbuild bundles the
+TypeScript emblem so Node can draw it). The PNGs are committed, so a normal build never needs
+the canvas package.
 
 ### Interface language
 
@@ -79,9 +103,9 @@ offline instead of reaching for Google Fonts. The app icon is generated from
   activity marked.
 - **Donut + legend** for today's balance and the weekly target, instead of a bare progress bar.
 - **Pastel stat cards** with an oversized number and a one-line hint.
-- **Wordmark** — "Louise*Fit*" sits above the greeting on Home, with "Fit" in the rose
-  accent. The name is also in the document title, the manifest and the app icon, so the
-  installed app never shows up as an unnamed tile.
+- **Wordmark** — the emblem and "Louise*Fit*" (with "Fit" in the rose accent) sit above the
+  greeting on Home. The name is also in the document title, the manifest and the app icon, so
+  the installed app never shows up as an unnamed tile.
 - **Drawn SVG icon set** (`components/Icon.tsx`, 24px grid, 1.8px stroke) — no emoji anywhere.
 - **Bottom sheets** with a grabber and a spring-in transition; 44pt+ targets throughout;
   `prefers-reduced-motion` respected; `env(safe-area-inset-*)` under the notch and home bar.
@@ -132,19 +156,20 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 35 tests (logic + rendered UI flows)
+npm test           # 37 tests (logic + rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
 Deployment target: Vercel, project root `web/`, framework preset **Vite**.
 
-Icons are generated from `web/public/favicon.svg` with `node scripts/make-icons.mjs`, so the
-browser tab and the home-screen icon stay identical.
+Icons are generated from the emblem itself with `node scripts/make-icons.mjs` (needs
+`npm i --no-save @napi-rs/canvas`), so the browser tab, the splash and the home-screen icon are
+all the same artwork.
 
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 35/35 passing, including DOM tests that mount the app, start
+- `npx vitest run` — 37/37 passing, including DOM tests that mount the app, start
   the timer, watch it reach 01:05, finish the session, edit an entry and delete it
 - `npm run build` — production build + service worker generated
 - Vercel build of the same commit — succeeded (build log shows `tsc --noEmit && vite build`)

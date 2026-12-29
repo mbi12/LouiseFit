@@ -4,6 +4,8 @@ import { ToastProvider } from './components/Toast';
 import { TabBar, TAB_META, type TabKey } from './components/TabBar';
 import { EntryEditor } from './components/EntryEditor';
 import { Icon } from './components/Icon';
+import { Emblem } from './components/Logo';
+import { Splash } from './components/Splash';
 import { HomeScreen } from './screens/Home';
 import { StudyScreen } from './screens/Study';
 import { SportsScreen } from './screens/Sports';
@@ -12,11 +14,14 @@ import { ProfileScreen } from './screens/Profile';
 import { greeting } from './date';
 import type { Entry } from './types';
 
-/** The app's name, set once, so every place that shows it matches. */
+/** The app's mark: the emblem in miniature plus the name, set once. */
 export function Wordmark() {
   return (
-    <span className="wordmark">
-      Louise<span className="wordmark__fit">Fit</span>
+    <span className="brand-mark">
+      <Emblem size={28} />
+      <span className="wordmark">
+        Louise<span className="wordmark__fit">Fit</span>
+      </span>
     </span>
   );
 }
@@ -108,10 +113,13 @@ function Shell() {
 }
 
 export function Root() {
+  const [loading, setLoading] = useState(true);
+
   return (
     <StoreProvider>
       <ToastProvider>
         <Shell />
+        {loading && <Splash onDone={() => setLoading(false)} />}
       </ToastProvider>
     </StoreProvider>
   );
