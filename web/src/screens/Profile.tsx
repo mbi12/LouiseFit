@@ -12,7 +12,8 @@ import { haptic } from '../haptics';
 const REMINDER_FLAG = 'louisefit:lastReminder';
 
 export function ProfileScreen() {
-  const { settings, updateSettings, entries, clearAllData, exportData, importData } = useStore();
+  const { settings, updateSettings, entries, clearAllData, exportData, importData, setCycle } =
+    useStore();
   const notify = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -150,6 +151,71 @@ export function ProfileScreen() {
             format={(v) => `${v} min`}
           />
           <p className="tiny">Weekly targets on Progress are this goal × 7.</p>
+        </Card>
+      </Section>
+
+      <Section title="Wellness">
+        <Card>
+          <Stepper
+            label="Water a day"
+            value={settings.waterGoal}
+            onChange={(v) => updateSettings({ waterGoal: v })}
+            min={1}
+            max={20}
+            format={(v) => `${v} ${v === 1 ? 'glass' : 'glasses'}`}
+          />
+          <p className="tiny">
+            Used for the row of glasses on Home and in Progress. It is a reminder, not a rule.
+          </p>
+        </Card>
+      </Section>
+
+      <Section title="Cycle">
+        <Card>
+          <div className="row-between">
+            <span className="field__label">Keep track of my cycle</span>
+            <Switch
+              checked={settings.cycle.enabled}
+              onChange={(v) => {
+                setCycle({ enabled: v });
+                haptic('light');
+              }}
+              label="Keep track of my cycle"
+            />
+          </div>
+          {settings.cycle.enabled ? (
+            <>
+              <div className="field">
+                <label className="field__label" htmlFor="cycle-start">
+                  First day of your last period
+                </label>
+                <input
+                  id="cycle-start"
+                  className="input"
+                  type="date"
+                  value={settings.cycle.lastStart ?? ''}
+                  onChange={(e) => setCycle({ lastStart: e.target.value || undefined })}
+                />
+              </div>
+              <Stepper
+                label="Usual length"
+                value={settings.cycle.length}
+                onChange={(v) => setCycle({ length: v })}
+                min={20}
+                max={45}
+                format={(v) => `${v} days`}
+              />
+              <p className="tiny">
+                Only day counting: no predictions about how you will feel, and nothing leaves this
+                phone. Turn it off and what you entered is kept, but nothing is shown.
+              </p>
+            </>
+          ) : (
+            <p className="tiny">
+              Off by default. If you turn it on, Progress shows the day you are on and when the next
+              one is expected from your own dates.
+            </p>
+          )}
         </Card>
       </Section>
 

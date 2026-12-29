@@ -25,7 +25,10 @@ import { breakFor } from './study';
 import type { Equipment, GroupName } from './library';
 import type {
   Assignment,
+  Checkin,
+  CycleInfo,
   Entry,
+  Habit,
   EntryDraft,
   Exam,
   Pomodoro,
@@ -43,6 +46,16 @@ import type {
   WorkoutSession,
 } from './types';
 import { DEFAULT_SUBJECT_INFO, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
+import { isoDay } from './wellness';
+
+/** What a check-in form can write. The date and id are derived, never typed. */
+export interface CheckinPatch {
+  mood?: Checkin['mood'];
+  energy?: Checkin['energy'];
+  sleepHours?: number;
+  water?: number;
+  note?: string;
+}
 
 interface StoreValue {
   entries: Entry[];
@@ -102,6 +115,18 @@ interface StoreValue {
   endBreak: () => void;
   /** Whole seconds left of a break, or null. */
   breakLeft: number | null;
+  checkins: Checkin[];
+  habits: Habit[];
+  /** Write or update one day's check-in. Today when no date is given. */
+  saveCheckin: (patch: CheckinPatch, date?: string) => void;
+  /** One glass more (or fewer) today, never below zero. */
+  addWater: (delta: number) => void;
+  addHabit: (name: string, perWeek: number) => string | null;
+  updateHabit: (id: string, patch: Partial<Pick<Habit, 'name' | 'perWeek' | 'archived'>>) => void;
+  deleteHabit: (id: string) => void;
+  /** Tick a habit for a day; the same day again takes it back. */
+  toggleHabit: (id: string, day?: string) => void;
+  setCycle: (patch: Partial<CycleInfo>) => void;
   /** `targetSets` drives the set chips; `restSeconds` the rest between them. */
   startWorkout: (activity: string, targetSets?: number, restSeconds?: number) => void;
   /** Starts a saved routine as a live session, target sets included. */
@@ -827,6 +852,113 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, [patchTimer]);
 
+  const saveCheckin = useCallback((patch: CheckinPatch, date?: string) => {
+    const day = date ?? isoDay();
+    setState((s) => {
+      const existing = s.checkins.find((c) => c.date === day);
+      const merged: Checkin = {
+        id: day,
+        date: day,
+        createdAt: existing?.createdAt ?? new Date().toISOString(),
+        ...existing,
+        ...patch,
+      };
+      // An empty check-in should not linger: keep it only if it says something.
+      const saysSomething =
+        merged.mood !== undefined ||
+        merged.energy !== undefined ||
+        merged.sleepHours !== undefined ||
+        (merged.water ?? 0) > 0 ||
+        (merged.note ?? '') !== '';
+      const rest = s.checkins.filter((c) => c.date !== day);
+      const checkins = saysSomething ? [merged, ...rest] : rest;
+      checkins.sort((a, b) => (a.date < b.date ? 1 : -1));
+      return { ...s, checkins };
+    });
+  }, []);
+
+  const addWater = useCallback((delta: number) => {
+    setState((s) => {
+      const day = isoDay();
+      const existing = s.checkins.find((c) => c.date === day);
+      const next = Math.max(0, Math.min(40, (existing?.water ?? 0) + delta));
+      const merged: Checkin = {
+        id: day,
+        date: day,
+        createdAt: existing?.createdAt ?? new Date().toISOString(),
+        ...existing,
+        water: next,
+      };
+      const rest = s.checkins.filter((c) => c.date !== day);
+      const checkins = next > 0 || merged.mood !== undefined ? [merged, ...rest] : rest;
+      checkins.sort((a, b) => (a.date < b.date ? 1 : -1));
+      return { ...s, checkins };
+    });
+  }, []);
+
+  const addHabit = useCallback((name: string, perWeek: number) => {
+    const clean = name.trim().slice(0, 60);
+    if (!clean) return null;
+    const id = newId();
+    setState((s) => {
+      if (s.habits.length >= 30) return s;
+      const habit: Habit = {
+        id,
+        name: clean,
+        perWeek: Math.max(1, Math.min(7, Math.round(perWeek))),
+        ticks: [],
+        createdAt: new Date().toISOString(),
+      };
+      return { ...s, habits: [...s.habits, habit] };
+    });
+    return id;
+  }, []);
+
+  const updateHabit = useCallback(
+    (id: string, patch: Partial<Pick<Habit, 'name' | 'perWeek' | 'archived'>>) => {
+      setState((s) => ({
+        ...s,
+        habits: s.habits.map((h) => {
+          if (h.id !== id) return h;
+          return {
+            ...h,
+            name: patch.name !== undefined ? patch.name.trim().slice(0, 60) || h.name : h.name,
+            perWeek:
+              patch.perWeek !== undefined
+                ? Math.max(1, Math.min(7, Math.round(patch.perWeek)))
+                : h.perWeek,
+            archived: patch.archived ?? h.archived,
+          };
+        }),
+      }));
+    },
+    [],
+  );
+
+  const deleteHabit = useCallback((id: string) => {
+    setState((s) => ({ ...s, habits: s.habits.filter((h) => h.id !== id) }));
+  }, []);
+
+  const toggleHabit = useCallback((id: string, day?: string) => {
+    const key = day ?? isoDay();
+    setState((s) => ({
+      ...s,
+      habits: s.habits.map((h) => {
+        if (h.id !== id) return h;
+        const has = h.ticks.includes(key);
+        const ticks = has ? h.ticks.filter((t) => t !== key) : [...h.ticks, key].sort();
+        return { ...h, ticks };
+      }),
+    }));
+  }, []);
+
+  const setCycle = useCallback((patch: Partial<CycleInfo>) => {
+    setState((s) => ({
+      ...s,
+      settings: { ...s.settings, cycle: { ...s.settings.cycle, ...patch } },
+    }));
+  }, []);
+
   const clearAllData = useCallback(() => {
     clearState();
     setState(emptyState());
@@ -896,6 +1028,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       startBreak,
       endBreak,
       breakLeft: restSecondsLeft(state.timer.breakUntil ?? null, now),
+      checkins: state.checkins,
+      habits: state.habits,
+      saveCheckin,
+      addWater,
+      addHabit,
+      updateHabit,
+      deleteHabit,
+      toggleHabit,
+      setCycle,
       startWorkout,
       startRoutine,
       pauseWorkout,
@@ -981,6 +1122,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPomodoro,
       startBreak,
       endBreak,
+      saveCheckin,
+      addWater,
+      addHabit,
+      updateHabit,
+      deleteHabit,
+      toggleHabit,
+      setCycle,
     ],
   );
 

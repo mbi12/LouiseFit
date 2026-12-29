@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, loadState, sanitizeEntry, saveState } from './storage';
+import {
+  DEFAULT_SETTINGS,
+  loadState,
+  mergeImport,
+  sanitizeEntry,
+  saveState,
+} from './storage';
 import { DEFAULT_DASHBOARD } from './types';
 
 class MemoryStorage {
@@ -80,6 +86,8 @@ describe('persistence round trip', () => {
       exams: [],
       notes: [],
       slots: [],
+      checkins: [],
+      habits: [],
     });
 
     const loaded = loadState();
@@ -274,7 +282,7 @@ describe('study data (v8)', () => {
 
   it('gives an older file empty study lists and the default rhythm', () => {
     const s = put({ version: 7 });
-    expect(s.version).toBe(8);
+    expect(s.version).toBe(9);
     expect(s.assignments).toEqual([]);
     expect(s.exams).toEqual([]);
     expect(s.notes).toEqual([]);
@@ -355,5 +363,98 @@ describe('study data (v8)', () => {
       timer: { subject: 'Maths', startedAt: null, accumulatedMs: 0, running: false, breakUntil: 1 },
     });
     expect(s.timer.breakUntil ?? null).toBeNull();
+  });
+});
+
+describe('wellness data (v9)', () => {
+  const put = (over: Record<string, unknown>) => {
+    localStorage.setItem('louisefit:state', JSON.stringify({ entries: [], ...over }));
+    return loadState();
+  };
+
+  it('gives an older file nothing to show and the default water goal', () => {
+    const s = put({ version: 8 });
+    expect(s.version).toBe(9);
+    expect(s.checkins).toEqual([]);
+    expect(s.habits).toEqual([]);
+    expect(s.settings.waterGoal).toBe(8);
+    expect(s.settings.cycle).toEqual({ enabled: false, length: 28 });
+  });
+
+  it('keeps one check-in per real day and drops what cannot be a day', () => {
+    const s = put({
+      checkins: [
+        { date: '2026-05-13', mood: 4, energy: 3, sleepHours: 7.26, water: 3, note: '  sore legs ' },
+        { date: '2026-02-31', mood: 1 },
+        { date: '13 May', mood: 2 },
+        { date: '2026-05-13', mood: 1, water: 9 },
+      ],
+    });
+    expect(s.checkins).toHaveLength(1);
+    expect(s.checkins[0]).toMatchObject({
+      id: '2026-05-13',
+      mood: 4,
+      sleepHours: 7.5,
+      water: 3,
+      note: 'sore legs',
+    });
+  });
+
+  it('clamps a mood that is not on the scale instead of storing it', () => {
+    const s = put({ checkins: [{ date: '2026-05-13', mood: 9, energy: 0, water: 99 }] });
+    expect(s.checkins[0].mood).toBeUndefined();
+    expect(s.checkins[0].energy).toBeUndefined();
+    expect(s.checkins[0].water).toBe(40);
+  });
+
+  it('keeps habits sandboxed: real ticks only, targets in range, archived stays archived', () => {
+    const s = put({
+      habits: [
+        {
+          id: 'h1',
+          name: '  Stretch  ',
+          perWeek: 12,
+          ticks: ['2026-05-11', '2026-05-11', 'nope', '2026-02-31'],
+        },
+        { id: 'h2', name: '', perWeek: 3 },
+        { id: 'h3', name: 'Water', perWeek: 0, archived: true },
+      ],
+    });
+    expect(s.habits).toHaveLength(2);
+    expect(s.habits[0]).toMatchObject({ name: 'Stretch', perWeek: 7, ticks: ['2026-05-11'] });
+    // A target of zero is not a target; seven days is the sane fallback.
+    expect(s.habits[1]).toMatchObject({ name: 'Water', perWeek: 7, archived: true });
+  });
+
+  it('only keeps a cycle length that could be a cycle', () => {
+    const s = put({
+      settings: { cycle: { enabled: true, lastStart: '2026-05-01', length: 300 }, waterGoal: 99 },
+    });
+    expect(s.settings.cycle).toMatchObject({ enabled: true, lastStart: '2026-05-01', length: 28 });
+    expect(s.settings.waterGoal).toBe(30);
+  });
+
+  it('merges a backup by day and by habit without overwriting her own days', () => {
+    const mine = put({
+      checkins: [{ date: '2026-05-13', mood: 4 }],
+      habits: [{ id: 'h1', name: 'Stretch', perWeek: 4, ticks: ['2026-05-12'] }],
+    });
+    const file = {
+      entries: [],
+      settings: { name: '' },
+      checkins: [
+        { date: '2026-05-13', mood: 1 },
+        { date: '2026-05-12', mood: 5 },
+      ],
+      habits: [{ id: 'h1', name: 'Stretch', perWeek: 4, ticks: ['2026-05-11', '2026-05-12'] }],
+    };
+    const result = mergeImport(mine, file);
+    expect(typeof result).not.toBe('string');
+    if (typeof result === 'string') return;
+    const state = result.state;
+    expect(state.checkins.map((c) => c.date)).toEqual(['2026-05-13', '2026-05-12']);
+    expect(state.checkins[0].mood).toBe(4); // hers wins
+    expect(state.checkins[1].mood).toBe(5); // the day she never wrote is filled in
+    expect(state.habits[0].ticks).toEqual(['2026-05-11', '2026-05-12']);
   });
 });

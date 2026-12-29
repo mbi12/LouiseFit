@@ -1,4 +1,5 @@
 import {
+  DEFAULT_CYCLE,
   DEFAULT_DASHBOARD,
   DEFAULT_POMODORO,
   DEFAULT_SUBJECT_INFO,
@@ -11,7 +12,10 @@ import {
 import { EQUIPMENT, LIBRARY_GROUPS, type Equipment, type GroupName } from './library';
 import type {
   Assignment,
+  Checkin,
   CustomActivity,
+  CycleInfo,
+  Habit,
   CustomExercise,
   DashboardPrefs,
   Entry,
@@ -34,7 +38,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -52,6 +56,8 @@ export const DEFAULT_SETTINGS: Settings = {
   weeklyMoveMinutes: 90,
   subjectInfo: {},
   pomodoro: { ...DEFAULT_POMODORO },
+  waterGoal: 8,
+  cycle: { ...DEFAULT_CYCLE },
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -161,6 +167,11 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
     dashboard: sanitizeDashboard(raw.dashboard, base.dashboard),
     subjectInfo: sanitizeSubjectInfo(raw.subjectInfo, base.subjectInfo),
     pomodoro: sanitizePomodoro(raw.pomodoro, base.pomodoro),
+    waterGoal:
+      num(raw.waterGoal) !== undefined
+        ? Math.min(30, Math.max(1, Math.round(num(raw.waterGoal) as number)))
+        : base.waterGoal,
+    cycle: sanitizeCycle(raw.cycle, base.cycle),
     favouriteExercises: sanitizeFavourites(raw.favouriteExercises, base.favouriteExercises),
     exercises: sanitizeExercises(raw.exercises, base.exercises),
     bodyWeightKg: weight(raw.bodyWeightKg) ?? base.bodyWeightKg,
@@ -306,6 +317,80 @@ function sanitizeSlot(raw: unknown): Slot | null {
     subject: typeof raw.subject === 'string' && raw.subject ? raw.subject.slice(0, 30) : 'Other',
     start,
     end,
+  };
+}
+
+const MAX_CHECKINS = 400;
+const MAX_HABITS = 30;
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function scale(v: unknown): 1 | 2 | 3 | 4 | 5 | undefined {
+  const n = num(v);
+  if (n === undefined) return undefined;
+  const r = Math.round(n);
+  return r >= 1 && r <= 5 ? (r as 1 | 2 | 3 | 4 | 5) : undefined;
+}
+
+/** A real calendar day, in her own clock, or nothing. */
+function dayKey(v: unknown): string | undefined {
+  if (typeof v !== 'string' || !DAY_KEY.test(v)) return undefined;
+  const d = new Date(`${v}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return undefined;
+  // Reject 2026-02-31, which Date would roll forward.
+  const [y, m, day] = v.split('-').map(Number);
+  return d.getFullYear() === y && d.getMonth() + 1 === m && d.getDate() === day ? v : undefined;
+}
+
+function sanitizeCheckin(raw: unknown): Checkin | null {
+  if (!isRecord(raw)) return null;
+  const date = dayKey(raw.date);
+  if (!date) return null;
+  const sleep = num(raw.sleepHours);
+  const water = num(raw.water);
+  return {
+    id: date,
+    date,
+    mood: scale(raw.mood),
+    energy: scale(raw.energy),
+    sleepHours:
+      sleep !== undefined && sleep >= 0 && sleep <= 24 ? Math.round(sleep * 2) / 2 : undefined,
+    water: water !== undefined && water >= 0 ? Math.min(40, Math.round(water)) : undefined,
+    note:
+      typeof raw.note === 'string' && raw.note.trim() ? raw.note.trim().slice(0, 300) : undefined,
+    createdAt: isoSafe(raw.createdAt) ?? new Date(`${date}T12:00:00`).toISOString(),
+  };
+}
+
+function sanitizeHabit(raw: unknown): Habit | null {
+  if (!isRecord(raw)) return null;
+  const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 60) : '';
+  if (!name) return null;
+  const per = num(raw.perWeek);
+  const ticks: string[] = [];
+  if (Array.isArray(raw.ticks)) {
+    for (const t of raw.ticks) {
+      const day = dayKey(t);
+      if (day && !ticks.includes(day)) ticks.push(day);
+      if (ticks.length >= MAX_CHECKINS) break;
+    }
+  }
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    name,
+    perWeek: per !== undefined && per >= 1 && per <= 7 ? Math.round(per) : 7,
+    ticks: ticks.sort(),
+    createdAt: isoSafe(raw.createdAt) ?? new Date().toISOString(),
+    ...(raw.archived === true ? { archived: true } : {}),
+  };
+}
+
+function sanitizeCycle(raw: unknown, base: CycleInfo): CycleInfo {
+  if (!isRecord(raw)) return base;
+  const length = num(raw.length);
+  return {
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : base.enabled,
+    lastStart: dayKey(raw.lastStart) ?? base.lastStart,
+    length: length !== undefined && length >= 20 && length <= 45 ? Math.round(length) : base.length,
   };
 }
 
@@ -560,15 +645,29 @@ export function emptyState(): PersistedState {
     exams: [],
     notes: [],
     slots: [],
+    checkins: [],
+    habits: [],
   };
 }
 
-function readStudy(raw: Record<string, unknown>): Pick<PersistedState, 'assignments' | 'exams' | 'notes' | 'slots'> {
+function readStudy(
+  raw: Record<string, unknown>,
+): Pick<PersistedState, 'assignments' | 'exams' | 'notes' | 'slots'> {
   return {
     assignments: sanitizeList(raw.assignments, sanitizeAssignment, MAX_ASSIGNMENTS),
     exams: sanitizeList(raw.exams, sanitizeExam, MAX_EXAMS),
     notes: sanitizeList(raw.notes, sanitizeNote, MAX_NOTES),
     slots: sanitizeList(raw.slots, sanitizeSlot, MAX_SLOTS),
+  };
+}
+
+function readWellness(raw: Record<string, unknown>): Pick<PersistedState, 'checkins' | 'habits'> {
+  const checkins = sanitizeList(raw.checkins, sanitizeCheckin, MAX_CHECKINS).sort((a, b) =>
+    a.date < b.date ? 1 : -1,
+  );
+  return {
+    checkins,
+    habits: sanitizeList(raw.habits, sanitizeHabit, MAX_HABITS),
   };
 }
 
@@ -598,6 +697,7 @@ export function loadState(): PersistedState {
     timer: sanitizeTimer(parsed.timer, base.timer),
     workout: sanitizeWorkout(parsed.workout, base.workout),
     ...readStudy(parsed),
+    ...readWellness(parsed),
   });
 }
 
@@ -618,6 +718,7 @@ export function sanitizeState(raw: unknown): PersistedState | null {
     timer: sanitizeTimer(raw.timer, base.timer),
     workout: sanitizeWorkout(raw.workout, base.workout),
     ...readStudy(raw),
+    ...readWellness(raw),
   });
 }
 
@@ -680,6 +781,28 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
     return [...currentList, ...incomingList.filter((x) => !ids.has(x.id))];
   }
 
+  /** One check-in per day: hers wins, the file only fills a day she never wrote. */
+  function mergedCheckins(currentList: Checkin[], incomingList: Checkin[]): Checkin[] {
+    const byDate = new Map(currentList.map((c) => [c.date, c]));
+    for (const c of incomingList) if (!byDate.has(c.date)) byDate.set(c.date, c);
+    return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+  }
+
+  /** A habit is the same habit by id; its ticks from the file are added, never removed. */
+  function mergedHabits(currentList: Habit[], incomingList: Habit[]): Habit[] {
+    const byId = new Map(currentList.map((h) => [h.id, h]));
+    for (const h of incomingList) {
+      const here = byId.get(h.id);
+      if (!here) {
+        byId.set(h.id, h);
+        continue;
+      }
+      const ticks = [...new Set([...here.ticks, ...h.ticks])].sort();
+      byId.set(h.id, { ...here, ticks });
+    }
+    return [...byId.values()];
+  }
+
   return {
     state: linkPlan({
       version: SCHEMA_VERSION,
@@ -691,6 +814,8 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
       exams: merged(current.exams, incoming.exams),
       notes: merged(current.notes, incoming.notes),
       slots: merged(current.slots, incoming.slots),
+      checkins: mergedCheckins(current.checkins, incoming.checkins),
+      habits: mergedHabits(current.habits, incoming.habits),
     }),
     added,
     skipped,

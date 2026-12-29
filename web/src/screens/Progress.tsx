@@ -26,11 +26,33 @@ import { monthGrid, movementHistory, recordsFor } from '../training';
 import { heaviestSet, totalDistance, totalSets, weeklyTrend } from '../fitness';
 import { consistency, heatmap, monthMinutes, subjectBreakdown } from '../study';
 import { formatMinutes as fmtMin } from '../date';
+import { CheckinSheet } from '../components/CheckinSheet';
+import { HabitSheet } from '../components/HabitSheet';
+import { haptic } from '../haptics';
+import { MOOD_LABELS, type Habit } from '../types';
+import {
+  activeHabits,
+  checkinDays,
+  cycleState,
+  habitDoneToday,
+  habitLine,
+  habitWeek,
+  isoDay,
+  lastSleep,
+  moodAverage,
+  moodSeries,
+  sleepAverage,
+  todayCheckin,
+  waterProgress,
+  waterToday,
+} from '../wellness';
 
 export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
-  const { entries, settings } = useStore();
+  const { entries, settings, checkins, habits, addWater, toggleHabit } = useStore();
   const [weekOffset, setWeekOffset] = useState(0);
   const [calOffset, setCalOffset] = useState(0);
+  const [checkinSheet, setCheckinSheet] = useState(false);
+  const [habitSheet, setHabitSheet] = useState<{ open: boolean; habit?: Habit }>({ open: false });
 
   const range = weekRange(weekOffset);
   const buckets = useMemo(() => dayBuckets(entries, range.start), [entries, range.start]);
@@ -66,6 +88,16 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
     [entries, range.start, range.end],
   );
   const heat = useMemo(() => heatmap(entries, 10), [entries]);
+  const today = useMemo(() => new Date(), []);
+  const checkin = todayCheckin(checkins, today);
+  const glasses = waterToday(checkins, today);
+  const moodDays = useMemo(() => moodSeries(checkins, 14, today), [checkins, today]);
+  const moodAvg = moodAverage(checkins, 14, today);
+  const sleepAvg = sleepAverage(checkins, 14, today);
+  const slept = lastSleep(checkins, today);
+  const checkinCount = checkinDays(checkins, 14, today);
+  const myHabits = activeHabits(habits);
+  const cycle = cycleState(settings.cycle, today);
   const monthStudy = monthMinutes(entries);
   const studyDays = consistency(entries, 28);
   const movements = useMemo(() => movementHistory(entries), [entries]);
@@ -125,6 +157,201 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
             </button>
           </div>
         </Card>
+      </Section>
+
+      <Section title="Today">
+        <Card>
+          <div className="row-between">
+            <span className="field__label">How today felt</span>
+            <span className="tiny">
+              {checkinCount > 0 ? `${checkinCount} of the last 14 days` : 'nothing yet'}
+            </span>
+          </div>
+          <p className="wellness__line">
+            {checkin
+              ? [
+                  checkin.mood ? `Mood: ${MOOD_LABELS[checkin.mood].toLowerCase()}` : null,
+                  typeof checkin.sleepHours === 'number' ? `${checkin.sleepHours} h asleep` : null,
+                  checkin.note ? `“${checkin.note}”` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : 'Where you are today, in as few taps as you like.'}
+          </p>
+          <button
+            type="button"
+            className="btn btn--secondary btn--block"
+            onClick={() => setCheckinSheet(true)}
+          >
+            <Icon name="check" size={17} />
+            {checkin ? 'Update today' : 'Check in'}
+          </button>
+
+          <div className="row-between" style={{ marginTop: 14 }}>
+            <span className="field__label">Water</span>
+            <span className="tiny">
+              {glasses} of {settings.waterGoal} glasses
+            </span>
+          </div>
+          <div className="water" role="group" aria-label="Glasses of water today">
+            {Array.from({ length: settings.waterGoal }).map((_, i) => (
+              <span
+                key={i}
+                className={`water__glass${i < glasses ? ' water__glass--full' : ''}`}
+                aria-hidden="true"
+              />
+            ))}
+          </div>
+          <div className="btn-row">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => {
+                addWater(-1);
+                haptic('light');
+              }}
+              aria-label="Remove a glass"
+            >
+              <Icon name="minus" size={16} />
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => {
+                addWater(1);
+                haptic('light');
+              }}
+            >
+              <Icon name="plus" size={16} />
+              A glass
+            </button>
+          </div>
+          <div className="meter" aria-hidden="true">
+            <span
+              className="meter__fill"
+              style={{ width: `${Math.round(waterProgress(glasses, settings.waterGoal) * 100)}%` }}
+            />
+          </div>
+        </Card>
+      </Section>
+
+      <Section title="Mood and sleep">
+        <Card flat>
+          <span className="field__label">Last 14 days</span>
+          <div className="mood-row" role="img" aria-label="Mood for the last fourteen days">
+            {moodDays.map((d) => (
+              <span
+                key={d.key}
+                className={`mood-dot${d.mood ? ` mood-dot--${d.mood}` : ''}`}
+                title={`${d.date.toDateString()}: ${d.mood ? MOOD_LABELS[d.mood] : 'no check-in'}`}
+              />
+            ))}
+          </div>
+          <p className="tiny">
+            {moodAvg === null && sleepAvg === null
+              ? 'Check in a few days and the shape of your weeks shows up here — no scores, no targets.'
+              : [
+                  moodAvg !== null ? `Mood ${moodAvg.toFixed(1)} of 5 on average` : null,
+                  slept !== null ? `last night ${slept} h` : null,
+                  sleepAvg !== null ? `${sleepAvg.toFixed(1)} h a night` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+          </p>
+          {settings.cycle.enabled && (
+            <p className="tiny">
+              {cycle
+                ? `Day ${cycle.day} of your cycle · next expected in ${cycle.daysUntil} days, by your own ${cycle.length}-day length.`
+                : 'Add the first day of your last period in Profile and the day count appears here.'}
+            </p>
+          )}
+        </Card>
+      </Section>
+
+      <Section
+        title="Habits"
+        action={
+          <button
+            type="button"
+            className="section__action"
+            onClick={() => setHabitSheet({ open: true })}
+          >
+            + New
+          </button>
+        }
+      >
+        {myHabits.length === 0 ? (
+          <Card>
+            <Empty
+              icon="sparkle"
+              title="No habits yet"
+              body="Sleep, water, a walk, ten minutes of stretching. Add one and tick it on the days you do it — there is no streak to lose."
+              action={
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--block"
+                  onClick={() => setHabitSheet({ open: true })}
+                >
+                  Add a habit
+                </button>
+              }
+            />
+          </Card>
+        ) : (
+          <div className="habit-list">
+            {myHabits.map((h) => {
+              const week = habitWeek(h, today);
+              const doneToday = habitDoneToday(h, today);
+              return (
+                <div className={`habit${week.met ? ' habit--met' : ''}`} key={h.id}>
+                  <div className="habit__head">
+                    <button
+                      type="button"
+                      className="habit__name"
+                      onClick={() => setHabitSheet({ open: true, habit: h })}
+                      aria-label={`Edit habit ${h.name}`}
+                    >
+                      {h.name}
+                      <span className="habit__meta">{habitLine(h, today)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`habit__tick${doneToday ? ' habit__tick--on' : ''}`}
+                      aria-pressed={doneToday}
+                      aria-label={`${doneToday ? 'Untick' : 'Tick'} ${h.name} today`}
+                      onClick={() => {
+                        toggleHabit(h.id, isoDay(today));
+                        haptic(doneToday ? 'light' : 'medium');
+                      }}
+                    >
+                      <Icon name="check" size={17} />
+                    </button>
+                  </div>
+                  <div className="habit__days" role="group" aria-label={`${h.name} this week`}>
+                    {week.days.map((d) => (
+                      <button
+                        key={d.key}
+                        type="button"
+                        className={`habit__day${d.done ? ' habit__day--done' : ''}${
+                          d.ahead ? ' habit__day--ahead' : ''
+                        }`}
+                        aria-label={`${d.date.toDateString()}${d.done ? ', done' : ''}`}
+                        aria-pressed={d.done}
+                        disabled={d.ahead}
+                        onClick={() => {
+                          toggleHabit(h.id, d.key);
+                          haptic('light');
+                        }}
+                      >
+                        {d.date.getDate()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </Section>
 
       <Section title="This week">
@@ -533,6 +760,11 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
           </Group>
         )}
       </Section>
+
+      {checkinSheet && <CheckinSheet onClose={() => setCheckinSheet(false)} />}
+      {habitSheet.open && (
+        <HabitSheet habit={habitSheet.habit} onClose={() => setHabitSheet({ open: false })} />
+      )}
     </>
   );
 }
