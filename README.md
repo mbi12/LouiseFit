@@ -30,15 +30,20 @@ reference the owner picked.
 | Primary | `#FFB0CD` | **the accent** — buttons, active tab pod, today marker, rings, bars, pastel cards |
 | Secondary | `#D3BBFF` | lavender pastel cards, study accents, ring alternative |
 | Tertiary | `#FFB59C` | training-time accents and pastel cards |
-| Surface | `#191116` | app canvas and dark cards |
-| Elevated | `#221A20` | cards and groups above the canvas |
+| Surface | `#FDEEF4` | blush app canvas |
+| Elevated | `#FFFFFF` | white cards, sheets and groups above the canvas |
+| Ink | `#3B1F2E` | body text — warm plum, never pure black |
+| Accent ink | `#4A1029` | text sitting on the pink accent |
+| Accent strong | `#BD3270` | the accent when it has to read as small text on near-white |
 
-The accent is the brand primary. An earlier pass borrowed the reference's acid lime
-(`#D8FA6B`) and moved the canvas to near-black; that was reverted — the palette belongs to
-the Stitch design system, and only the *layout* was borrowed from the reference.
+The **light** palette (`#FDEEF4` canvas, white cards) is the current one: soft, warm and
+unmistakably hers. The earlier plum-black night pass (`#191116`) and, before that, a borrowed
+acid lime (`#D8FA6B`) from the reference are both gone — the hues belong to the Stitch design
+system and only the *layout* was borrowed from the reference.
 
-Pastel cards carry **dark type** (`#0E0E11`), which is what gives the layout its punch: big
-pastel blocks with a small dark label and a huge number.
+Pastel cards keep **dark plum type** (`#341826`), which is what gives the layout its punch:
+big pastel blocks with a small dark label and a huge number. On the blush canvas the pastels
+are a touch stronger than the background so they still separate.
 
 Type is **Rubik**, self-hosted via `@fontsource/rubik` (latin subset only) so it renders
 offline instead of reaching for Google Fonts. The app icon is generated from
@@ -46,10 +51,10 @@ offline instead of reaching for Google Fonts. The app icon is generated from
 
 ### Interface language
 
-- **Floating pill tab bar** — a centred, blurred capsule of circular buttons, the active one
-  filled with the brand pink. Icon-only, with screen-reader labels preserved.
-- **White pill filters** for subject and activity selection, plus a brand-pink segmented
-  control for session length.
+- **Floating pill tab bar** — a centred, frosted white capsule of circular buttons, the active
+  one filled with the brand pink. Icon-only, with screen-reader labels preserved.
+- **Pill filters** for subject and activity selection — pale pink pills on the canvas, the
+  selected one filled with brand pink — plus a pink segmented control for session length.
 - **Week strip** — Mon–Sun with the day number, today in a pink capsule, days with logged
   activity marked.
 - **Donut + legend** for today's balance and the weekly target, instead of a bare progress bar.

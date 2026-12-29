@@ -198,7 +198,7 @@ export function Donut({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="rgba(255,255,255,0.07)"
+          stroke="var(--track)"
           strokeWidth={thickness}
         />
         {total > 0 &&

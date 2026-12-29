@@ -78,9 +78,9 @@ export function ProfileScreen() {
                   placeItems: 'center',
                   fontSize: 22,
                   fontWeight: 700,
-                  color: '#0a0a0b',
-                  background: 'linear-gradient(155deg, #e4ff9a, var(--accent))',
-                  boxShadow: '0 0 22px rgba(216,250,107,.32)',
+                  color: 'var(--accent-ink)',
+                  background: 'linear-gradient(155deg, #ffd9e9, var(--accent))',
+                  boxShadow: '0 8px 20px rgba(240, 120, 170, 0.35)',
                 }}
               >
                 {initial}
