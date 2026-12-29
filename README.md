@@ -45,6 +45,29 @@ Pastel cards keep **dark plum type** (`#341826`), which is what gives the layout
 big pastel blocks with a small dark label and a huge number. On the blush canvas the pastels
 are a touch stronger than the background so they still separate.
 
+### Liquid glass
+
+Surfaces are translucent panes rather than filled rectangles:
+
+- **One recipe.** `--glass-blur` (22px blur, 170% saturation), a `--glass-fill` white at 42%,
+  a `--glass-edge` rim, and `--glass-spec` — a 1px specular line along the top edge and a
+  faint warm rim along the bottom where the light leaves. `.card`, `.group`, `.icon-btn`,
+  `.btn--secondary`, `.week__btn`, the sheet and the tab bar all use it.
+- **The canvas reads through.** The three ambient blobs behind the content survive as soft
+  colour inside the cards, which is the whole point of the treatment; a card in the top-left
+  corner is warmer than one at the bottom.
+- **Specular, not flat.** The floating pill and the sheet carry an extra radial highlight
+  across their top curve. The primary button, the toast and the active tab get a gloss band
+  over their pink.
+- **Pastels stay opaque.** The pastel cards are the solid objects in the hierarchy — glass
+  everywhere would flatten them. They gain a white rim and a lit top edge instead.
+- **Where blur is deliberately absent.** Chips and the segmented control sit inside panes that
+  are already blurred and scroll horizontally; a blur per chip is a known iOS jank source for
+  no visual gain, so they get the fill and the spec only.
+- **Fallback.** `@supports not (backdrop-filter: blur(1px))` turns the translucent fills
+  opaque, so an engine without backdrop-filter gets clean white cards instead of a washed-out
+  smear.
+
 ### Depth
 
 The screens are not flat colour blocks:
