@@ -42,7 +42,7 @@ describe('the welcome questions', () => {
     expect(screen.getByRole('heading', { name: /first, you/i })).toBeTruthy();
     expect(screen.getByLabelText(/^name$/i)).toBeTruthy();
     expect(screen.getByLabelText(/^age$/i)).toBeTruthy();
-    expect(screen.getByText('1 of 3')).toBeTruthy();
+    expect(screen.getByText('1 of 4')).toBeTruthy();
   });
 
   it('keep what she answers, and land her on Home with her name', async () => {
@@ -54,16 +54,31 @@ describe('the welcome questions', () => {
     await user.type(screen.getByLabelText(/^age$/i), '17');
     await user.click(screen.getByRole('button', { name: /continue/i }));
 
-    // Step two: the two daily targets, prefilled with the app's defaults.
-    expect(screen.getByText('2 of 3')).toBeTruthy();
+    // Step two: her subjects, which she names herself.
+    expect(screen.getByText('2 of 4')).toBeTruthy();
+    expect(screen.getByText(/nothing added yet/i)).toBeTruthy();
+    // Enter adds one, the Add button adds the next.
+    await user.type(screen.getByLabelText(/add a subject/i), 'Biology{Enter}');
+    expect(screen.getByRole('button', { name: /remove biology/i })).toBeTruthy();
+    await user.type(screen.getByLabelText(/add a subject/i), 'Afrikaans');
+    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    // One she changes her mind about, removed again with its own button.
+    await user.type(screen.getByLabelText(/add a subject/i), 'Physics');
+    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    await user.click(screen.getByRole('button', { name: /remove physics/i }));
+    expect(screen.queryByRole('button', { name: /remove physics/i })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+
+    // Step three: the two daily targets, prefilled with the app's defaults.
+    expect(screen.getByText('3 of 4')).toBeTruthy();
     const study = screen.getByLabelText(/study goal/i);
     expect((study as HTMLInputElement).value).toBe('60');
     await user.clear(study);
     await user.type(study, '90');
     await user.click(screen.getByRole('button', { name: /continue/i }));
 
-    // Step three: the week.
-    expect(screen.getByText('3 of 3')).toBeTruthy();
+    // Step four: the week.
+    expect(screen.getByText('4 of 4')).toBeTruthy();
     const workouts = screen.getByLabelText(/workouts a week/i);
     await user.clear(workouts);
     await user.type(workouts, '4');
@@ -74,6 +89,7 @@ describe('the welcome questions', () => {
     expect(saved().settings.age).toBe(17);
     expect(saved().settings.dailyStudyGoal).toBe(90);
     expect(saved().settings.weeklyWorkouts).toBe(4);
+    expect(saved().settings.subjects).toEqual(['Biology', 'Afrikaans']);
     expect(localStorage.getItem('louisefit:onboarded')).toBe('1');
     // The greeting picks the name up, so she can see it worked.
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Louise/);
@@ -107,6 +123,33 @@ describe('the welcome questions', () => {
     expect(localStorage.getItem('louisefit:onboarded')).toBe('1');
   });
 
+  it('keep a subject she typed but never pressed Add on', async () => {
+    render(<Root />);
+    await pastSplash();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.type(screen.getByLabelText(/add a subject/i), 'Accounting');
+    // Straight on without pressing Add: the typing is still an answer.
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(screen.getByRole('button', { name: /^skip$/i }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(saved().settings.subjects).toEqual(['Accounting']);
+  });
+
+  it('refuse to add a subject that is already on the list', async () => {
+    render(<Root />);
+    await pastSplash();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+
+    await user.type(screen.getByLabelText(/add a subject/i), 'mathematics');
+    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    expect(screen.getByText(/already on the list/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /remove mathematics/i })).toBeNull();
+  });
+
   it('say why an age that is not a real age was not kept', async () => {
     render(<Root />);
     await pastSplash();
@@ -117,7 +160,7 @@ describe('the welcome questions', () => {
 
     expect(screen.getByRole('alert').textContent).toMatch(/between 10 and 120/i);
     // Still on the first step, nothing saved yet.
-    expect(screen.getByText('1 of 3')).toBeTruthy();
+    expect(screen.getByText('1 of 4')).toBeTruthy();
   });
 
   it('shows the age again on Profile, where it can be changed', async () => {
