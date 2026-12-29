@@ -74,6 +74,25 @@ export function monthBuckets(
   });
 }
 
+/**
+ * A bar's height as a percentage of the chart, clamped to the chart.
+ *
+ * This exists because a plain percentage is not safe here: the two series share
+ * one scale, and a month with far more training than the busiest study month
+ * would otherwise ask for thousands of percent. That is not a rounding problem —
+ * the bar grows to thousands of pixels, leaves the card and paints a nine-pixel
+ * lavender stripe down the whole screen. Clamping keeps a bar a bar.
+ */
+export function barPercent(value: number, peak: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(peak) || peak <= 0) return 0;
+  return Math.max(2, Math.min(100, Math.round((value / peak) * 100)));
+}
+
+/** The tallest month on either series, so study and training share one scale. */
+export function monthPeak(buckets: MonthBucket[]): number {
+  return Math.max(1, ...buckets.map((b) => Math.max(b.studyMinutes, b.moveMinutes)));
+}
+
 /** The month with the most study, or null when nothing is logged at all. */
 export function bestStudyMonth(buckets: MonthBucket[]): MonthBucket | null {
   const real = buckets.filter((b) => b.studyMinutes > 0);

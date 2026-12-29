@@ -41,7 +41,14 @@ import { dailyLine } from '../daily';
 import { dueLabel, dueSoon, examLabel, nextExam, revisionProgress, todaySlots } from '../study';
 import { HabitSheet } from '../components/HabitSheet';
 import { haptic } from '../haptics';
-import { activeHabits, habitDoneToday, isoDay, openHabits, waterToday } from '../wellness';
+import {
+  activeHabits,
+  habitDoneToday,
+  isoDay,
+  openHabits,
+  waterLine,
+  waterToday,
+} from '../wellness';
 import { QuickAdd } from '../components/QuickAdd';
 
 export function HomeScreen({
@@ -317,9 +324,7 @@ export function HomeScreen({
           <Card>
             <div className="row-between">
               <span className="field__label">Today</span>
-              <span className="tiny">
-                {glasses} of {settings.waterGoal} glasses
-              </span>
+              <span className="tiny">{waterLine(glasses, settings.waterGoal)}</span>
             </div>
             <div className="water" role="group" aria-label="Glasses of water today">
               {Array.from({ length: settings.waterGoal }).map((_, i) => (

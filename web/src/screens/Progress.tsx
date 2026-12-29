@@ -31,7 +31,15 @@ import { HabitSheet } from '../components/HabitSheet';
 import { haptic } from '../haptics';
 import { MOOD_LABELS, type Habit } from '../types';
 import { milestones as milestonesFor, nextUp, unseen } from '../achievements';
-import { allTime, bestRunOfDays, bestStudyMonth, habitHistory, monthBuckets } from '../analytics';
+import {
+  allTime,
+  barPercent,
+  bestRunOfDays,
+  bestStudyMonth,
+  habitHistory,
+  monthBuckets,
+  monthPeak,
+} from '../analytics';
 import {
   activeHabits,
   checkinDays,
@@ -45,6 +53,7 @@ import {
   moodSeries,
   sleepAverage,
   todayCheckin,
+  waterLine,
   waterProgress,
   waterToday,
 } from '../wellness';
@@ -131,7 +140,7 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   const earnedlist = myMilestones.filter((m) => m.earned);
   const soon = nextUp(myMilestones, 3);
   const fresh = unseen(myMilestones, settings.seenMilestones);
-  const monthPeak = Math.max(1, ...months.map((m) => m.studyMinutes));
+  const chartPeak = monthPeak(months);
   const monthStudy = monthMinutes(entries);
   const studyDays = consistency(entries, 28);
   const movements = useMemo(() => movementHistory(entries), [entries]);
@@ -223,9 +232,7 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
 
           <div className="row-between" style={{ marginTop: 14 }}>
             <span className="field__label">Water</span>
-            <span className="tiny">
-              {glasses} of {settings.waterGoal} glasses
-            </span>
+            <span className="tiny">{waterLine(glasses, settings.waterGoal)}</span>
           </div>
           <div className="water" role="group" aria-label="Glasses of water today">
             {Array.from({ length: settings.waterGoal }).map((_, i) => (
@@ -803,13 +810,13 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
                 <div className="months__bars">
                   <span
                     className="months__bar months__bar--study"
-                    style={{ height: `${Math.max(2, Math.round((m.studyMinutes / monthPeak) * 100))}%` }}
+                    style={{ height: `${barPercent(m.studyMinutes, chartPeak)}%` }}
                     title={`${m.label}: ${formatMinutes(m.studyMinutes)} studied`}
                   />
                   <span
                     className="months__bar months__bar--move"
                     style={{
-                      height: `${Math.max(2, Math.round((m.moveMinutes / monthPeak) * 100))}%`,
+                      height: `${barPercent(m.moveMinutes, chartPeak)}%`,
                     }}
                     title={`${m.label}: ${m.workouts} workouts, ${formatMinutes(m.moveMinutes)}`}
                   />
