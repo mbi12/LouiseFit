@@ -19,14 +19,58 @@ LouiseFit gets onto a phone today.
 
 ## Install on your iPhone
 
-1. Open the deployed URL in **Safari** (not Chrome — only Safari can install web apps on iOS).
+**The quick way, no Mac needed.** This is a real installable app, not a bookmark:
+
+1. Open the deployed URL in **Safari** (not Chrome — only Safari can install on iOS).
 2. Tap **Share**, then **Add to Home Screen**.
-3. Launch it from the home screen: full screen, own icon, works offline.
+3. Launch it from the home screen: full screen, no address bar, own icon, works offline.
+
+It runs on iPhone 12 and above (and any iPhone on iOS 16.4+, which is what the app's features and
+its manifest assume). Two details are set specifically so it does not behave like a web page:
+**it cannot be zoomed** — no pinch, no double-tap zoom, no automatic zoom into a focused field
+(the viewport locks the scale, `touch-action: manipulation` kills double-tap, and `noZoom.ts`
+refuses the pinch gestures that iOS deliberately ignores a viewport lock for) — and the status bar
+area is respected with `env(safe-area-inset-*)` so nothing slides under the notch.
 
 Updates land on their own. The service worker is generated with `skipWaiting` and `clientsClaim`
 (`registerType: 'autoUpdate'`), so a new build takes over on the next open instead of waiting for
 every tab to close. The one thing iOS *does* cache hard is the home-screen icon: to pick up a new
 one, delete the icon and add it again.
+
+## The native app (Xcode project)
+
+There is also a real iOS shell in `web/ios/` — **Capacitor 7** wrapping the same build in a
+WKWebView, so it can be run on a device and submitted to the App Store rather than installed from
+Safari. Bundle id `fit.louisefit.app`, iPhone only, portrait only, `arm64`, deployment target
+iOS 14, app name **LouiseFit**.
+
+```bash
+cd web
+npm install
+npm run ios:sync   # vite build, then copy dist + plugins into web/ios
+npm run ios:open   # opens web/ios/App/App.xcworkspace in Xcode (on a Mac)
+```
+
+Then, in Xcode: pick the **App** target → *Signing & Capabilities* → choose your Apple ID team
+(a free account signs a build that runs on your own iPhone for seven days; the paid Developer
+Program is what TestFlight and the App Store need) → select your iPhone → Run. For the App Store:
+*Product → Archive*, then *Distribute App*.
+
+What is already done in the shell, so a build does not look like a web page that got wrapped:
+
+- **No zoom at all.** A WKWebView honours `user-scalable=no`, so the page cannot be pinched even
+  before `noZoom.ts` runs.
+- **Springboard icon** generated from the same emblem as the app (`scripts/make-icons.mjs` writes a
+  flattened, alpha-free 1024 icon — App Store Connect rejects alpha), and a **launch screen** in
+  the app's own blush field with the emblem in the middle, so there is no white flash and no
+  Capacitor artwork anywhere.
+- `ITSAppUsesNonExemptEncryption = false` (the app encrypts nothing and talks to nothing), portrait
+  only, `UIRequiresFullScreen`, fitness category.
+
+**What is honestly not done:** this repository was built and tested on Linux, where Xcode and
+CocoaPods do not exist. The Xcode project is generated, configured and synced with the current web
+build, but it has **not been compiled, signed or run on a device** here, and no App Store build
+exists. That step needs a Mac.
 
 ## Design system
 
@@ -416,7 +460,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 330 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
+npm test           # 333 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -429,7 +473,7 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 330/330 passing across 32 files, including DOM tests that mount the app,
+- `npx vitest run` — 333/333 passing across 33 files, including DOM tests that mount the app,
   start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
   assignment and tick it off, save an exam with a revision topic, write and search a note, add a
   timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break,
@@ -437,7 +481,7 @@ all the same artwork.
   from Progress and from Home, see the cycle day after turning it on, earn a milestone from a real
   entry, acknowledge it once, watch the badge disappear when its entry is deleted, add a photo,
   remove it, write a line from him and switch it on and off Home, and see the name prompt go away
-- `npm run build` — production build + service worker generated (18 precache files, 570 KiB;
+- `npm run build` — production build + service worker generated (18 precache files, 571 KiB;
   363 KiB of JS that gzips to 106, and 40 KiB of CSS that gzips to 9)
 - **Clean-room check** — the shipped archive extracted into an empty directory, `npm ci` (425
   packages, 4 s), then typecheck, the full suite and the production build: all green from a fresh

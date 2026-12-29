@@ -9,6 +9,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon-180.png', 'favicon.png'],
       manifest: {
+        // `id` and `lang` are what an installed web app on iOS 16.4+ reads to
+        // decide it is its own app rather than a bookmark.
+        id: '/',
+        lang: 'en',
         name: 'LouiseFit',
         short_name: 'LouiseFit',
         description: 'Study and training tracker for students and young athletes.',
