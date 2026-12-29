@@ -27,6 +27,7 @@ import {
   dayBuckets,
   goalFraction,
   recentEntries,
+  streaks,
   studyMinutes,
   workoutCount,
   workoutMinutes,
@@ -57,6 +58,7 @@ export function HomeScreen({
   const goal = settings.dailyStudyGoal;
   const fraction = goalFraction(todayStudy, goal);
   const remaining = Math.max(0, goal - todayStudy);
+  const run = streaks(entries, today);
 
   const note =
     todayStudy === 0
@@ -106,7 +108,10 @@ export function HomeScreen({
           <div className="bar" aria-hidden="true">
             <div className="bar__fill" style={{ width: `${Math.round(fraction * 100)}%` }} />
           </div>
-          <span className="tiny">{Math.round(fraction * 100)}% of your daily goal</span>
+          <span className="tiny">
+            {Math.round(fraction * 100)}% of your daily goal
+            {run.current > 1 ? ` · ${run.current} days in a row` : ''}
+          </span>
         </Card>
       </Section>
 

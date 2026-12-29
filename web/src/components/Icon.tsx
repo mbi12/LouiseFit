@@ -18,6 +18,7 @@ export type IconName =
   | 'bell'
   | 'lock'
   | 'download'
+  | 'upload'
   | 'trash'
   | 'target'
   | 'timer'
@@ -81,6 +82,7 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M8.6 10.4V8a3.4 3.4 0 0 1 6.8 0v2.4" />
     </>
   ),
+  upload: <path d="M12 16.2V5.4M7.8 9.6 12 5.4l4.2 4.2M5.4 18.6h13.2" />,
   download: (
     <>
       <path d="M12 4.2v10.2M8.2 10.6 12 14.4l3.8-3.8" />

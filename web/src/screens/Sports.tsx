@@ -1,26 +1,31 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { Card, Empty, Group, Mini, Row, Section, Stepper } from '../components/ui';
+import { Card, Empty, Group, Mini, Row, Section, Segmented, Stepper } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { formatDayLabel, formatTimeOfDay, weekRange } from '../date';
-import { summaryLine, workoutCount, workoutMinutes } from '../logic';
-import { WORKOUT_ACTIVITIES, workoutModeFor, type Entry } from '../types';
+import { formatDayLabel, formatTimeOfDay, localStamp, weekRange } from '../date';
+import { formatPace, summaryLine, workoutCount, workoutMinutes } from '../logic';
+import { activityMode, activityOptions, type Entry, type WorkoutMode } from '../types';
 import { haptic } from '../haptics';
 
 export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
-  const { entries, addEntry } = useStore();
+  const { entries, addEntry, settings, addActivity } = useStore();
   const notify = useToast();
 
-  const [activity, setActivity] = useState<string>(WORKOUT_ACTIVITIES[0]);
+  const activities = activityOptions(settings.activities);
+  const [activity, setActivity] = useState<string>(activities[0]);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newMode, setNewMode] = useState<WorkoutMode>('cardio');
   const [sets, setSets] = useState(3);
   const [reps, setReps] = useState(12);
   const [minutes, setMinutes] = useState(30);
   const [distance, setDistance] = useState('');
   const [notes, setNotes] = useState('');
+  const [when, setWhen] = useState(() => localStamp(new Date()));
   const [error, setError] = useState<string | null>(null);
 
-  const mode = workoutModeFor(activity);
+  const mode = activityMode(activity, settings.activities);
   const week = weekRange(0);
   const weekWorkouts = workoutCount(entries, week);
   const weekMoveMin = workoutMinutes(entries, week);
@@ -45,7 +50,12 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
             reps: Number(reps),
             notes: notes.trim() || undefined,
           };
-    const err = addEntry(draft);
+    const stamp = new Date(when);
+    if (Number.isNaN(stamp.getTime())) {
+      setError('That date and time could not be read.');
+      return;
+    }
+    const err = addEntry(draft, stamp);
     setError(err);
     if (!err) {
       haptic('medium');
@@ -65,7 +75,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
           </div>
 
           <div className="chip-row" role="group" aria-label="Activity">
-            {WORKOUT_ACTIVITIES.map((a) => (
+            {activities.map((a) => (
               <button
                 key={a}
                 type="button"
@@ -79,7 +89,64 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
                 {a}
               </button>
             ))}
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={adding}
+              onClick={() => {
+                setAdding((v) => !v);
+                setError(null);
+              }}
+            >
+              {adding ? 'Cancel' : '+ Yours'}
+            </button>
           </div>
+
+          {adding && (
+            <div className="stack" style={{ gap: 10, padding: '4px 0 2px' }}>
+              <div className="field">
+                <label className="field__label" htmlFor="new-activity">
+                  What do you call it?
+                </label>
+                <input
+                  id="new-activity"
+                  className="input"
+                  placeholder="e.g. Hockey"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  maxLength={30}
+                />
+              </div>
+              <Segmented
+                label="How do you log it?"
+                value={newMode}
+                options={[
+                  { value: 'cardio', label: 'Time' },
+                  { value: 'strength', label: 'Sets' },
+                ]}
+                onChange={(v) => setNewMode(v as WorkoutMode)}
+              />
+              <button
+                type="button"
+                className="btn btn--secondary btn--block"
+                onClick={() => {
+                  const name = newName.trim();
+                  if (!name) {
+                    setError('Give it a name first.');
+                    return;
+                  }
+                  addActivity(name, newMode);
+                  setActivity(name);
+                  setNewName('');
+                  setAdding(false);
+                  setError(null);
+                  haptic('light');
+                }}
+              >
+                Add to my activities
+              </button>
+            </div>
+          )}
 
           {mode === 'strength' ? (
             <>
@@ -112,6 +179,19 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
               </div>
             </>
           )}
+
+          <div className="field">
+            <label className="field__label" htmlFor="sports-when">
+              When
+            </label>
+            <input
+              id="sports-when"
+              className="input"
+              type="datetime-local"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            />
+          </div>
 
           <div className="field">
             <label className="field__label" htmlFor="notes">
@@ -172,8 +252,8 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
                 icon="dumbbell"
                 title={e.title}
                 sub={`${formatDayLabel(new Date(e.date))} · ${formatTimeOfDay(e.date)}${
-                  e.notes ? ` · ${e.notes}` : ''
-                }`}
+                  e.distanceKm && e.minutes ? ` · ${formatPace(e.minutes, e.distanceKm)}` : ''
+                }${e.notes ? ` · ${e.notes}` : ''}`}
                 value={summaryLine(e)}
                 valueTone="pink"
                 chevron

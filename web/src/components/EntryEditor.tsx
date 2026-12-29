@@ -1,35 +1,32 @@
 import { useState } from 'react';
-import { Sheet } from './ui';
+import { Segmented, Sheet } from './ui';
 import { Icon } from './Icon';
 import { useStore } from '../store';
-import { workoutModeFor, type Entry, type EntryDraft } from '../types';
+import { activityMode, type Entry, type EntryDraft, type EntryKind } from '../types';
 import { haptic } from '../haptics';
-
-function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours(),
-  )}:${pad(d.getMinutes())}`;
-}
+import { useToast } from './Toast';
+import { localStamp } from '../date';
 
 export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
-  const { updateEntry, deleteEntry } = useStore();
+  const { updateEntry, deleteEntry, restoreEntry, settings } = useStore();
+  const notify = useToast();
+  // Kind is editable: a run logged as study should be fixable, not deleted.
+  const [kind, setKind] = useState<EntryKind>(entry.kind);
   const [title, setTitle] = useState(entry.title);
   const [minutes, setMinutes] = useState(String(entry.minutes ?? ''));
   const [sets, setSets] = useState(String(entry.sets ?? ''));
   const [reps, setReps] = useState(String(entry.reps ?? ''));
   const [distance, setDistance] = useState(String(entry.distanceKm ?? ''));
   const [notes, setNotes] = useState(entry.notes ?? '');
-  const [when, setWhen] = useState(toLocalInput(entry.date));
+  const [when, setWhen] = useState(localStamp(new Date(entry.date)));
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  const isCardio = entry.kind === 'workout' && workoutModeFor(entry.title) === 'cardio';
+  const isCardio = kind === 'workout' && activityMode(title, settings.activities) === 'cardio';
 
   function buildDraft(): EntryDraft {
-    const draft: EntryDraft = { kind: entry.kind, title: title.trim() };
-    if (entry.kind === 'study') {
+    const draft: EntryDraft = { kind, title: title.trim() };
+    if (kind === 'study') {
       draft.minutes = Number(minutes);
     } else if (isCardio) {
       draft.minutes = Number(minutes);
@@ -59,9 +56,22 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
 
   return (
     <Sheet title="Edit entry" onClose={onClose}>
+      <Segmented
+        label="Type"
+        value={kind}
+        options={[
+          { value: 'study', label: 'Study' },
+          { value: 'workout', label: 'Workout' },
+        ]}
+        onChange={(v) => {
+          setKind(v as EntryKind);
+          setError(null);
+        }}
+      />
+
       <div className="field">
         <label className="field__label" htmlFor="edit-title">
-          {entry.kind === 'study' ? 'Subject' : 'Activity'}
+          {kind === 'study' ? 'Subject' : 'Activity'}
         </label>
         <input
           id="edit-title"
@@ -72,7 +82,7 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
         />
       </div>
 
-      {entry.kind === 'study' && (
+      {kind === 'study' && (
         <div className="field">
           <label className="field__label" htmlFor="edit-minutes">
             Minutes
@@ -87,7 +97,7 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
         </div>
       )}
 
-      {entry.kind === 'workout' && isCardio && (
+      {kind === 'workout' && isCardio && (
         <>
           <div className="field">
             <label className="field__label" htmlFor="edit-cardio-min">
@@ -116,7 +126,7 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
         </>
       )}
 
-      {entry.kind === 'workout' && !isCardio && (
+      {kind === 'workout' && !isCardio && (
         <div className="btn-row">
           <div className="field">
             <label className="field__label" htmlFor="edit-sets">
@@ -192,8 +202,13 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
             type="button"
             className="btn btn--danger"
             onClick={() => {
-              deleteEntry(entry.id);
+              const removed = entry;
+              deleteEntry(removed.id);
               haptic('medium');
+              notify('Entry deleted', {
+                label: 'Undo',
+                run: () => restoreEntry(removed),
+              });
               onClose();
             }}
           >

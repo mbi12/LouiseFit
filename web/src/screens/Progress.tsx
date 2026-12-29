@@ -13,7 +13,14 @@ import {
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { formatDayLabel, formatMinutes, weekLabel, weekRange, weekdayLong } from '../date';
-import { dayBuckets, studyMinutes, workoutCount, workoutMinutes } from '../logic';
+import {
+  dayBuckets,
+  streaks,
+  studyMinutes,
+  weekBuckets,
+  workoutCount,
+  workoutMinutes,
+} from '../logic';
 import type { Entry } from '../types';
 
 export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
@@ -37,6 +44,12 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
       return t >= range.start.getTime() && t < range.end.getTime();
     })
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  // Momentum is deliberately not tied to the week arrows: it is the long view.
+  const run = streaks(entries);
+  const eightWeeks = weekBuckets(entries, 8);
+  const allStudy = entries.reduce((n, e) => (e.kind === 'study' ? n + (e.minutes ?? 0) : n), 0);
+  const allWorkouts = entries.filter((e) => e.kind === 'workout').length;
 
   const dayFormatter = (d: Date) =>
     d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -90,6 +103,43 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
             hint={weekMove > 0 ? `${weekMove} min moved` : 'Sets and reps'}
           />
         </div>
+      </Section>
+
+      <Section title="Momentum">
+        <div className="grid-2">
+          <Mini
+            tone="accent"
+            icon="bolt"
+            label="Streak"
+            value={`${run.current}`}
+            hint={
+              run.current > 1
+                ? `${run.current === 1 ? 'day' : 'days'} in a row`
+                : 'log something today'
+            }
+          />
+          <Mini
+            tone="lavender"
+            icon="target"
+            label="Best run"
+            value={`${run.best}`}
+            hint="days in a row"
+          />
+        </div>
+        <Card flat>
+          <span className="field__label">Study minutes · last 8 weeks</span>
+          <WeekBars
+            data={eightWeeks.map((w) => ({
+              label: w.label,
+              value: w.value,
+              isToday: w.isToday,
+            }))}
+          />
+          <p className="tiny" style={{ marginTop: 6 }}>
+            All time: {formatMinutes(allStudy)} studied · {allWorkouts}{' '}
+            {allWorkouts === 1 ? 'workout' : 'workouts'} logged
+          </p>
+        </Card>
       </Section>
 
       <Section title="Balance">

@@ -133,3 +133,11 @@ export function weekLabel(weekOffset: number): string {
 export function dayKey(d: Date = new Date()): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
+
+/** yyyy-mm-ddThh:mm in local time, which is what <input type="datetime-local"> wants. */
+export function localStamp(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours(),
+  )}:${pad(d.getMinutes())}`;
+}

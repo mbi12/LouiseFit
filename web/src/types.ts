@@ -17,6 +17,12 @@ export interface Entry {
   notes?: string;
 }
 
+/** Something she does that isn't in the built-in list, and how she logs it. */
+export interface CustomActivity {
+  name: string;
+  mode: WorkoutMode;
+}
+
 export interface Settings {
   name: string;
   dailyStudyGoal: number;
@@ -24,6 +30,10 @@ export interface Settings {
   reminderTime: string;
   /** ISO timestamp of the last export; drives the backup nudge in Profile. */
   lastBackupAt?: string;
+  /** Her own study subjects, beyond the defaults. */
+  subjects: string[];
+  /** Her own activities, beyond the defaults, each with its own logging mode. */
+  activities: CustomActivity[];
 }
 
 export interface TimerState {
@@ -76,4 +86,23 @@ export const CARDIO_ACTIVITIES = new Set(['Running', 'Walking', 'Dance', 'Netbal
 
 export function workoutModeFor(activity: string): WorkoutMode {
   return CARDIO_ACTIVITIES.has(activity) ? 'cardio' : 'strength';
+}
+
+/**
+ * How to log a given activity: her own definition wins, otherwise the built-in
+ * list decides. A custom "Hockey" set to cardio is logged as cardio everywhere,
+ * including when she edits it later.
+ */
+export function activityMode(activity: string, custom: CustomActivity[] = []): WorkoutMode {
+  const found = custom.find((a) => a.name === activity);
+  return found ? found.mode : workoutModeFor(activity);
+}
+
+/** Defaults plus hers, de-duplicated, in the order she'll reach for them. */
+export function subjectOptions(custom: string[] = []): string[] {
+  return [...STUDY_SUBJECTS, ...custom];
+}
+
+export function activityOptions(custom: CustomActivity[] = []): string[] {
+  return [...WORKOUT_ACTIVITIES, ...custom.map((a) => a.name)];
 }

@@ -211,13 +211,24 @@ Honest list, because faked functionality is worse than none:
   dead zone, the give curve, the strain table and the rubber band are pinned by tests in
   `bubble.test.ts`, so the numbers quoted in this file can't silently drift.
 - ✅ Offline support via a generated service worker (Workbox precache)
-- ✅ Edit / delete with confirmation, input validation, export
+- ✅ Edit / delete with confirmation **and undo** (the toast holds it for 5.2 s), input
+  validation, export
+- ✅ **Restore from a backup** — the JSON file can be loaded back in. It *merges*: entries are
+  matched by id, so restoring twice can't double anything, and anything logged after the backup
+  survives. Nothing she has is ever replaced.
 - ✅ **Goal celebration** — when the day's study passes the goal, her mark throws its own
   particle burst across the screen (the same `spawnBurst` the logo uses for its flip), once a
   day. Silent for `prefers-reduced-motion`.
 - ✅ **Backup nudge** — export remembers when it last ran and Profile asks again only after a
   month, or once there are three entries and no backup has ever been taken. A `localStorage` key
   is the only copy of the log.
+- ✅ **Her own subjects and activities.** "Other" in the subject list becomes a name she types
+  once, and it stays as a chip. Sports has a "+ Yours" chip that asks what she calls it and how
+  she logs it (time or sets), and that choice sticks when she edits the entry later.
+- ✅ **Backdated logging.** Every form has a `When` field, so a run from Tuesday is entered on
+  Tuesday instead of being logged today and edited backwards.
+- ✅ **Momentum.** A streak (today still counts as unbroken until midnight — showing 0 at 9 am
+  would be a lie), her best run ever, an eight-week study chart and all-time totals, on Progress.
 - ⚠️ **The keyboard is handled, not witnessed.** The entry sheet is bottom-anchored, so it
   publishes the keyboard's height via `visualViewport` as `--kb` and rides above it. That is the
   standard fix for iOS, where the keyboard covers the page instead of resizing it — but I have no
@@ -239,7 +250,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 59 tests (logic, feel, and rendered UI flows)
+npm test           # 78 tests (logic, feel, restore, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -252,7 +263,7 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 59/59 passing, including DOM tests that mount the app, start
+- `npx vitest run` — 78/78 passing, including DOM tests that mount the app, start
   the timer, watch it reach 01:05, finish the session, edit an entry and delete it
 - `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
 - Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree

@@ -1,4 +1,11 @@
-import type { Entry, PersistedState, Settings, TimerState } from './types';
+import type {
+  CustomActivity,
+  Entry,
+  PersistedState,
+  Settings,
+  TimerState,
+  WorkoutMode,
+} from './types';
 
 const STORAGE_KEY = 'louisefit:state';
 export const SCHEMA_VERSION = 2;
@@ -8,6 +15,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyStudyGoal: 60,
   remindersEnabled: false,
   reminderTime: '18:00',
+  subjects: [],
+  activities: [],
 };
 
 export const IDLE_TIMER: TimerState = {
@@ -70,7 +79,41 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
       typeof raw.lastBackupAt === 'string' && !Number.isNaN(new Date(raw.lastBackupAt).getTime())
         ? raw.lastBackupAt
         : base.lastBackupAt,
+    subjects: sanitizeNames(raw.subjects, base.subjects),
+    activities: sanitizeActivities(raw.activities, base.activities),
   };
+}
+
+const MAX_CUSTOM = 20;
+
+/** Trimmed, de-duplicated, capped strings — she can name 20 things, not 2 000. */
+function sanitizeNames(raw: unknown, base: string[]): string[] {
+  if (!Array.isArray(raw)) return base;
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const name = item.trim().slice(0, 30);
+    if (!name) continue;
+    if (out.some((n) => n.toLowerCase() === name.toLowerCase())) continue;
+    out.push(name);
+    if (out.length >= MAX_CUSTOM) break;
+  }
+  return out;
+}
+
+function sanitizeActivities(raw: unknown, base: CustomActivity[]): CustomActivity[] {
+  if (!Array.isArray(raw)) return base;
+  const out: CustomActivity[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const name = typeof item.name === 'string' ? item.name.trim().slice(0, 30) : '';
+    if (!name) continue;
+    const mode: WorkoutMode = item.mode === 'cardio' ? 'cardio' : 'strength';
+    if (out.some((a) => a.name.toLowerCase() === name.toLowerCase())) continue;
+    out.push({ name, mode });
+    if (out.length >= MAX_CUSTOM) break;
+  }
+  return out;
 }
 
 function sanitizeTimer(raw: unknown, base: TimerState): TimerState {
@@ -119,6 +162,79 @@ export function loadState(): PersistedState {
     entries,
     settings: sanitizeSettings(parsed.settings, base.settings),
     timer: sanitizeTimer(parsed.timer, base.timer),
+  };
+}
+
+/**
+ * Turn an arbitrary object (a restored file, a corrupted payload) into a state
+ * the app can trust. Anything malformed is dropped, never thrown on.
+ */
+export function sanitizeState(raw: unknown): PersistedState | null {
+  if (!isRecord(raw)) return null;
+  const base = emptyState();
+  const entries = Array.isArray(raw.entries)
+    ? raw.entries.map(sanitizeEntry).filter((e): e is Entry => e !== null)
+    : [];
+  return {
+    version: SCHEMA_VERSION,
+    entries,
+    settings: sanitizeSettings(raw.settings, base.settings),
+    timer: sanitizeTimer(raw.timer, base.timer),
+  };
+}
+
+export interface ImportResult {
+  state: PersistedState;
+  added: number;
+  skipped: number;
+}
+
+/**
+ * Merge a backup into what is already here. Entries are matched by id, so
+ * restoring a file twice can't double anything, and anything she logged after
+ * taking the backup survives.
+ */
+export function mergeImport(current: PersistedState, raw: unknown): ImportResult | string {
+  const incoming = sanitizeState(raw);
+  if (!incoming) return 'That file is not a LouiseFit backup.';
+  if (incoming.entries.length === 0 && !isRecord((raw as Record<string, unknown>).settings)) {
+    return 'That backup has no entries in it.';
+  }
+
+  const byId = new Map(current.entries.map((e) => [e.id, e]));
+  let added = 0;
+  let skipped = 0;
+  for (const entry of incoming.entries) {
+    if (byId.has(entry.id)) {
+      skipped += 1;
+      continue;
+    }
+    byId.set(entry.id, entry);
+    added += 1;
+  }
+
+  const entries = [...byId.values()].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+  );
+
+  // Her own additions survive; the file's fill in anything missing.
+  const settings: Settings = {
+    ...incoming.settings,
+    name: current.settings.name || incoming.settings.name,
+    subjects: sanitizeNames(
+      [...current.settings.subjects, ...incoming.settings.subjects],
+      current.settings.subjects,
+    ),
+    activities: sanitizeActivities(
+      [...current.settings.activities, ...incoming.settings.activities],
+      current.settings.activities,
+    ),
+  };
+
+  return {
+    state: { version: SCHEMA_VERSION, entries, settings, timer: current.timer },
+    added,
+    skipped,
   };
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { Card, Group, Row, Section, Stepper, Switch } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -6,13 +6,38 @@ import { useToast } from '../components/Toast';
 import { dayRange } from '../date';
 import { studyMinutes } from '../logic';
 import { backupIsDue } from '../backup';
+import { haptic } from '../haptics';
 
 const REMINDER_FLAG = 'louisefit:lastReminder';
 
 export function ProfileScreen() {
-  const { settings, updateSettings, entries, clearAllData, exportData } = useStore();
+  const { settings, updateSettings, entries, clearAllData, exportData, importData } = useStore();
   const notify = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+
+  async function restore(file: File) {
+    setImportError(null);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      setImportError('That file is not readable as a backup.');
+      haptic('light');
+      return;
+    }
+    const result = importData(parsed);
+    if (!result.ok) {
+      setImportError(result.error);
+      haptic('light');
+      return;
+    }
+    haptic('medium');
+    const parts = [`Restored ${result.added} ${result.added === 1 ? 'entry' : 'entries'}`];
+    if (result.skipped > 0) parts.push(`${result.skipped} already here`);
+    notify(parts.join(' · '));
+  }
   const [permission, setPermission] = useState<string>(
     typeof Notification !== 'undefined' ? Notification.permission : 'unsupported',
   );
@@ -186,6 +211,26 @@ export function ProfileScreen() {
             onClick={() => {
               exportData();
               notify('Backup downloaded');
+            }}
+          />
+          <Row
+            icon="upload"
+            tone="lavender"
+            title="Restore from backup"
+            sub={importError ?? 'Pick a LouiseFit JSON file — nothing here is replaced'}
+            chevron
+            onClick={() => fileRef.current?.click()}
+          />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            aria-label="Choose a backup file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void restore(file);
+              e.target.value = '';
             }}
           />
           <Row icon="lock" title="Private on this device" sub="No account, no server" />

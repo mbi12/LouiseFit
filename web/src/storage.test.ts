@@ -55,7 +55,14 @@ describe('persistence round trip', () => {
       entries: [
         { id: 'a', kind: 'study', title: 'English', date: '2026-03-02T10:00:00.000Z', minutes: 40 },
       ],
-      settings: { name: 'Louise', dailyStudyGoal: 90, remindersEnabled: true, reminderTime: '19:30' },
+      settings: {
+        name: 'Louise',
+        dailyStudyGoal: 90,
+        remindersEnabled: true,
+        reminderTime: '19:30',
+        subjects: [],
+        activities: [],
+      },
       timer: { subject: 'English', startedAt: null, accumulatedMs: 0, running: false },
     });
 

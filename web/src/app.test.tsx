@@ -120,6 +120,63 @@ describe('LouiseFit app', () => {
     expect(screen.getByText(/30 min today/)).toBeTruthy();
   });
 
+  it('lets her log a session for a day she picks', async () => {
+    render(<Root />);
+    const user = await openTab(/study/i);
+
+    const when = screen.getByLabelText(/^when$/i) as HTMLInputElement;
+    expect(when.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    await user.clear(when);
+    await user.type(when, '2026-11-04T09:30');
+    await user.click(screen.getByRole('button', { name: /save study session/i }));
+
+    await waitFor(() => expect(screen.getByText(/Logged 30 min of Mathematics/)).toBeTruthy());
+    // Stored on the day she chose, not on today.
+    const saved = JSON.parse(localStorage.getItem('louisefit:state') as string);
+    const stored = new Date(saved.entries[0].date);
+    expect(stored.getFullYear()).toBe(2026);
+    expect(stored.getMonth()).toBe(10);
+    expect(stored.getDate()).toBe(4);
+    expect(stored.getHours()).toBe(9);
+  });
+
+  it('saves a subject of her own and offers it again', async () => {
+    render(<Root />);
+    const user = await openTab(/study/i);
+
+    await user.selectOptions(screen.getByLabelText(/^subject$/i, { selector: 'select' }), 'Other');
+    await user.type(screen.getByLabelText(/name it/i), 'Biology');
+    await user.click(screen.getByRole('button', { name: /save study session/i }));
+
+    await waitFor(() => expect(screen.getByText(/Logged 30 min of Biology/)).toBeTruthy());
+    // Persisted as a chip she can tap next time.
+    expect(
+      within(screen.getByRole('group', { name: /^subject$/i })).getByRole('button', {
+        name: /biology/i,
+      }),
+    ).toBeTruthy();
+  });
+
+  it('puts a deleted entry back on undo', async () => {
+    render(<Root />);
+    const user = await openTab(/study/i);
+    await user.click(screen.getByRole('button', { name: /save study session/i }));
+    await waitFor(() => expect(screen.getByText(/Logged 30 min/)).toBeTruthy());
+
+    await user.click(screen.getByRole('button', { name: /edit mathematics study session/i }));
+    await user.click(screen.getByRole('button', { name: /delete this entry/i }));
+    await user.click(screen.getByRole('button', { name: /yes, delete/i }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /undo/i })).toBeTruthy());
+    await user.click(screen.getByRole('button', { name: /undo/i }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /edit mathematics study session/i }),
+      ).toBeTruthy(),
+    );
+  });
+
   it('logs a workout', async () => {
     render(<Root />);
     const user = await openTab(/sports/i);

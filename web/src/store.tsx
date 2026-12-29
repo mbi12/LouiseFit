@@ -8,10 +8,17 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { clearState, emptyState, loadState, newId, saveState } from './storage';
+import { clearState, emptyState, loadState, mergeImport, newId, saveState } from './storage';
 import { draftToEntry, sessionFromTimer, validateDraft } from './logic';
 import { timerElapsedMs } from './logic';
-import type { Entry, EntryDraft, PersistedState, Settings, TimerState } from './types';
+import type {
+  Entry,
+  EntryDraft,
+  PersistedState,
+  Settings,
+  TimerState,
+  WorkoutMode,
+} from './types';
 
 interface StoreValue {
   entries: Entry[];
@@ -32,7 +39,17 @@ interface StoreValue {
   finishTimer: () => Entry | null;
   clearAllData: () => void;
   exportData: () => void;
+  /** Merge a parsed backup into what is here. Never replaces, never duplicates. */
+  importData: (raw: unknown) => ImportOutcome;
+  /** Put a deleted entry back — the undo behind the toast. */
+  restoreEntry: (entry: Entry) => void;
+  addSubject: (name: string) => void;
+  addActivity: (name: string, mode: WorkoutMode) => void;
 }
+
+export type ImportOutcome =
+  | { ok: true; added: number; skipped: number }
+  | { ok: false; error: string };
 
 const StoreContext = createContext<StoreValue | null>(null);
 
@@ -148,6 +165,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return entry;
   }, [state.timer]);
 
+  const restoreEntry = useCallback((entry: Entry) => {
+    setState((s) => {
+      if (s.entries.some((e) => e.id === entry.id)) return s;
+      return {
+        ...s,
+        entries: [...s.entries, entry].sort(
+          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+        ),
+      };
+    });
+  }, []);
+
+  const importData = useCallback(
+    (raw: unknown): ImportOutcome => {
+      const result = mergeImport(state, raw);
+      if (typeof result === 'string') return { ok: false, error: result };
+      setState(result.state);
+      return { ok: true, added: result.added, skipped: result.skipped };
+    },
+    [state],
+  );
+
+  const addSubject = useCallback((name: string) => {
+    const clean = name.trim().slice(0, 30);
+    if (!clean) return;
+    setState((s) =>
+      s.settings.subjects.some((n) => n.toLowerCase() === clean.toLowerCase())
+        ? s
+        : { ...s, settings: { ...s.settings, subjects: [...s.settings.subjects, clean] } },
+    );
+  }, []);
+
+  const addActivity = useCallback((name: string, mode: WorkoutMode) => {
+    const clean = name.trim().slice(0, 30);
+    if (!clean) return;
+    setState((s) =>
+      s.settings.activities.some((a) => a.name.toLowerCase() === clean.toLowerCase())
+        ? s
+        : {
+            ...s,
+            settings: {
+              ...s.settings,
+              activities: [...s.settings.activities, { name: clean, mode }],
+            },
+          },
+    );
+  }, []);
+
   const clearAllData = useCallback(() => {
     clearState();
     setState(emptyState());
@@ -192,6 +257,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       finishTimer,
       clearAllData,
       exportData,
+      importData,
+      restoreEntry,
+      addSubject,
+      addActivity,
     }),
     [
       state,
@@ -208,6 +277,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       finishTimer,
       clearAllData,
       exportData,
+      importData,
+      restoreEntry,
+      addSubject,
+      addActivity,
     ],
   );
 
