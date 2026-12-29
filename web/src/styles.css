@@ -2685,6 +2685,9 @@ button.section__action {
   gap: 10px;
   height: 120px;
   margin: 14px 0 10px;
+  /* Belt and braces: bars are clamped in code, and clipped here too, so a
+     future number can never draw outside this box again. */
+  overflow: hidden;
 }
 
 .months__col {

@@ -41,6 +41,18 @@ export function waterToday(checkins: Checkin[], now: Date = new Date()): number 
   return waterOn(checkins, isoDay(now));
 }
 
+/**
+ * "3 of 8 glasses", or a plain count once she is past her goal — going over is
+ * not something to be told off for, and "11 of 8" reads like a mistake.
+ */
+export function waterLine(glasses: number, goal: number): string {
+  const g = Math.max(0, Math.round(glasses));
+  const target = Math.max(1, Math.round(goal));
+  const word = (n: number) => (n === 1 ? 'glass' : 'glasses');
+  if (g > target) return `${g} glasses · goal ${target}`;
+  return `${g} of ${target} ${word(target)}`;
+}
+
 /** How full the water row is, 0–1, clamped. */
 export function waterProgress(glasses: number, goal: number): number {
   if (goal <= 0) return 0;

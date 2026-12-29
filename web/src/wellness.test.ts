@@ -15,6 +15,7 @@ import {
   openHabits,
   parseDay,
   sleepAverage,
+  waterLine,
   waterOn,
   waterProgress,
   waterToday,
@@ -44,6 +45,14 @@ describe('water', () => {
     expect(waterToday(list, now)).toBe(3);
     expect(waterOn(list, '2026-05-12')).toBe(6);
     expect(waterOn(list, '2026-05-01')).toBe(0);
+  });
+
+  it('says how much without scolding her for going over', () => {
+    expect(waterLine(0, 8)).toBe('0 of 8 glasses');
+    expect(waterLine(3, 8)).toBe('3 of 8 glasses');
+    expect(waterLine(8, 8)).toBe('8 of 8 glasses');
+    expect(waterLine(11, 8)).toBe('11 glasses · goal 8');
+    expect(waterLine(1, 1)).toBe('1 of 1 glass');
   });
 
   it('fills the meter without overflowing it', () => {

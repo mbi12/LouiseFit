@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Checkin, Entry, Habit } from './types';
 import {
   allTime,
+  barPercent,
   bestRunOfDays,
   bestStudyMonth,
   habitHistory,
   monthBuckets,
   monthKeys,
+  monthPeak,
 } from './analytics';
 
 const entry = (iso: string, over: Partial<Entry> = {}): Entry => ({
@@ -139,5 +141,31 @@ describe('habit history', () => {
     };
     expect(habitHistory(habit)).toEqual({ weeksMet: 1, daysTicked: 5, bestWeek: 3 });
     expect(habitHistory({ ...habit, ticks: [] })).toEqual({ weeksMet: 0, daysTicked: 0, bestWeek: 0 });
+  });
+});
+
+describe('bar heights', () => {
+  it('never asks for more than the chart', () => {
+    expect(barPercent(30, 60)).toBe(50);
+    expect(barPercent(60, 60)).toBe(100);
+    // The bug this exists for: training minutes against a small study peak.
+    expect(barPercent(4_800, 60)).toBe(100);
+    expect(barPercent(0.4, 60)).toBe(2);
+    expect(barPercent(10, 0)).toBe(0);
+    expect(barPercent(Number.NaN, 60)).toBe(0);
+  });
+
+  it('scales both series against the same peak', () => {
+    const buckets = monthBuckets(
+      [
+        { id: 'a', kind: 'study', title: 'Maths', date: new Date(2026, 4, 3, 10).toISOString(), minutes: 60 },
+        { id: 'b', kind: 'workout', title: 'Running', date: new Date(2026, 4, 4, 10).toISOString(), minutes: 600 },
+      ],
+      [],
+      3,
+      new Date(2026, 4, 13),
+    );
+    expect(monthPeak(buckets)).toBe(600);
+    expect(monthPeak([])).toBe(1);
   });
 });

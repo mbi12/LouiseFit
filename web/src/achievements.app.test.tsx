@@ -130,3 +130,32 @@ describe('long view', () => {
     expect(screen.getAllByText('None yet').length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('the six month chart', () => {
+  it('keeps every bar inside its box, even when training dwarfs study', async () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({
+        version: 11,
+        entries: [
+          // Six minutes of study in one month, ten hours of training in another.
+          { id: 's', kind: 'study', title: 'Maths', date: daysAgo(40), minutes: 6 },
+          { id: 'w1', kind: 'workout', title: 'Running', date: daysAgo(30), minutes: 600 },
+          { id: 'w2', kind: 'workout', title: 'Rowing', date: daysAgo(2), minutes: 300 },
+        ],
+      }),
+    );
+    render(<Root />);
+    await openTab(/progress/i);
+
+    const bars = [...document.querySelectorAll('.months__bar')];
+    expect(bars.length).toBeGreaterThan(0);
+    for (const bar of bars) {
+      const height = parseFloat((bar as HTMLElement).style.height);
+      expect(Number.isFinite(height)).toBe(true);
+      expect(height).toBeGreaterThan(0);
+      // Anything over 100 leaves the card and paints across the screen.
+      expect(height).toBeLessThanOrEqual(100);
+    }
+  });
+});
