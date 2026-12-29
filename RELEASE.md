@@ -20,10 +20,11 @@ number in it was produced by a command, not estimated.
 - *The corner circle* — the top-right header button was a generic person glyph on every screen.
   It is now her own circle: her photo if she added one in Profile, her initial if she only added a
   name, and the plain icon before either.
-- *The loading screen* — it held the app for **ten seconds** on the first open of each day, and a
-  tap-skip did not mark the day as done, so the ten seconds came back on the next open. It is now
-  2.2 s once a day and 0.7 s after that, and however the splash ends — timer, tap or Escape — the
-  day is marked.
+- *The loading screen* — ten seconds once a day, 1.4 s after that (as designed), with a real
+  **percentage beside the bar**, computed from the same elapsed clock so it cannot finish early,
+  and **one encouraging line at the bottom** that fades in every 1.9 s. The bug fixed here was
+  that a tap-skip did not mark the day as done, so the ten seconds came back on *every* open;
+  now however the splash ends — timer, tap or Escape — the day is marked.
 - *One avatar, not two* — the second circle that sat beside the date on Home is gone; the header
   corner is the only picture of her on a screen. Home keeps the date, the day's line and the
   "Add your name" prompt.
@@ -50,7 +51,7 @@ Deployment is Vercel with the project root set to `web/` and the framework prese
 environment variables, no build settings beyond the default. Icons are regenerated from the emblem
 with `node scripts/make-icons.mjs` (needs `npm i --no-save @napi-rs/canvas`).
 
-**Bundle:** 18 precache files, 560 KiB precached — 364 KiB of JS (107 gzipped), 40 KiB of CSS
+**Bundle:** 18 precache files, 562 KiB precached — 364 KiB of JS (107 gzipped), 40 KiB of CSS
 (9 gzipped), four Rubik subsets at ~18 KiB each, one 44 KiB photograph.
 
 ---

@@ -3,18 +3,19 @@ import { drawEmblem, spawnBurst, stepParticles, type Particle } from './emblem';
 import { dayKey } from '../date';
 
 /** The full reveal, on the first open of the day. */
-export const SPLASH_HOLD_MS = 2_200;
-/** Every later open that day: a blink, not a wait. */
-export const SPLASH_SHORT_MS = 700;
+export const SPLASH_HOLD_MS = 10_000;
+/** Every later open that day: long enough to land, short enough to ignore. */
+export const SPLASH_SHORT_MS = 1_400;
 /** Fade length; keep in sync with the .splash transition in styles.css. */
 export const SPLASH_FADE_MS = 420;
 
 const SPLASH_KEY = 'louisefit:splashOn';
 
 /**
- * There is nothing to download: the whole app is on the phone, so the splash is
- * a greeting, not a wait. Two seconds once a day, under a second after that.
- * Clock-based, so it survives reloads without a timer.
+ * Ten seconds is a fine gift once, with a real count and a line to read. On the
+ * fourth open of the morning it is a toll, so the full pass runs on the first
+ * open of each day and a short one after that. Clock-based, so it survives
+ * reloads without a timer.
  */
 export function splashHoldMs(now = new Date()): number {
   try {
@@ -33,6 +34,17 @@ export function markSplashShown(now = new Date()): void {
 }
 const PHASE_MS = 2800;
 const VESSEL = 114;
+
+/** One line at a time, low key, and never a promise the app can't keep. */
+const NOTES = [
+  'Every minute you log is a minute you kept.',
+  'Small steps, kept daily, become a year.',
+  'You do not have to be fast. You have to come back.',
+  'One session is enough to start.',
+  'Rest is part of the work.',
+  'Nothing here is scored but your own patience.',
+];
+const NOTE_MS = 1_900;
 
 const CHARS: { ch: string; fit: boolean }[] = [
   { ch: 'L', fit: false },
@@ -56,6 +68,8 @@ export function Splash({ onDone }: { onDone: () => void }) {
   const barRef = useRef<HTMLDivElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [sports, setSports] = useState(false);
+  const [pct, setPct] = useState(0);
+  const [note, setNote] = useState(0);
   // Fixed for the life of this mount, so a re-render can't change the promise.
   const holdRef = useRef(0);
   if (holdRef.current === 0) holdRef.current = splashHoldMs();
@@ -147,7 +161,16 @@ export function Splash({ onDone }: { onDone: () => void }) {
     const tick = window.setInterval(() => {
       const t = Math.min(1, (performance.now() - started) / holdMs);
       if (barRef.current) barRef.current.style.width = `${(t * 100).toFixed(2)}%`;
+      // The number is the same clock as the bar, rounded — never a fake count
+      // that arrives at 100 before the screen goes.
+      const next = Math.round(t * 100);
+      setPct((prev) => (prev === next ? prev : next));
     }, 50);
+
+    // A new line every couple of seconds; on the short pass she sees the first.
+    const lines = window.setInterval(() => {
+      setNote((n) => (n + 1) % NOTES.length);
+    }, NOTE_MS);
 
     // Escape hatch: the loader blocks the app, so a tap or Escape skips it.
     const skip = (e: KeyboardEvent) => {
@@ -165,6 +188,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
       stopped = true;
       cancelAnimationFrame(raf);
       window.clearInterval(tick);
+      window.clearInterval(lines);
       window.removeEventListener('keydown', skip);
       window.clearTimeout(hold);
       window.clearTimeout(done);
@@ -212,11 +236,19 @@ export function Splash({ onDone }: { onDone: () => void }) {
             </div>
           </div>
 
-          <div className="splash__bar">
-            <div className="splash__bar-fill" ref={barRef} />
+          <div className="splash__progress">
+            <div className="splash__bar">
+              <div className="splash__bar-fill" ref={barRef} />
+            </div>
+            <span className="splash__pct">{pct}%</span>
           </div>
         </div>
       </div>
+
+      {/* Keyed on the index so each new line fades in rather than swapping. */}
+      <p className="splash__note" key={note} aria-hidden="true">
+        {NOTES[note]}
+      </p>
     </div>
   );
 }

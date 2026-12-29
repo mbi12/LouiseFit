@@ -82,10 +82,27 @@ describe('LouiseFit app', () => {
   it('shows the logo on load, then gets out of the way', async () => {
     render(<Root />);
     expect(screen.getByTestId('splash')).toBeTruthy();
-    // SPLASH_HOLD_MS (2.2s) plus the fade — a greeting, not a wait.
+    // SPLASH_HOLD_MS (10s) plus the fade.
     await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull(), {
-      timeout: 6_000,
+      timeout: 14_000,
     });
+  }, 20_000);
+
+  it('counts up honestly and reads out one line while the logo runs', async () => {
+    render(<Root />);
+    const splash = screen.getByTestId('splash');
+    expect(within(splash).getByText('0%')).toBeTruthy();
+    expect(within(splash).getByText(/every minute you log is a minute you kept/i)).toBeTruthy();
+
+    // The number comes from the same clock as the bar, so it moves on its own.
+    await waitFor(() => expect(within(splash).queryByText('0%')).toBeNull(), {
+      timeout: 3_000,
+    });
+    // And the line changes rather than sitting there for ten seconds.
+    await waitFor(
+      () => expect(within(splash).getByText(/small steps, kept daily/i)).toBeTruthy(),
+      { timeout: 4_000 },
+    );
   }, 10_000);
 
   it('keeps the full load to the first open of the day', async () => {

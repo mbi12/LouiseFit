@@ -111,11 +111,14 @@ on the study side.
   outside the browser (see below).
 - `web/src/components/Splash.tsx` — the loading screen. The vessel springs between the two
   halves on its own every 2.8 s with a sparkle burst, the wordmark reveals letter by letter
-  and the Study/Sports pill slides with the morph. **2.2 s on the first open of the day, 0.7 s on
-  every open after that**, then it fades ~0.4 s and unmounts — there is nothing to download, so
-  this is a greeting and not a wait. The decision is made from the calendar date in
-  `localStorage`, not from a running timer, so a reload can't reset it, and a reveal she taps
-  past still counts as that day's, so the long version cannot come back on every open.
+  and the Study/Sports pill slides with the morph. **Ten seconds on the first open of the day,
+  1.4 s on every open after that**, then it fades ~0.4 s and unmounts. Beside the bar a
+  **percentage counts up from 0 to 100**, and along the bottom one encouraging line fades in every
+  1.9 s. Both are honest: the number is computed from the same elapsed clock that drives the bar,
+  so it reaches 100 only as the screen goes, and the lines make no promise the app can't keep.
+  The decision is made from the calendar date in `localStorage`, not from a running timer, so a
+  reload can't reset it, and a reveal she taps past still counts as that day's, so the long
+  version cannot come back on every open.
   A loading bar fills across exactly that window, in the wordmark's rose→violet gradient; its
   width is driven from elapsed time rather than a CSS transition, so it stays accurate when
   the tab is throttled and under `prefers-reduced-motion` (where transitions collapse).
@@ -425,7 +428,7 @@ all the same artwork.
   from Progress and from Home, see the cycle day after turning it on, earn a milestone from a real
   entry, acknowledge it once, watch the badge disappear when its entry is deleted, add a photo,
   remove it, write a line from him and switch it on and off Home, and see the name prompt go away
-- `npm run build` — production build + service worker generated (18 precache files, 560 KiB;
+- `npm run build` — production build + service worker generated (18 precache files, 562 KiB;
   363 KiB of JS that gzips to 106, and 40 KiB of CSS that gzips to 9)
 - **Clean-room check** — the shipped archive extracted into an empty directory, `npm ci` (425
   packages, 4 s), then typecheck, the full suite and the production build: all green from a fresh
