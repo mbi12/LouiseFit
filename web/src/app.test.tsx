@@ -177,6 +177,26 @@ describe('LouiseFit app', () => {
     );
   });
 
+  it('runs a live workout, ticks a set off and saves it', async () => {
+    render(<Root />);
+    const user = await openTab(/sports/i);
+
+    await user.click(screen.getByRole('button', { name: /start a live session/i }));
+    expect(screen.getByText(/training now/i)).toBeTruthy();
+    // The line it talks to her with is on screen and announced politely.
+    expect(screen.getByText(/^Set 1 of|set 1 of/i)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /^set 1$/i }));
+    await user.click(screen.getByRole('button', { name: /^finish$/i }));
+
+    await waitFor(() => expect(screen.getByText(/Saved Strength training/i)).toBeTruthy());
+    // Written to the log, as one set.
+    const saved = JSON.parse(localStorage.getItem('louisefit:state') as string);
+    expect(saved.entries[0].kind).toBe('workout');
+    expect(saved.entries[0].sets).toBe(1);
+    expect(saved.workout.startedAt).toBeNull();
+  });
+
   it('logs a workout', async () => {
     render(<Root />);
     const user = await openTab(/sports/i);

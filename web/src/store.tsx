@@ -8,9 +8,18 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { clearState, emptyState, loadState, mergeImport, newId, saveState } from './storage';
+import {
+  IDLE_WORKOUT,
+  clearState,
+  emptyState,
+  loadState,
+  mergeImport,
+  newId,
+  saveState,
+} from './storage';
 import { draftToEntry, sessionFromTimer, validateDraft } from './logic';
 import { timerElapsedMs } from './logic';
+import { restSecondsLeft } from './motivation';
 import type {
   Entry,
   EntryDraft,
@@ -18,15 +27,29 @@ import type {
   Settings,
   TimerState,
   WorkoutMode,
+  WorkoutSession,
 } from './types';
 
 interface StoreValue {
   entries: Entry[];
   settings: Settings;
   timer: TimerState;
+  workout: WorkoutSession;
   /** Ticking clock for the live timer; only advances while the timer runs. */
   now: number;
   timerMs: number;
+  /** Elapsed ms of the live workout, derived from timestamps. */
+  workoutMs: number;
+  /** Whole seconds left of a rest between sets, or null. */
+  restLeft: number | null;
+  startWorkout: (activity: string) => void;
+  pauseWorkout: () => void;
+  resumeWorkout: () => void;
+  addSet: () => void;
+  skipRest: () => void;
+  discardWorkout: () => void;
+  /** Ends the session and writes the entry. Null when there is nothing to log. */
+  finishWorkout: (extra: { reps?: number; distanceKm?: number }) => Entry | null;
   addEntry: (draft: EntryDraft, date?: Date) => string | null;
   updateEntry: (id: string, draft: EntryDraft, date?: Date) => string | null;
   deleteEntry: (id: string) => void;
@@ -70,6 +93,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [state.timer.running]);
+
+  // The live workout needs its own clock too — it is the one on screen while
+  // she is training, so it has to move every second, rest countdown included.
+  useEffect(() => {
+    if (!state.workout.running && state.workout.restUntil === null) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [state.workout.running, state.workout.restUntil]);
 
   const patchTimer = useCallback((fn: (t: TimerState) => TimerState) => {
     setState((s) => ({ ...s, timer: fn(s.timer) }));
@@ -213,6 +245,88 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const patchWorkout = useCallback((fn: (w: WorkoutSession) => WorkoutSession) => {
+    setState((s) => ({ ...s, workout: fn(s.workout) }));
+  }, []);
+
+  const startWorkout = useCallback((activity: string) => {
+    const stamp = Date.now();
+    setNow(stamp);
+    setState((s) => ({
+      ...s,
+      workout: { ...IDLE_WORKOUT, activity, running: true, startedAt: stamp },
+    }));
+  }, []);
+
+  const pauseWorkout = useCallback(() => {
+    const stamp = Date.now();
+    patchWorkout((w) =>
+      w.running && w.startedAt !== null
+        ? {
+            ...w,
+            running: false,
+            accumulatedMs: w.accumulatedMs + Math.max(0, stamp - w.startedAt),
+            startedAt: null,
+            restUntil: null,
+          }
+        : w,
+    );
+  }, [patchWorkout]);
+
+  const resumeWorkout = useCallback(() => {
+    const stamp = Date.now();
+    setNow(stamp);
+    patchWorkout((w) => (w.running ? w : { ...w, running: true, startedAt: stamp }));
+  }, [patchWorkout]);
+
+  /** A set is done: count it and start the rest, so the next set has a target. */
+  const addSet = useCallback(() => {
+    const stamp = Date.now();
+    patchWorkout((w) => ({
+      ...w,
+      setsDone: w.setsDone + 1,
+      restUntil: w.running ? stamp + 60_000 : w.restUntil,
+    }));
+  }, [patchWorkout]);
+
+  const skipRest = useCallback(() => {
+    patchWorkout((w) => ({ ...w, restUntil: null }));
+  }, [patchWorkout]);
+
+  const discardWorkout = useCallback(() => {
+    setState((s) => ({ ...s, workout: { ...IDLE_WORKOUT } }));
+  }, []);
+
+  const finishWorkout = useCallback(
+    (extra: { reps?: number; distanceKm?: number }): Entry | null => {
+      const stamp = Date.now();
+      const elapsed = state.workout.running && state.workout.startedAt !== null
+        ? state.workout.accumulatedMs + (stamp - state.workout.startedAt)
+        : state.workout.accumulatedMs;
+      // Under a minute with no sets isn't a session, it's a mis-tap.
+      if (elapsed < 30_000 && state.workout.setsDone === 0) return null;
+
+      const minutes = Math.max(1, Math.round(elapsed / 60_000));
+      const isTimed = state.workout.setsDone === 0;
+      const entry: Entry = {
+        id: newId(),
+        kind: 'workout',
+        title: state.workout.activity,
+        date: new Date(stamp).toISOString(),
+        ...(isTimed
+          ? { minutes, distanceKm: extra.distanceKm }
+          : { sets: state.workout.setsDone, reps: extra.reps }),
+      };
+      setState((s) => ({
+        ...s,
+        entries: [entry, ...s.entries],
+        workout: { ...IDLE_WORKOUT },
+      }));
+      return entry;
+    },
+    [state.workout],
+  );
+
   const clearAllData = useCallback(() => {
     clearState();
     setState(emptyState());
@@ -245,6 +359,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       timer: state.timer,
       now,
       timerMs: timerElapsedMs(state.timer, now),
+      workout: state.workout,
+      workoutMs: timerElapsedMs(
+        {
+          subject: state.workout.activity,
+          startedAt: state.workout.startedAt,
+          accumulatedMs: state.workout.accumulatedMs,
+          running: state.workout.running,
+        },
+        now,
+      ),
+      restLeft: restSecondsLeft(state.workout.restUntil, now),
+      startWorkout,
+      pauseWorkout,
+      resumeWorkout,
+      addSet,
+      skipRest,
+      discardWorkout,
+      finishWorkout,
       addEntry,
       updateEntry,
       deleteEntry,
@@ -281,6 +413,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       restoreEntry,
       addSubject,
       addActivity,
+      startWorkout,
+      pauseWorkout,
+      resumeWorkout,
+      addSet,
+      skipRest,
+      discardWorkout,
+      finishWorkout,
     ],
   );
 

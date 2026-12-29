@@ -5,10 +5,11 @@ import type {
   Settings,
   TimerState,
   WorkoutMode,
+  WorkoutSession,
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -17,6 +18,15 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderTime: '18:00',
   subjects: [],
   activities: [],
+};
+
+export const IDLE_WORKOUT: WorkoutSession = {
+  activity: '',
+  startedAt: null,
+  accumulatedMs: 0,
+  running: false,
+  setsDone: 0,
+  restUntil: null,
 };
 
 export const IDLE_TIMER: TimerState = {
@@ -129,12 +139,27 @@ function sanitizeTimer(raw: unknown, base: TimerState): TimerState {
   };
 }
 
+function sanitizeWorkout(raw: unknown, base: WorkoutSession): WorkoutSession {
+  if (!isRecord(raw)) return base;
+  const running = raw.running === true;
+  const startedAt = num(raw.startedAt) ?? null;
+  return {
+    activity: typeof raw.activity === 'string' ? raw.activity.slice(0, 40) : base.activity,
+    accumulatedMs: Math.max(0, num(raw.accumulatedMs) ?? 0),
+    running: running && startedAt !== null,
+    startedAt: running && startedAt !== null ? startedAt : null,
+    setsDone: Math.max(0, Math.round(num(raw.setsDone) ?? 0)),
+    restUntil: num(raw.restUntil) ?? null,
+  };
+}
+
 export function emptyState(): PersistedState {
   return {
     version: SCHEMA_VERSION,
     entries: [],
     settings: { ...DEFAULT_SETTINGS },
     timer: { ...IDLE_TIMER },
+    workout: { ...IDLE_WORKOUT },
   };
 }
 
@@ -162,6 +187,7 @@ export function loadState(): PersistedState {
     entries,
     settings: sanitizeSettings(parsed.settings, base.settings),
     timer: sanitizeTimer(parsed.timer, base.timer),
+    workout: sanitizeWorkout(parsed.workout, base.workout),
   };
 }
 
@@ -180,6 +206,7 @@ export function sanitizeState(raw: unknown): PersistedState | null {
     entries,
     settings: sanitizeSettings(raw.settings, base.settings),
     timer: sanitizeTimer(raw.timer, base.timer),
+    workout: sanitizeWorkout(raw.workout, base.workout),
   };
 }
 
@@ -232,7 +259,13 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
   };
 
   return {
-    state: { version: SCHEMA_VERSION, entries, settings, timer: current.timer },
+    state: {
+      version: SCHEMA_VERSION,
+      entries,
+      settings,
+      timer: current.timer,
+      workout: current.workout,
+    },
     added,
     skipped,
   };

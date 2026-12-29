@@ -1,15 +1,40 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { Card, Empty, Group, Mini, Row, Section, Segmented, Stepper } from '../components/ui';
+import {
+  Card,
+  Empty,
+  Group,
+  Mini,
+  ProgressRing,
+  Row,
+  Section,
+  Segmented,
+  Stepper,
+} from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { formatDayLabel, formatTimeOfDay, localStamp, weekRange } from '../date';
+import { formatClock, formatDayLabel, formatTimeOfDay, localStamp, weekRange } from '../date';
 import { formatPace, summaryLine, workoutCount, workoutMinutes } from '../logic';
 import { activityMode, activityOptions, type Entry, type WorkoutMode } from '../types';
 import { haptic } from '../haptics';
+import { prompt, restSecondsLeft, sessionLabel } from '../motivation';
 
 export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
-  const { entries, addEntry, settings, addActivity } = useStore();
+  const {
+    entries,
+    addEntry,
+    settings,
+    addActivity,
+    workout,
+    workoutMs,
+    startWorkout,
+    pauseWorkout,
+    resumeWorkout,
+    addSet,
+    skipRest,
+    discardWorkout,
+    finishWorkout,
+  } = useStore();
   const notify = useToast();
 
   const activities = activityOptions(settings.activities);
@@ -23,9 +48,13 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
   const [distance, setDistance] = useState('');
   const [notes, setNotes] = useState('');
   const [when, setWhen] = useState(() => localStamp(new Date()));
+  const [goalSets, setGoalSets] = useState(3);
   const [error, setError] = useState<string | null>(null);
 
   const mode = activityMode(activity, settings.activities);
+  const live = workout.startedAt !== null || workout.accumulatedMs > 0 || workout.setsDone > 0;
+  const liveMinutes = Math.floor(workoutMs / 60_000);
+  const restLeft = restSecondsLeft(workout.restUntil, Date.now());
   const week = weekRange(0);
   const weekWorkouts = workoutCount(entries, week);
   const weekMoveMin = workoutMinutes(entries, week);
@@ -68,6 +97,167 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
   return (
     <>
       <Section>
+        {live ? (
+          <Card tone="accent">
+            <div className="row-between">
+              <span className="hero__eyebrow">Training now</span>
+              <span className="timer__state">
+                {restLeft !== null && restLeft > 0
+                  ? 'Resting'
+                  : workout.running
+                    ? 'Moving'
+                    : 'Paused'}
+              </span>
+            </div>
+
+            <div className="timer">
+              <ProgressRing
+                fraction={goalSets > 0 ? Math.min(1, workout.setsDone / goalSets) : 0}
+                label={formatClock(workoutMs)}
+                sub={sessionLabel(workout.activity, workout.setsDone, goalSets)}
+                size={190}
+                stroke={13}
+              />
+            </div>
+
+            {/* The line that talks to her while she trains. */}
+            <p className="live__prompt" aria-live="polite">
+              {restLeft !== null && restLeft > 0
+                ? `${Math.floor(restLeft / 60)}:${String(restLeft % 60).padStart(2, '0')} rest — ${
+                    prompt({
+                      minutes: liveMinutes,
+                      setsDone: workout.setsDone,
+                      targetSets: goalSets,
+                      restLeft,
+                      name: settings.name,
+                    })
+                  }`
+                : prompt({
+                    minutes: liveMinutes,
+                    setsDone: workout.setsDone,
+                    targetSets: goalSets,
+                    restLeft: null,
+                    name: settings.name,
+                  })}
+            </p>
+
+            <div className="chip-row" role="group" aria-label="Set progress">
+              {Array.from({ length: goalSets }, (_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="chip chip--accent"
+                  aria-pressed={i < workout.setsDone}
+                  // Only the next set is live: press it, rest, press the next.
+                  disabled={i !== workout.setsDone}
+                  onClick={() => {
+                    // Tapping an unfilled set ticks it off — press a set, rest, repeat.
+                    haptic('medium');
+                    addSet();
+                  }}
+                  aria-label={`Set ${i + 1}${i < workout.setsDone ? ' done' : ''}`}
+                >
+                  {i < workout.setsDone ? '✓' : i + 1}
+                </button>
+              ))}
+            </div>
+
+            {restLeft !== null && restLeft > 0 && (
+              <button
+                type="button"
+                className="btn btn--secondary btn--block"
+                onClick={() => {
+                  haptic('light');
+                  skipRest();
+                }}
+              >
+                <Icon name="play" size={17} />
+                Ready — skip the rest
+              </button>
+            )}
+
+            {mode === 'cardio' && (
+              <div className="field">
+                <label className="field__label" htmlFor="live-distance">
+                  Distance in km (optional)
+                </label>
+                <input
+                  id="live-distance"
+                  className="input"
+                  inputMode="decimal"
+                  placeholder="e.g. 3.5"
+                  value={distance}
+                  onChange={(e) => setDistance(e.target.value.replace(/[^0-9.]/g, ''))}
+                />
+              </div>
+            )}
+
+            <div className="timer__actions">
+              {workout.running ? (
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => {
+                    haptic('light');
+                    pauseWorkout();
+                  }}
+                >
+                  <Icon name="pause" size={17} />
+                  Pause
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => {
+                    haptic('light');
+                    resumeWorkout();
+                  }}
+                >
+                  <Icon name="play" size={17} />
+                  Resume
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  const saved = finishWorkout({
+                    reps: mode === 'strength' ? reps : undefined,
+                    distanceKm:
+                      mode === 'cardio' && distance.trim() ? Number(distance) : undefined,
+                  });
+                  if (!saved) {
+                    haptic('light');
+                    setError('Nothing to save yet — give it a minute or a set.');
+                    return;
+                  }
+                  haptic('medium');
+                  notify(`Saved ${saved.title} — ${formatClock(workoutMs)}`);
+                  setDistance('');
+                  setNotes('');
+                }}
+              >
+                <Icon name="check" size={17} />
+                Finish
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn--danger btn--sm btn--block"
+              onClick={() => {
+                discardWorkout();
+                haptic('light');
+                setError(null);
+                notify('Session discarded');
+              }}
+            >
+              Discard session
+            </button>
+            {error && <p className="error">{error}</p>}
+          </Card>
+        ) : (
         <Card>
           <div className="row-between">
             <span className="hero__eyebrow" >Log a workout</span>
@@ -213,7 +403,26 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
             <Icon name="check" size={18} />
             Save workout
           </button>
+
+          <button
+            type="button"
+            className="btn btn--secondary btn--block"
+            onClick={() => {
+              haptic('medium');
+              setError(null);
+              setGoalSets(mode === 'strength' ? sets : 0);
+              startWorkout(activity);
+            }}
+          >
+            <Icon name="play" size={18} />
+            Start a live session
+          </button>
+          <p className="timer__hint">
+            The clock runs from the moment you start, keeps counting with the phone locked, and
+            talks you through it — set by set, with a rest timer between.
+          </p>
         </Card>
+        )}
       </Section>
 
       <Section title="This week">

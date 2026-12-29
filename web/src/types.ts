@@ -45,11 +45,25 @@ export interface TimerState {
   running: boolean;
 }
 
+/** A live workout, tracked the same way as the study timer: from timestamps. */
+export interface WorkoutSession {
+  activity: string;
+  /** Epoch ms when the current run segment began; null while paused. */
+  startedAt: number | null;
+  accumulatedMs: number;
+  running: boolean;
+  /** Sets ticked off in this session. */
+  setsDone: number;
+  /** Epoch ms when the rest between sets ends; null when not resting. */
+  restUntil: number | null;
+}
+
 export interface PersistedState {
   version: number;
   entries: Entry[];
   settings: Settings;
   timer: TimerState;
+  workout: WorkoutSession;
 }
 
 export interface EntryDraft {

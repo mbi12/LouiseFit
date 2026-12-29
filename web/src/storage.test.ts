@@ -64,6 +64,14 @@ describe('persistence round trip', () => {
         activities: [],
       },
       timer: { subject: 'English', startedAt: null, accumulatedMs: 0, running: false },
+      workout: {
+        activity: '',
+        startedAt: null,
+        accumulatedMs: 0,
+        running: false,
+        setsDone: 0,
+        restUntil: null,
+      },
     });
 
     const loaded = loadState();

@@ -190,6 +190,15 @@ phone or closing the tab never loses time; the screen wake lock is held while a 
 **Sports** — activity picker that switches fields by type: sets × reps for strength work,
 duration + optional distance for cardio. Notes, sensible validation, full history.
 
+**Live training** — "Start a live session" turns the Sports card into a session that talks to her
+while she works. A ring counts the sets she planned, each tap ticks one off and starts a **60 s
+rest** with a countdown and the option to skip it. A line of encouragement sits under the clock and
+changes as she goes: general while there is work left, "One set left. Make it the good one." when
+there isn't, "Rest is part of the work." while she waits, and her name — if she has entered one —
+on the opening line. Elapsed time comes from timestamps like the study timer, so locking the phone
+or pocketing it costs nothing; the session survives a reload. Finishing writes the entry with the
+real duration and the sets she actually did, not the ones she planned.
+
 **Progress** — week-by-week navigation (this week, last week, further back), study and workout
 totals, a seven-day bar chart, weekly goal ring, day-by-day breakdown. **All totals are computed
 from each entry's date** — there are no hard-coded demo values and no all-time sums pretending to
@@ -236,6 +245,9 @@ Honest list, because faked functionality is worse than none:
 - ⚠️ **Haptics need iOS 17.4+.** There is no Vibration API on iOS at all; the Taptic Engine is
   reached by toggling a 1 px invisible `<input switch>` inside the gesture. Older iOS and every
   desktop get silence rather than an error.
+- ⚠️ **The live prompts stop when the app stops.** They loop in the app, not through the phone's
+  notifications: with the screen locked iOS will not deliver anything, so she gets the clock right
+  and the words when she looks. Everything is timestamped, so nothing is lost — it just waits.
 - ⚠️ **Reminders are not push notifications.** iOS will not let an installed web app fire a
   notification while it is closed without a push server, and no server is invented here. The
   reminder fires the next time you open the app after your reminder time, if you are behind your
@@ -250,7 +262,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 78 tests (logic, feel, restore, and rendered UI flows)
+npm test           # 85 tests (logic, feel, restore, motivation, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -263,7 +275,7 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 78/78 passing, including DOM tests that mount the app, start
+- `npx vitest run` — 85/85 passing, including DOM tests that mount the app, start
   the timer, watch it reach 01:05, finish the session, edit an entry and delete it
 - `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
 - Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
