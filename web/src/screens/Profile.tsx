@@ -8,6 +8,7 @@ import { greeting } from '../date';
 import { backupIsDue } from '../backup';
 import { haptic } from '../haptics';
 import { readPhoto } from '../avatar';
+import { clearOnboarded } from '../onboarding';
 import { STORAGE_KEYS, privacyInventory, presentKeys, sensitiveThings } from '../privacy';
 import { RemindersSheet } from '../components/RemindersSheet';
 import { nextUp, describeNext } from '../reminders';
@@ -199,6 +200,21 @@ export function ProfileScreen() {
             <span className="field__label">How it reads</span>
             <p className="preview">{greeting(new Date())}{settings.name.trim() ? `, ${settings.name.trim()}` : ''}</p>
           </div>
+
+          {/* The questions are asked once. This is the way back to them that
+              does not mean wiping the whole log. */}
+          <button
+            type="button"
+            className="btn btn--ghost btn--block"
+            onClick={() => {
+              haptic('light');
+              clearOnboarded();
+              window.location.reload();
+            }}
+          >
+            <Icon name="sparkle" size={16} />
+            Show the welcome questions again
+          </button>
         </Card>
       </Section>
 

@@ -163,6 +163,34 @@ describe('the welcome questions', () => {
     expect(screen.getByText('1 of 4')).toBeTruthy();
   });
 
+  it('can be called back from Profile without wiping the log', async () => {
+    localStorage.setItem('louisefit:onboarded', '1');
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({
+        version: 12,
+        settings: { name: 'Louise' },
+        entries: [{ id: 'e1', kind: 'study', title: 'Maths', date: '2026-12-20', minutes: 30 }],
+      }),
+    );
+    const reload = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, reload },
+    });
+    render(<Root />);
+    await pastSplash();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: /open profile/i }));
+    await user.click(screen.getByRole('button', { name: /show the welcome questions again/i }));
+
+    expect(localStorage.getItem('louisefit:onboarded')).toBeNull();
+    expect(reload).toHaveBeenCalled();
+    // The log is untouched: the questions come back, the entries do not go.
+    expect(saved().entries).toHaveLength(1);
+  });
+
   it('shows the age again on Profile, where it can be changed', async () => {
     localStorage.setItem('louisefit:onboarded', '1');
     localStorage.setItem(

@@ -27,3 +27,12 @@ export function markOnboarded(): void {
 
 /** The key, so the privacy card can name it without guessing. */
 export const ONBOARDING_KEY = KEY;
+
+/** Forget that she answered, so the questions come back on the next open. */
+export function clearOnboarded(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing to do: without storage the questions were asked on every open anyway.
+  }
+}
