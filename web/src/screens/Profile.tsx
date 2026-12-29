@@ -130,6 +130,28 @@ export function ProfileScreen() {
           </div>
           <p className="tiny">Used for the greeting on Home, and stored only on this device.</p>
 
+          <div className="field">
+            <label className="field__label" htmlFor="age">
+              Age
+            </label>
+            <input
+              id="age"
+              className="input"
+              placeholder="Optional"
+              inputMode="numeric"
+              maxLength={3}
+              value={settings.age ? String(settings.age) : ''}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '');
+                updateSettings({ age: digits ? Number(digits) : undefined });
+              }}
+            />
+          </div>
+          <p className="tiny">
+            Asked once on the welcome screen. It is not used to score anything and never leaves this
+            phone.
+          </p>
+
           <div className="row-between" style={{ marginTop: 14 }}>
             <div className="stack" style={{ gap: 1 }}>
               <span className="stepper__label">Photo</span>
@@ -485,8 +507,9 @@ export function ProfileScreen() {
           <p className="tiny">
             Everything above is one entry in this browser's storage on this phone, under the key{' '}
             <strong>louisefit:state</strong>. {presentKeys(localStorage).length} of the app's{' '}
-            {STORAGE_KEYS.length} keys have anything in them right now. The other holds a single
-            date: when the goal celebration last fired. Which reminders have already been shown is
+            {STORAGE_KEYS.length} keys have anything in them right now. The other two hold a single
+            value each, no personal detail: the date the goal celebration last fired, and whether
+            the welcome questions have been answered. Which reminders have already been shown is
             kept inside the main entry, not on its own.
           </p>
           <p className="tiny">

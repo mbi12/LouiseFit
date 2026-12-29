@@ -552,6 +552,96 @@ button {
   color: var(--accent-ink);
 }
 
+/* ── Welcome questions (after the loading screen) ──────── */
+.onboard {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  /* Rides above the keyboard rather than under it, like the sheets do. */
+  padding: 22px 18px calc(22px + env(safe-area-inset-bottom) + var(--kb, 0px));
+  overflow-y: auto;
+  background: radial-gradient(120% 100% at 18% 8%, #ffffff 0%, #fdf0f7 44%, #efe4ff 100%);
+  animation: fade 320ms ease both;
+}
+
+.onboard__card {
+  width: 100%;
+  max-width: 430px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 20px 18px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    0 26px 60px -22px rgba(162, 31, 100, 0.28),
+    0 8px 24px -10px rgba(112, 67, 194, 0.18),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95);
+  animation: rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.onboard__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.onboard__count {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.onboard__skip {
+  border: 0;
+  background: none;
+  padding: 6px 2px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.onboard__title {
+  margin: 2px 0 0;
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.onboard__line {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.onboard__card .field {
+  margin-top: 4px;
+}
+
+.onboard__error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #a21f64;
+}
+
+.onboard__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 /* ── Layout ────────────────────────────────────────────── */
 .main {
   padding: 6px 16px 8px;

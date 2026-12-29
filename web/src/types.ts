@@ -293,6 +293,8 @@ export interface CustomActivity {
 
 export interface Settings {
   name: string;
+  /** Asked once on the welcome screen; optional, shown on Profile, never used to judge her. */
+  age?: number;
   dailyStudyGoal: number;
   remindersEnabled: boolean;
   reminderTime: string;

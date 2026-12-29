@@ -185,6 +185,14 @@ the canvas package.
 
 ## Features
 
+**The welcome questions** — after the loading screen, on a phone that has not been set up, three
+short steps ask for her name and age, then her study goal and water target, then her weekly workout
+and movement targets. Every answer is a real setting the app already uses, prefilled with the
+current defaults, editable afterwards in Profile, and skippable in one tap. Nothing is scored and
+nothing leaves the phone. The answers are remembered with one flag (`louisefit:onboarded`), so the
+questions are asked once — and again only after **Clear all data**, which removes the flag with
+everything else.
+
 **Home** — the greeting and her name in the header, an initial in place of a photo, the date, one
 sentence chosen by the day, today's focus ring against the daily goal, separate study and training
 streaks, this week's totals, today's planned routine with a way into it, the week strip, and recent
@@ -305,8 +313,9 @@ request at all once the app has loaded (the reason it works in flight mode). Und
 **What is on this phone** counts what is actually stored right now — study sessions, workouts,
 sessions with a note, days checked in, habits, assignments, exams, notes, timetable slots,
 subjects, routines, reminders — and marks her name, photo, message and cycle dates as saved or not
-entered. **Where it lives** names the storage key and the two one-date keys the app also writes
-(which reminders have been shown is kept inside the main entry, not in a key of its own). Three
+entered. **Where it lives** names the storage key and the two small keys the app also writes — one
+date, and the flag that remembers the welcome questions were answered (which reminders have been
+shown is kept inside the main entry, not in a key of its own). Three
 buttons under **Delete just this** clear the photo, the message on Home or the cycle dates
 **one at a time**, leaving every entry, her name and everything else intact — the alternative to
 the all-or-nothing "Clear all data". It also admits what it cannot promise: the app is not
@@ -406,7 +415,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 319 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
+npm test           # 327 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -419,7 +428,7 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 319/319 passing across 31 files, including DOM tests that mount the app,
+- `npx vitest run` — 327/327 passing across 32 files, including DOM tests that mount the app,
   start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
   assignment and tick it off, save an exam with a revision topic, write and search a note, add a
   timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break,
@@ -427,7 +436,7 @@ all the same artwork.
   from Progress and from Home, see the cycle day after turning it on, earn a milestone from a real
   entry, acknowledge it once, watch the badge disappear when its entry is deleted, add a photo,
   remove it, write a line from him and switch it on and off Home, and see the name prompt go away
-- `npm run build` — production build + service worker generated (18 precache files, 561 KiB;
+- `npm run build` — production build + service worker generated (18 precache files, 568 KiB;
   363 KiB of JS that gzips to 106, and 40 KiB of CSS that gzips to 9)
 - **Clean-room check** — the shipped archive extracted into an empty directory, `npm ci` (425
   packages, 4 s), then typecheck, the full suite and the production build: all green from a fresh
