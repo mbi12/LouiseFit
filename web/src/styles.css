@@ -483,6 +483,23 @@ button {
   transform: scale(0.94);
 }
 
+/* The header corner is her face, not a generic person glyph — so it uses the
+   same photo, initial and pink as the avatar on Home and on Profile. */
+.icon-btn--avatar {
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--glass-edge);
+  background: linear-gradient(155deg, #ffd9e9, var(--accent));
+  box-shadow: 0 8px 18px rgba(240, 120, 170, 0.28);
+}
+
+.icon-btn__initial {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-ink);
+}
+
 /* ── Layout ────────────────────────────────────────────── */
 .main {
   padding: 6px 16px 8px;

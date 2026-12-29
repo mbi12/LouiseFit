@@ -17,6 +17,10 @@ number in it was produced by a command, not estimated.
   yet". It now opens with the week's two figures as colour tiles and one starting-point card, with
   a button into Study and into Sports; personal bests, training trends, subject split, day-by-day
   and sessions are hidden until the log has something to put in them.
+- *The corner circle* — the top-right header button was a generic person glyph on every screen.
+  It is now her own circle: her photo if she added one in Profile, her initial if she only added a
+  name, and the plain icon before either — the same photo, initial and pink as the avatar on Home
+  and in Profile.
 
 ---
 
@@ -26,7 +30,7 @@ number in it was produced by a command, not estimated.
 cd web
 npm install
 npm run dev        # http://localhost:5173 (hosts on 0.0.0.0)
-npm test           # 317 tests across 31 files
+npm test           # 319 tests across 31 files
 npm run build      # tsc --noEmit && vite build, plus the service worker
 npm run preview    # serve the production build on :4173
 ```
@@ -40,7 +44,7 @@ Deployment is Vercel with the project root set to `web/` and the framework prese
 environment variables, no build settings beyond the default. Icons are regenerated from the emblem
 with `node scripts/make-icons.mjs` (needs `npm i --no-save @napi-rs/canvas`).
 
-**Bundle:** 18 precache files, 560 KiB precached — 364 KiB of JS (107 gzipped), 40 KiB of CSS
+**Bundle:** 18 precache files, 561 KiB precached — 364 KiB of JS (107 gzipped), 40 KiB of CSS
 (9 gzipped), four Rubik subsets at ~18 KiB each, one 44 KiB photograph.
 
 ---
@@ -102,7 +106,7 @@ second-by-second heart-rate data ever land, that trade flips, and the schema ver
 
 ## 5. Test report
 
-`npm test` → **317 passing across 31 files.** No test is skipped, and no test was deleted to make a
+`npm test` → **319 passing across 31 files.** No test is skipped, and no test was deleted to make a
 build green; two were updated when behaviour was deliberately changed (the splash now has to be
 dismissed before reminders fire, and `Sheet` no longer re-runs its open effect).
 
@@ -158,7 +162,7 @@ check on the actual phone.
 
 **Ready for her to use daily, as an installed PWA.** It stores real data safely, survives reloads
 and restores, exports and re-imports without loss, has no network dependency, installs, works
-offline, and has 317 tests behind the parts that can be tested without a screen.
+offline, and has 319 tests behind the parts that can be tested without a screen.
 
 **Not "production-ready" in the commercial sense, and I will not call it that:** it has never been
 run on a physical device by me, it has no crash reporting (because reporting would be a network
