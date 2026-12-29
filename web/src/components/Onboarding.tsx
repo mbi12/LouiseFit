@@ -4,6 +4,7 @@ import { useToast } from './Toast';
 import { Icon } from './Icon';
 import { haptic } from '../haptics';
 import { markOnboarded } from '../onboarding';
+import { STUDY_SUBJECTS } from '../types';
 
 /**
  * The questions after the loading screen, on a phone that has not been set up.
@@ -17,7 +18,7 @@ import { markOnboarded } from '../onboarding';
  * than one that asks once.
  */
 
-const STEPS = ['You', 'Your day', 'Your week'] as const;
+const STEPS = ['You', 'Your subjects', 'Your day', 'Your week'] as const;
 
 /** Whole numbers only, or nothing at all. Empty is allowed: she may not want to say. */
 function toNumber(raw: string): number | null {
@@ -28,11 +29,15 @@ function toNumber(raw: string): number | null {
 }
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
-  const { settings, updateSettings } = useStore();
+  const { settings, updateSettings, addSubject } = useStore();
   const notify = useToast();
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState(settings.name);
+  // Her own subjects, exactly as Study keeps them. The six built-in ones are
+  // always there, so only what she types is held here.
+  const [subjects, setSubjects] = useState<string[]>(settings.subjects);
+  const [draft, setDraft] = useState('');
   const [age, setAge] = useState(settings.age ? String(settings.age) : '');
   const [study, setStudy] = useState(String(settings.dailyStudyGoal));
   const [water, setWater] = useState(String(settings.waterGoal));
@@ -69,6 +74,24 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     const moveValue = toNumber(move);
     if (moveValue !== null) patch.weeklyMoveMinutes = Math.min(moveValue, 1500);
     updateSettings(patch);
+    // Adding is idempotent: a name already there, or one of the built-ins, is a no-op.
+    for (const subject of subjects) addSubject(subject);
+  };
+
+  const addDraft = () => {
+    const clean = draft.trim().slice(0, 30);
+    if (!clean) return;
+    const taken =
+      STUDY_SUBJECTS.some((s) => s.toLowerCase() === clean.toLowerCase()) ||
+      subjects.some((s) => s.toLowerCase() === clean.toLowerCase());
+    if (taken) {
+      notify(`${clean} is already on the list`);
+      setDraft('');
+      return;
+    }
+    setSubjects((list) => [...list, clean]);
+    setDraft('');
+    haptic('light');
   };
 
   const close = (saved: boolean) => {
@@ -91,8 +114,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       cardRef.current?.scrollIntoView?.({ block: 'start' });
       return;
     }
-    if (step === 1) {
-      setStep(2);
+    if (step < STEPS.length - 1) {
+      // A subject she typed but did not add is still an answer: take it.
+      if (step === 1 && draft.trim()) addDraft();
+      setStep(step + 1);
       cardRef.current?.scrollIntoView?.({ block: 'start' });
       return;
     }
@@ -154,6 +179,61 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
         {step === 1 && (
           <>
+            <h2 className="onboard__title">Your subjects</h2>
+            <p className="onboard__line">
+              Add any subject you study — there is no list to choose from. Mathematics, Science,
+              English, History, Geography and Other are always there; these sit beside them, and
+              Study lets you change them later.
+            </p>
+            <div className="onboard__add">
+              <div className="field" style={{ flex: 1 }}>
+                <label className="field__label" htmlFor="onboard-subject">
+                  Add a subject
+                </label>
+                <input
+                  id="onboard-subject"
+                  className="input"
+                  placeholder="e.g. Biology"
+                  maxLength={30}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addDraft();
+                    }
+                  }}
+                />
+              </div>
+              <button type="button" className="btn btn--secondary" onClick={addDraft}>
+                <Icon name="plus" size={16} />
+                Add
+              </button>
+            </div>
+            {subjects.length === 0 ? (
+              <p className="tiny">Nothing added yet — the six built-in subjects are already there.</p>
+            ) : (
+              <div className="chip-row" role="list" aria-label="Your subjects">
+                {subjects.map((subject) => (
+                  <span key={subject} className="chip chip--accent onboard__chip" role="listitem">
+                    {subject}
+                    <button
+                      type="button"
+                      className="onboard__chip-x"
+                      onClick={() => setSubjects((list) => list.filter((s) => s !== subject))}
+                      aria-label={`Remove ${subject}`}
+                    >
+                      <Icon name="close" size={13} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {step === 2 && (
+          <>
             <h2 className="onboard__title">Your day</h2>
             <p className="onboard__line">
               Two targets, in the units the app already counts in. They are yours to set low and
@@ -188,7 +268,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           </>
         )}
 
-        {step === 2 && (
+        {step === 3 && (
           <>
             <h2 className="onboard__title">Your week</h2>
             <p className="onboard__line">
