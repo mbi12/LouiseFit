@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  statuses: write
 
 jobs:
   apk:
@@ -80,6 +81,36 @@ jobs:
           chmod +x android/gradlew
           cd android
           ./gradlew assembleRelease --no-daemon --stacktrace
+
+      # Proof of what came out of the build, readable from the API without
+      # downloading a 4 MB file: size, signature, schemes, entry count, checksum.
+      - name: Verify the APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK=$(ls android/app/build/outputs/apk/release/*.apk)
+          SIZE=$(du -h "$APK" | cut -f1)
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          DEX=$(unzip -l "$APK" | grep -c 'classes.*\.dex' || true)
+          ASSETS=$(unzip -l "$APK" | grep -c 'assets/public/' || true)
+          echo "APK: $APK"
+          echo "size: $SIZE  sha256: $SHA"
+          echo "dex files: $DEX  bundled web files: $ASSETS"
+          unzip -l "$APK" | grep -E 'AndroidManifest|resources.arsc|ic_launcher|splash' | head -20
+          echo "--- signature ---"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APKSIGNER="$BT/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | head -20
+          echo "--- end ---"
+          JSON=$(printf '{"state":"success","context":"apk","description":"%s","target_url":"https://github.com/%s/actions/runs/%s"}' \
+            "$SIZE - signed - ${SHA:0:12}" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+          echo "$JSON" | curl -fsS -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -d @- > /dev/null
+          echo "status posted"
 
       - name: Name the file after the commit
         run: |
