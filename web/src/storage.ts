@@ -38,7 +38,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -58,6 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pomodoro: { ...DEFAULT_POMODORO },
   waterGoal: 8,
   cycle: { ...DEFAULT_CYCLE },
+  seenMilestones: [],
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -172,6 +173,7 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
         ? Math.min(30, Math.max(1, Math.round(num(raw.waterGoal) as number)))
         : base.waterGoal,
     cycle: sanitizeCycle(raw.cycle, base.cycle),
+    seenMilestones: sanitizeKeys(raw.seenMilestones, base.seenMilestones),
     favouriteExercises: sanitizeFavourites(raw.favouriteExercises, base.favouriteExercises),
     exercises: sanitizeExercises(raw.exercises, base.exercises),
     bodyWeightKg: weight(raw.bodyWeightKg) ?? base.bodyWeightKg,
@@ -468,6 +470,20 @@ function sanitizeDashboard(raw: unknown, base: DashboardPrefs): DashboardPrefs {
 const MAX_CUSTOM = 20;
 
 /** Trimmed, de-duplicated, capped strings — she can name 20 things, not 2 000. */
+/** Plain list of ids or keys: trimmed, de-duplicated, capped. */
+function sanitizeKeys(raw: unknown, base: string[]): string[] {
+  if (!Array.isArray(raw)) return base;
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const key = item.trim().slice(0, 60);
+    if (!key || out.includes(key)) continue;
+    out.push(key);
+    if (out.length >= 100) break;
+  }
+  return out;
+}
+
 function sanitizeNames(raw: unknown, base: string[]): string[] {
   if (!Array.isArray(raw)) return base;
   const out: string[] = [];

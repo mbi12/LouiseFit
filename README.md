@@ -268,6 +268,19 @@ ring on the days she planned a routine. **All totals are computed
 from each entry's date** — there are no hard-coded demo values and no all-time sums pretending to
 be weekly ones.
 
+**Milestones** — eighteen statements of things that actually happened, from "First session" to
+"Fifty workouts", "Forty-two kilometres" and "A habit kept". They are worked out from the log every
+time Progress opens, not stored and not awarded for anything she did not do: delete the entry behind
+one and the badge goes with it. Three unearned ones sit under them with how far along she is, and
+there is no expiry and no points — nothing here can be lost. A milestone she has not been told about
+yet is announced once, on Progress, with one button to acknowledge it.
+
+**Long view** — six calendar months of study and training as paired bars, her biggest study month in
+words, and the totals that only exist because she logged something: every study minute, every
+workout, every hour moved, every kilometre, the days with anything on them, the longest run of days
+she has ever had, and habit weeks met. The all-time figures are recomputed from the entries, so
+there is no separate number that can drift.
+
 **Profile** — display name, daily goal, the focus/break/long-break rhythm, reminder toggle with real notification permission
 handling, JSON export, and a clear-all-data action behind a confirmation. Data never leaves the
 device.
@@ -321,6 +334,9 @@ Honest list, because faked functionality is worse than none:
 - ⚠️ **Wellness is what she types in, nothing more.** There is no HealthKit, no watch and no
   sleep sensor: sleep hours and mood are hers to enter. The cycle page is arithmetic on two numbers
   she supplies — it does not predict symptoms and it is not medical advice.
+- ⚠️ **Milestones are statements, not a score.** No points, no levels, no leaderboard, no
+  achievements for opening the app — eighteen real things and the three nearest to being reached.
+  Anything that would rank her against somebody else was left out on purpose.
 - ⚠️ **Study reminders are still reopen-only**, like every other reminder here: an exam
   countdown is visible whenever she opens the app, but it cannot wake her phone.
 - ⚠️ **Her school work starts empty on purpose.** No subjects, exams, assignments, timetable or
@@ -334,7 +350,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 195 tests (logic, feel, restore, motivation, and rendered UI flows)
+npm test           # 220 tests (logic, feel, restore, motivation, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -347,12 +363,13 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 195/195 passing across 18 files, including DOM tests that mount the app,
+- `npx vitest run` — 220/220 passing across 21 files, including DOM tests that mount the app,
   start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
   assignment and tick it off, save an exam with a revision topic, write and search a note, add a
   timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break,
   check in with a mood and a night's sleep, add water and take a glass back, add a habit, tick it
-  from Progress and from Home, and see the cycle day after turning it on
+  from Progress and from Home, see the cycle day after turning it on, earn a milestone from a real
+  entry, acknowledge it once, and watch the badge disappear when its entry is deleted
 - `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
 - Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
   to within 0.01 s, which is why the feel doesn't change between the two screen refresh rates

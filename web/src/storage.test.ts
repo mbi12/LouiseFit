@@ -282,7 +282,7 @@ describe('study data (v8)', () => {
 
   it('gives an older file empty study lists and the default rhythm', () => {
     const s = put({ version: 7 });
-    expect(s.version).toBe(9);
+    expect(s.version).toBe(10);
     expect(s.assignments).toEqual([]);
     expect(s.exams).toEqual([]);
     expect(s.notes).toEqual([]);
@@ -374,7 +374,7 @@ describe('wellness data (v9)', () => {
 
   it('gives an older file nothing to show and the default water goal', () => {
     const s = put({ version: 8 });
-    expect(s.version).toBe(9);
+    expect(s.version).toBe(10);
     expect(s.checkins).toEqual([]);
     expect(s.habits).toEqual([]);
     expect(s.settings.waterGoal).toBe(8);
@@ -456,5 +456,30 @@ describe('wellness data (v9)', () => {
     expect(state.checkins[0].mood).toBe(4); // hers wins
     expect(state.checkins[1].mood).toBe(5); // the day she never wrote is filled in
     expect(state.habits[0].ticks).toEqual(['2026-05-11', '2026-05-12']);
+  });
+});
+
+describe('milestones (v10)', () => {
+  const put = (over: Record<string, unknown>) => {
+    localStorage.setItem('louisefit:state', JSON.stringify({ entries: [], ...over }));
+    return loadState();
+  };
+
+  it('starts with nothing acknowledged and a v9 file upgrades cleanly', () => {
+    const s = put({ version: 9 });
+    expect(s.version).toBe(10);
+    expect(s.settings.seenMilestones).toEqual([]);
+  });
+
+  it('keeps acknowledged ids tidy and drops anything that is not one', () => {
+    const s = put({
+      settings: {
+        seenMilestones: ['first-session', 'first-session', '  first-workout  ', 7, '', 'x'.repeat(100)],
+      },
+    });
+    expect(s.settings.seenMilestones).toHaveLength(3);
+    expect(s.settings.seenMilestones[0]).toBe('first-session');
+    expect(s.settings.seenMilestones[1]).toBe('first-workout');
+    expect(s.settings.seenMilestones[2]).toHaveLength(60);
   });
 });
