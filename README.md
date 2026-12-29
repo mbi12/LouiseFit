@@ -35,6 +35,21 @@ Type is **Rubik**, self-hosted via `@fontsource/rubik` (latin subset only) so it
 offline instead of reaching for Google Fonts. The app icon is generated from
 `web/public/favicon.svg` in the same palette.
 
+### Interface language
+
+The UI is built to read as a native iPhone app rather than a website:
+
+- **A drawn SVG icon set** (`components/Icon.tsx`, 24px grid, 1.7px stroke, rounded caps)
+  instead of emoji, which never render consistently across platforms.
+- **iOS inset grouped lists** — hairline separators, 16px inset, chevrons, 54pt rows.
+- **Glass chrome**: the header and tab bar are translucent with backdrop blur, and honour
+  `env(safe-area-inset-*)` so they sit correctly under the notch and home indicator.
+- **Hero rings** for today's goal, the live timer and the weekly target, instead of plain
+  progress bars.
+- **Bottom sheets** with a grabber, rounded top corners and a spring-in transition.
+- Press states, `prefers-reduced-motion` support, 44pt minimum targets, dynamic type via
+  relative sizing, and `color-scheme: dark` so native controls match.
+
 ## Features
 
 **Home** — greeting with your name and the date, today's focus ring against your daily goal,

@@ -24,7 +24,8 @@ async function openTab(name: RegExp) {
 describe('LouiseFit app', () => {
   it('renders Home with empty states', () => {
     render(<Root />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
+    // Home's header is a greeting, not the word "Home" — that is the iOS-style choice.
+    expect(screen.getByRole('heading', { level: 1, name: /Good (morning|afternoon|evening)/ })).toBeTruthy();
     expect(screen.getByText('Nothing logged yet')).toBeTruthy();
   });
 

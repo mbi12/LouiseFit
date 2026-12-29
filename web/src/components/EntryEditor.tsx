@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Sheet } from './ui';
+import { Icon } from './Icon';
 import { useStore } from '../store';
 import { workoutModeFor, type Entry, type EntryDraft } from '../types';
 
@@ -171,17 +172,18 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
       {error && <p className="error">{error}</p>}
 
       <div className="btn-row">
-        <button type="button" className="btn btn--outline" onClick={onClose}>
+        <button type="button" className="btn btn--secondary" onClick={onClose}>
           Cancel
         </button>
         <button type="button" className="btn btn--primary" onClick={save}>
+          <Icon name="check" size={17} />
           Save changes
         </button>
       </div>
 
       {confirming ? (
         <div className="btn-row">
-          <button type="button" className="btn btn--outline" onClick={() => setConfirming(false)}>
+          <button type="button" className="btn btn--secondary" onClick={() => setConfirming(false)}>
             Keep it
           </button>
           <button
@@ -196,7 +198,12 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
           </button>
         </div>
       ) : (
-        <button type="button" className="btn btn--danger btn--block" onClick={() => setConfirming(true)}>
+        <button
+          type="button"
+          className="btn btn--danger btn--block"
+          onClick={() => setConfirming(true)}
+        >
+          <Icon name="trash" size={17} />
           Delete this entry
         </button>
       )}

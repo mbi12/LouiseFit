@@ -1,66 +1,133 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { Icon, type IconName } from './Icon';
 
-export function Card({
-  children,
+type Tone = 'pink' | 'lavender' | 'peach' | 'muted';
+
+export function Section({
   title,
   action,
-  flush = false,
-  as = 'section',
+  children,
 }: {
-  children: ReactNode;
   title?: string;
   action?: ReactNode;
-  flush?: boolean;
-  as?: 'section' | 'div';
+  children: ReactNode;
 }) {
-  const Tag = as;
   return (
-    <Tag className={flush ? 'card card--flush' : 'card'}>
+    <section className="section">
       {(title || action) && (
-        <div className="card__header">
-          {title && <h2 className="card__title">{title}</h2>}
+        <div className="section__head">
+          {title && <h2 className="section__title">{title}</h2>}
           {action}
         </div>
       )}
       {children}
-    </Tag>
+    </section>
   );
 }
 
-export function Stat({
-  label,
-  value,
-  hint,
-  accent = 'berry',
+export function Card({
+  children,
+  hero = false,
+  tight = false,
 }: {
-  label: string;
-  value: string;
-  hint?: string;
-  accent?: 'berry' | 'lavender' | 'coral';
+  children: ReactNode;
+  hero?: boolean;
+  tight?: boolean;
 }) {
   return (
-    <div className="stat">
-      <span className={`stat__label accent-${accent}`}>{label}</span>
-      <span className="stat__value">{value}</span>
-      {hint && <span className="stat__hint">{hint}</span>}
+    <div
+      className={`card${hero ? ' card--hero' : ''}${tight ? ' card--tight' : ''}`}
+    >
+      {children}
     </div>
   );
 }
 
-export function Empty({
+export function Group({ children }: { children: ReactNode }) {
+  return <div className="group">{children}</div>;
+}
+
+export function Row({
+  icon,
+  tone = 'pink',
   title,
-  body,
-  action,
+  sub,
+  value,
+  valueTone,
+  onClick,
+  chevron = false,
+  accessory,
+  ariaLabel,
 }: {
+  icon?: IconName;
+  tone?: Tone;
   title: string;
-  body: string;
-  action?: ReactNode;
+  sub?: string;
+  value?: string;
+  valueTone?: 'pink' | 'lavender';
+  onClick?: () => void;
+  chevron?: boolean;
+  accessory?: ReactNode;
+  ariaLabel?: string;
+}) {
+  const body = (
+    <>
+      {icon && (
+        <span className={`row__icon${tone !== 'pink' ? ` row__icon--${tone}` : ''}`}>
+          <Icon name={icon} size={17} />
+        </span>
+      )}
+      <span className="row__body">
+        <span className="row__title">{title}</span>
+        {sub && <span className="row__sub">{sub}</span>}
+      </span>
+      {value && (
+        <span className={`row__value${valueTone ? ` row__value--${valueTone}` : ''}`}>
+          {value}
+        </span>
+      )}
+      {accessory}
+      {chevron && (
+        <span className="row__chevron">
+          <Icon name="chevronRight" size={17} />
+        </span>
+      )}
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button type="button" className="row" onClick={onClick} aria-label={ariaLabel}>
+        {body}
+      </button>
+    );
+  }
+  return <div className="row">{body}</div>;
+}
+
+export function Tile({
+  icon,
+  tone = 'pink',
+  label,
+  value,
+  hint,
+}: {
+  icon: IconName;
+  tone?: Tone;
+  label: string;
+  value: string;
+  hint?: string;
 }) {
   return (
-    <div className="empty">
-      <p className="empty__title">{title}</p>
-      <p className="empty__body">{body}</p>
-      {action}
+    <div className="tile">
+      <div className="tile__top">
+        <span className={`tile__chip${tone !== 'pink' ? ` tile__chip--${tone}` : ''}`}>
+          <Icon name={icon} size={17} />
+        </span>
+      </div>
+      <span className="tile__label">{label}</span>
+      <span className="tile__value">{value}</span>
+      {hint && <span className="tile__hint">{hint}</span>}
     </div>
   );
 }
@@ -69,14 +136,17 @@ export function ProgressRing({
   fraction,
   label,
   sub,
-  size = 108,
+  size = 112,
+  tone = 'pink',
+  stroke = 11,
 }: {
   fraction: number;
   label: string;
   sub?: string;
   size?: number;
+  tone?: 'pink' | 'lavender';
+  stroke?: number;
 }) {
-  const stroke = 10;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(1, fraction));
@@ -98,7 +168,7 @@ export function ProgressRing({
         strokeWidth={stroke}
       />
       <circle
-        className="ring__value"
+        className={`ring__value${tone === 'lavender' ? ' ring__value--lavender' : ''}`}
         cx={size / 2}
         cy={size / 2}
         r={r}
@@ -112,10 +182,10 @@ export function ProgressRing({
       <text
         className="ring__text"
         x="50%"
-        y={sub ? '47%' : '52%'}
+        y={sub ? '46%' : '52%'}
         textAnchor="middle"
         dominantBaseline="middle"
-        fontSize={size * 0.2}
+        fontSize={size * 0.21}
       >
         {label}
       </text>
@@ -123,10 +193,10 @@ export function ProgressRing({
         <text
           className="ring__sub"
           x="50%"
-          y="63%"
+          y="62%"
           textAnchor="middle"
           dominantBaseline="middle"
-          fontSize={size * 0.105}
+          fontSize={size * 0.1}
         >
           {sub}
         </text>
@@ -144,13 +214,16 @@ export function WeekBars({
   return (
     <div className="bars" role="img" aria-label="Study minutes per day this week">
       {data.map((d, i) => (
-        <div key={`${d.label}-${i}`} className={`bars__col${d.isToday ? ' bars__col--today' : ''}`}>
+        <div
+          key={`${d.label}-${i}`}
+          className={`bars__col${d.isToday ? ' bars__col--today' : ''}`}
+        >
           <div className="bars__track">
             <div
               className="bars__fill"
               style={{
-                height: d.value === 0 ? '3px' : `${Math.max(6, (d.value / max) * 100)}%`,
-                opacity: d.value === 0 ? 0.35 : 1,
+                height: d.value === 0 ? '3px' : `${Math.max(7, (d.value / max) * 100)}%`,
+                opacity: d.value === 0 ? 0.3 : 1,
               }}
               title={`${d.label}: ${d.value} min`}
             />
@@ -209,7 +282,7 @@ export function Stepper({
   const id = useId();
   return (
     <div className="stepper">
-      <label className="field__label" htmlFor={id}>
+      <label className="stepper__label" htmlFor={id}>
         {label}
       </label>
       <div className="stepper__controls">
@@ -220,7 +293,7 @@ export function Stepper({
           disabled={value <= min}
           aria-label={`Decrease ${label}`}
         >
-          −
+          <Icon name="minus" size={17} />
         </button>
         <output className="stepper__value" id={id} aria-live="polite">
           {format(value)}
@@ -232,7 +305,7 @@ export function Stepper({
           disabled={value >= max}
           aria-label={`Increase ${label}`}
         >
-          +
+          <Icon name="plus" size={17} />
         </button>
       </div>
     </div>
@@ -278,10 +351,11 @@ export function Sheet({
         tabIndex={-1}
         ref={ref}
       >
+        <div className="sheet__grabber" aria-hidden="true" />
         <div className="sheet__header">
           <h2 className="sheet__title">{title}</h2>
           <button type="button" className="sheet__close" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" size={16} />
           </button>
         </div>
         {children}
@@ -310,5 +384,28 @@ export function Switch({
     >
       <span className="switch__knob" />
     </button>
+  );
+}
+
+export function Empty({
+  icon = 'sparkle',
+  title,
+  body,
+  action,
+}: {
+  icon?: IconName;
+  title: string;
+  body: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <span className="empty__icon">
+        <Icon name={icon} size={21} />
+      </span>
+      <p className="empty__title">{title}</p>
+      <p className="empty__body">{body}</p>
+      {action}
+    </div>
   );
 }

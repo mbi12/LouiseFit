@@ -1,13 +1,9 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { Card, Empty, Stepper } from '../components/ui';
+import { Card, Empty, Group, Row, Section, Stepper, Tile } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import {
-  formatDayLabel,
-  formatMinutes,
-  formatTimeOfDay,
-  weekRange,
-} from '../date';
+import { formatDayLabel, formatTimeOfDay, weekRange } from '../date';
 import { summaryLine, workoutCount, workoutMinutes } from '../logic';
 import { WORKOUT_ACTIVITIES, workoutModeFor, type Entry } from '../types';
 
@@ -53,135 +49,138 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
     if (!err) {
       notify(`Saved ${activity}`);
       setNotes('');
+      setDistance('');
     }
   }
 
   return (
     <>
-      <Card title="Log a workout">
-        <div className="chip-row" role="group" aria-label="Activity">
-          {WORKOUT_ACTIVITIES.map((a) => (
-            <button
-              key={a}
-              type="button"
-              className="chip"
-              aria-pressed={activity === a}
-              onClick={() => {
-                setActivity(a);
-                setError(null);
-              }}
-            >
-              {a}
-            </button>
-          ))}
-        </div>
-
-        {mode === 'strength' ? (
-          <>
-            <Stepper label="Sets / rounds" value={sets} onChange={setSets} min={1} max={50} />
-            <Stepper label="Reps / count" value={reps} onChange={setReps} min={1} max={200} step={2} />
-          </>
-        ) : (
-          <>
-            <Stepper
-              label="Duration"
-              value={minutes}
-              onChange={setMinutes}
-              min={5}
-              max={300}
-              step={5}
-              format={(v) => `${v} min`}
-            />
-            <div className="field">
-              <label className="field__label" htmlFor="distance">
-                Distance in km (optional)
-              </label>
-              <input
-                id="distance"
-                className="input"
-                inputMode="decimal"
-                placeholder="e.g. 3.5"
-                value={distance}
-                onChange={(e) => setDistance(e.target.value.replace(/[^0-9.]/g, ''))}
-              />
-            </div>
-          </>
-        )}
-
-        <div className="field">
-          <label className="field__label" htmlFor="notes">
-            Notes (optional)
-          </label>
-          <input
-            id="notes"
-            className="input"
-            placeholder="How did it feel?"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            maxLength={140}
-          />
-        </div>
-
-        {error && <p className="error">{error}</p>}
-
-        <button type="button" className="btn btn--primary btn--block" onClick={save}>
-          Save workout
-        </button>
-      </Card>
-
-      <Card>
-        <div className="stat-grid">
-          <div className="stat">
-            <span className="stat__label accent-berry">Workouts this week</span>
-            <span className="stat__value">{weekWorkouts}</span>
+      <Section>
+        <Card hero>
+          <div className="row-between">
+            <span className="hero__label">Log a workout</span>
+            <span className="tiny">{mode === 'cardio' ? 'Cardio' : 'Strength'}</span>
           </div>
-          <div className="stat">
-            <span className="stat__label accent-coral">Minutes moved</span>
-            <span className="stat__value">{weekMoveMin}</span>
-            <span className="stat__hint">Cardio only — strength is counted by sets.</span>
-          </div>
-        </div>
-      </Card>
 
-      <Card title="Workout history" flush>
-        {history.length === 0 ? (
-          <Empty
-            title="No workouts yet"
-            body="Pick an activity above and save your first session."
-          />
-        ) : (
-          <div className="list">
-            {history.map((e) => (
+          <div className="chip-row" role="group" aria-label="Activity">
+            {WORKOUT_ACTIVITIES.map((a) => (
               <button
-                key={e.id}
+                key={a}
                 type="button"
-                className="list__item"
-                onClick={() => onEditEntry(e)}
-                aria-label={`Edit ${e.title} workout`}
+                className="chip"
+                aria-pressed={activity === a}
+                onClick={() => {
+                  setActivity(a);
+                  setError(null);
+                }}
               >
-                <span className="list__icon list__icon--workout" aria-hidden="true">
-                  🏅
-                </span>
-                <span className="list__body">
-                  <span className="list__title">{e.title}</span>
-                  <span className="list__meta">
-                    {formatDayLabel(new Date(e.date))} · {formatTimeOfDay(e.date)}
-                    {e.notes ? ` · ${e.notes}` : ''}
-                  </span>
-                </span>
-                <span className="list__value accent-berry">{summaryLine(e)}</span>
+                {a}
               </button>
             ))}
           </div>
-        )}
-      </Card>
 
-      {history.length > 0 && (
-        <p className="tiny" style={{ textAlign: 'center' }}>
-          Total logged: {history.length} workouts ·{' '}
-          {formatMinutes(history.reduce((s, e) => s + (e.minutes ?? 0), 0))} of cardio
-        </p>
-      )}
+          {mode === 'strength' ? (
+            <>
+              <Stepper label="Sets / rounds" value={sets} onChange={setSets} min={1} max={50} />
+              <Stepper label="Reps / count" value={reps} onChange={setReps} min={1} max={200} step={2} />
+            </>
+          ) : (
+            <>
+              <Stepper
+                label="Duration"
+                value={minutes}
+                onChange={setMinutes}
+                min={5}
+                max={300}
+                step={5}
+                format={(v) => `${v} min`}
+              />
+              <div className="field">
+                <label className="field__label" htmlFor="distance">
+                  Distance in km (optional)
+                </label>
+                <input
+                  id="distance"
+                  className="input"
+                  inputMode="decimal"
+                  placeholder="e.g. 3.5"
+                  value={distance}
+                  onChange={(e) => setDistance(e.target.value.replace(/[^0-9.]/g, ''))}
+                />
+              </div>
+            </>
+          )}
+
+          <div className="field">
+            <label className="field__label" htmlFor="notes">
+              Notes (optional)
+            </label>
+            <input
+              id="notes"
+              className="input"
+              placeholder="How did it feel?"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={140}
+            />
+          </div>
+
+          {error && <p className="error">{error}</p>}
+
+          <button type="button" className="btn btn--primary btn--block" onClick={save}>
+            <Icon name="check" size={18} />
+            Save workout
+          </button>
+        </Card>
+      </Section>
+
+      <Section title="This week">
+        <div className="grid-2">
+          <Tile
+            icon="dumbbell"
+            label="Workouts"
+            value={String(weekWorkouts)}
+            hint={weekWorkouts === 0 ? 'None yet' : 'Sessions logged'}
+          />
+          <Tile
+            icon="timer"
+            tone="peach"
+            label="Minutes moved"
+            value={String(weekMoveMin)}
+            hint="Cardio only"
+          />
+        </div>
+      </Section>
+
+      <Section title="Workout history">
+        {history.length === 0 ? (
+          <Card>
+            <Empty
+              icon="dumbbell"
+              title="No workouts yet"
+              body="Pick an activity above and save your first session."
+            />
+          </Card>
+        ) : (
+          <Group>
+            {history.map((e) => (
+              <Row
+                key={e.id}
+                icon="dumbbell"
+                title={e.title}
+                sub={`${formatDayLabel(new Date(e.date))} · ${formatTimeOfDay(e.date)}${
+                  e.notes ? ` · ${e.notes}` : ''
+                }`}
+                value={summaryLine(e)}
+                valueTone="pink"
+                chevron
+                onClick={() => onEditEntry(e)}
+                ariaLabel={`Edit ${e.title} workout`}
+              />
+            ))}
+          </Group>
+        )}
+      </Section>
     </>
   );
 }

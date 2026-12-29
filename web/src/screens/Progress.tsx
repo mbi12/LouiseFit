@@ -1,13 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
-import { Card, Empty, ProgressRing, Stat, WeekBars } from '../components/ui';
-import {
-  formatDayLabel,
-  formatMinutes,
-  weekLabel,
-  weekRange,
-  weekdayLong,
-} from '../date';
+import { Card, Empty, Group, ProgressRing, Row, Section, Tile, WeekBars } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { formatDayLabel, formatMinutes, weekLabel, weekRange, weekdayLong } from '../date';
 import {
   dayBuckets,
   goalFraction,
@@ -28,150 +23,158 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   const weekWorkouts = workoutCount(entries, range);
   const weekMove = workoutMinutes(entries, range);
   const weekTarget = settings.dailyStudyGoal * 7;
+  const fraction = goalFraction(weekStudy, weekTarget);
   const activeDays = buckets.filter((b) => b.studyMin > 0 || b.workouts > 0).length;
+
+  const sessions = entries
+    .filter((e) => {
+      const t = new Date(e.date).getTime();
+      return t >= range.start.getTime() && t < range.end.getTime();
+    })
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  const dayFormatter = (d: Date) =>
+    d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
   return (
     <>
-      <Card>
-        <div className="week-nav">
-          <button
-            type="button"
-            className="week-nav__btn"
-            onClick={() => setWeekOffset((w) => w - 1)}
-            aria-label="Previous week"
-          >
-            ‹
-          </button>
-          <span className="week-nav__label">{weekLabel(weekOffset)}</span>
-          <button
-            type="button"
-            className="week-nav__btn"
-            onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}
-            disabled={weekOffset >= 0}
-            aria-label="Next week"
-          >
-            ›
-          </button>
-        </div>
-        <p className="tiny">
-          {range.start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} –{' '}
-          {new Date(range.end.getTime() - 1).toLocaleDateString(undefined, {
-            day: 'numeric',
-            month: 'short',
-          })}
-        </p>
-      </Card>
+      <Section>
+        <Card tight>
+          <div className="week">
+            <button
+              type="button"
+              className="week__btn"
+              onClick={() => setWeekOffset((w) => w - 1)}
+              aria-label="Previous week"
+            >
+              <Icon name="chevronLeft" size={18} />
+            </button>
+            <div className="week__meta">
+              <span className="week__label">{weekLabel(weekOffset)}</span>
+              <span className="week__range">
+                {dayFormatter(range.start)} – {dayFormatter(new Date(range.end.getTime() - 1))}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="week__btn"
+              onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}
+              disabled={weekOffset >= 0}
+              aria-label="Next week"
+            >
+              <Icon name="chevronRight" size={18} />
+            </button>
+          </div>
+        </Card>
+      </Section>
 
-      <Card>
-        <div className="stat-grid">
-          <Stat
+      <Section title="Totals">
+        <div className="grid-2">
+          <Tile
+            icon="book"
+            tone="lavender"
             label="Study"
             value={formatMinutes(weekStudy)}
             hint={`${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`}
-            accent="lavender"
           />
-          <Stat
+          <Tile
+            icon="dumbbell"
             label="Workouts"
             value={String(weekWorkouts)}
-            hint={weekMove > 0 ? `${weekMove} min moved` : 'Sets and reps logged'}
-            accent="berry"
+            hint={weekMove > 0 ? `${weekMove} min moved` : 'Sets and reps'}
           />
         </div>
-      </Card>
+      </Section>
 
-      <Card title="Study balance">
-        <div className="row row--between">
-          <ProgressRing
-            fraction={goalFraction(weekStudy, weekTarget)}
-            label={`${Math.round(goalFraction(weekStudy, weekTarget) * 100)}%`}
-            sub={`of ${formatMinutes(weekTarget)}`}
-            size={96}
-          />
-          <div className="stack" style={{ flex: 1 }}>
-            <p className="muted" style={{ margin: 0 }}>
-              Weekly target is your daily goal × 7.
-            </p>
-            <p className="tiny">
-              {weekStudy >= weekTarget
-                ? 'Target met. Nice work.'
-                : `${formatMinutes(weekTarget - weekStudy)} left this week.`}
-            </p>
+      <Section title="Study balance">
+        <Card>
+          <div className="hero">
+            <ProgressRing
+              fraction={fraction}
+              label={`${Math.round(fraction * 100)}%`}
+              sub={`of ${formatMinutes(weekTarget)}`}
+              size={96}
+              tone="lavender"
+            />
+            <div className="hero__meta">
+              <span className="hero__value">{formatMinutes(weekStudy)}</span>
+              <span className="hero__note">
+                {weekStudy >= weekTarget
+                  ? 'Weekly target met. Nice work.'
+                  : `${formatMinutes(weekTarget - weekStudy)} left of your weekly target.`}
+              </span>
+            </div>
           </div>
-        </div>
-        <WeekBars data={buckets.map((b) => ({ label: b.label, value: b.studyMin, isToday: b.isToday }))} />
-        <p className="tiny">
-          Bars show study minutes. Totals are calculated from each entry's date — nothing is
-          hard-coded.
-        </p>
-      </Card>
-
-      <Card title="Day by day" flush>
-        {activeDays === 0 ? (
-          <Empty
-            title="Nothing recorded this week"
-            body="Log a study session or a workout and the breakdown appears here."
+          <WeekBars
+            data={buckets.map((b) => ({ label: b.label, value: b.studyMin, isToday: b.isToday }))}
           />
+          <p className="tiny">
+            Target is your daily goal × 7. Every number here is calculated from the date on each
+            entry — nothing is hard-coded.
+          </p>
+        </Card>
+      </Section>
+
+      <Section title="Day by day">
+        {activeDays === 0 ? (
+          <Card>
+            <Empty
+              icon="calendar"
+              title="Nothing recorded this week"
+              body="Log a study session or a workout and the breakdown appears here."
+            />
+          </Card>
         ) : (
-          <div className="list">
+          <Group>
             {buckets
               .filter((b) => b.studyMin > 0 || b.workouts > 0)
-              .map((b) => (
-                <div key={b.date.toISOString()} className="list__item">
-                  <span className="list__body">
-                    <span className="list__title">
-                      {weekdayLong(b.date)}
-                      {b.isToday ? ' · today' : ''}
-                    </span>
-                    <span className="list__meta">{formatDayLabel(b.date)}</span>
-                  </span>
-                  <span className="list__value">
-                    {b.studyMin > 0 && <span className="accent-lavender">{b.studyMin} min </span>}
-                    {b.workouts > 0 && (
-                      <span className="accent-berry">
-                        {b.workouts} {b.workouts === 1 ? 'workout' : 'workouts'}
-                      </span>
-                    )}
-                  </span>
-                </div>
-              ))}
-          </div>
+              .map((b) => {
+                const bits: string[] = [];
+                if (b.studyMin > 0) bits.push(`${b.studyMin} min study`);
+                if (b.workouts > 0)
+                  bits.push(`${b.workouts} ${b.workouts === 1 ? 'workout' : 'workouts'}`);
+                return (
+                  <Row
+                    key={b.date.toISOString()}
+                    icon="calendar"
+                    tone={b.isToday ? 'pink' : 'muted'}
+                    title={`${weekdayLong(b.date)}${b.isToday ? ' · today' : ''}`}
+                    sub={formatDayLabel(b.date)}
+                    value={bits.join(' · ')}
+                  />
+                );
+              })}
+          </Group>
         )}
-      </Card>
+      </Section>
 
-      <Card title="This week's sessions" flush>
-        {weekStudy === 0 && weekWorkouts === 0 ? (
-          <Empty title="No sessions in this week" body="Try switching weeks with the arrows above." />
+      <Section title="Sessions">
+        {sessions.length === 0 ? (
+          <Card>
+            <Empty
+              icon="flag"
+              title="No sessions in this week"
+              body="Use the arrows above to move between weeks."
+            />
+          </Card>
         ) : (
-          <div className="list">
-            {entries
-              .filter((e) => {
-                const t = new Date(e.date).getTime();
-                return t >= range.start.getTime() && t < range.end.getTime();
-              })
-              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-              .map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="list__item"
-                  onClick={() => onEditEntry(e)}
-                  aria-label={`Edit ${e.title}`}
-                >
-                  <span className={`list__icon list__icon--${e.kind}`} aria-hidden="true">
-                    {e.kind === 'study' ? '📕' : '🏅'}
-                  </span>
-                  <span className="list__body">
-                    <span className="list__title">{e.title}</span>
-                    <span className="list__meta">{formatDayLabel(new Date(e.date))}</span>
-                  </span>
-                  <span className="list__value">
-                    {e.kind === 'study' ? `${e.minutes ?? 0} min` : 'Workout'}
-                  </span>
-                </button>
-              ))}
-          </div>
+          <Group>
+            {sessions.map((e) => (
+              <Row
+                key={e.id}
+                icon={e.kind === 'study' ? 'book' : 'dumbbell'}
+                tone={e.kind === 'study' ? 'lavender' : 'pink'}
+                title={e.title}
+                sub={formatDayLabel(new Date(e.date))}
+                value={e.kind === 'study' ? `${e.minutes ?? 0} min` : 'Workout'}
+                chevron
+                onClick={() => onEditEntry(e)}
+                ariaLabel={`Edit ${e.title}`}
+              />
+            ))}
+          </Group>
         )}
-      </Card>
+      </Section>
     </>
   );
 }

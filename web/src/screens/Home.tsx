@@ -1,20 +1,9 @@
 import { useStore } from '../store';
-import { Card, Empty, ProgressRing, Stat } from '../components/ui';
+import { Card, Empty, Group, ProgressRing, Row, Section, Tile } from '../components/ui';
+import { Icon } from '../components/Icon';
 import type { TabKey } from '../components/TabBar';
-import {
-  dayRange,
-  formatDayLabel,
-  formatMinutes,
-  formatTimeOfDay,
-  greeting,
-  weekRange,
-} from '../date';
-import {
-  goalFraction,
-  recentEntries,
-  studyMinutes,
-  workoutCount,
-} from '../logic';
+import { dayRange, formatDayLabel, formatMinutes, formatTimeOfDay, weekRange } from '../date';
+import { goalFraction, recentEntries, studyMinutes, workoutCount } from '../logic';
 import type { Entry } from '../types';
 
 export function HomeScreen({
@@ -34,121 +23,113 @@ export function HomeScreen({
   const weekStudy = studyMinutes(entries, week);
   const weekWorkouts = workoutCount(entries, week);
   const recent = recentEntries(entries, 4);
-  const name = settings.name.trim();
+  const goal = settings.dailyStudyGoal;
+  const fraction = goalFraction(todayStudy, goal);
+  const remaining = Math.max(0, goal - todayStudy);
+
+  const note =
+    todayStudy === 0
+      ? `Goal is ${formatMinutes(goal)} today — a short session still counts.`
+      : remaining === 0
+        ? 'Goal reached. Anything more is a bonus.'
+        : `${formatMinutes(remaining)} left of today's goal.`;
 
   return (
     <>
-      <Card>
-        <div className="row row--between">
-          <div className="stack">
-            <p className="muted" style={{ fontWeight: 600 }}>
-              {greeting(today)}
-              {name ? `, ${name}` : ''}
-            </p>
-            <p className="tiny">
-              {today.toLocaleDateString(undefined, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}
-            </p>
+      <Section>
+        <Card hero>
+          <div className="hero">
+            <ProgressRing
+              fraction={fraction}
+              label={`${Math.round(fraction * 100)}%`}
+              sub={`${todayStudy}/${goal}`}
+              size={104}
+            />
+            <div className="hero__meta">
+              <span className="hero__label">Today&rsquo;s focus</span>
+              <span className="hero__value">{formatMinutes(todayStudy)}</span>
+              <span className="hero__note">{note}</span>
+            </div>
           </div>
-          <ProgressRing
-            fraction={goalFraction(todayStudy, settings.dailyStudyGoal)}
-            label={`${Math.round(goalFraction(todayStudy, settings.dailyStudyGoal) * 100)}%`}
-            sub={`${todayStudy}/${settings.dailyStudyGoal} min`}
-            size={86}
-          />
-        </div>
-        <p className="tiny">
-          {todayStudy === 0
-            ? `Your goal today is ${formatMinutes(settings.dailyStudyGoal)}. A short session still counts.`
-            : todayStudy >= settings.dailyStudyGoal
-              ? 'Goal reached today — anything else is a bonus.'
-              : `${formatMinutes(settings.dailyStudyGoal - todayStudy)} to go on today's goal.`}
-        </p>
-      </Card>
+        </Card>
+      </Section>
 
-      <Card>
-        <div className="stat-grid">
-          <Stat
-            label="Focus this week"
-            value={formatMinutes(weekStudy)}
-            hint={`${todayStudy} min today`}
-            accent="lavender"
-          />
-          <Stat
-            label="Workouts this week"
-            value={String(weekWorkouts)}
-            hint={`${todayWorkouts} today`}
-            accent="berry"
-          />
-        </div>
-      </Card>
-
-      <Card title="Quick actions">
-        <div className="btn-row">
+      <Section title="Quick actions">
+        <div className="quick">
           <button
             type="button"
-            className="btn btn--lavender"
+            className="quick__tile quick__tile--lavender"
             onClick={() => onNavigate('study')}
           >
-            📚 Start focus
+            <span className="quick__icon">
+              <Icon name="play" size={18} />
+            </span>
+            <span className="quick__label">Start focus</span>
+            <span className="quick__hint">Timer or manual</span>
           </button>
           <button
             type="button"
-            className="btn btn--primary"
+            className="quick__tile quick__tile--pink"
             onClick={() => onNavigate('sports')}
           >
-            🏃 Log workout
+            <span className="quick__icon">
+              <Icon name="dumbbell" size={18} />
+            </span>
+            <span className="quick__label">Log workout</span>
+            <span className="quick__hint">Sets, reps or cardio</span>
           </button>
         </div>
-      </Card>
+      </Section>
 
-      <Card
+      <Section title="This week">
+        <div className="grid-2">
+          <Tile
+            icon="book"
+            tone="lavender"
+            label="Focus"
+            value={formatMinutes(weekStudy)}
+            hint={`${todayStudy} min today`}
+          />
+          <Tile
+            icon="dumbbell"
+            label="Workouts"
+            value={String(weekWorkouts)}
+            hint={`${todayWorkouts} today`}
+          />
+        </div>
+      </Section>
+
+      <Section
         title="Recent activity"
         action={
-          entries.length > 0 ? (
-            <span className="tiny">{entries.length} logged</span>
-          ) : undefined
+          entries.length > 0 ? <span className="section__action">{entries.length} logged</span> : undefined
         }
-        flush
       >
         {recent.length === 0 ? (
-          <Empty
-            title="Nothing logged yet"
-            body="Your study sessions and workouts will appear here once you log your first one."
-          />
+          <Card>
+            <Empty
+              title="Nothing logged yet"
+              body="Your study sessions and workouts will appear here once you log your first one."
+            />
+          </Card>
         ) : (
-          <div className="list">
+          <Group>
             {recent.map((e) => (
-              <button
+              <Row
                 key={e.id}
-                type="button"
-                className="list__item"
+                icon={e.kind === 'study' ? 'book' : 'dumbbell'}
+                tone={e.kind === 'study' ? 'lavender' : 'pink'}
+                title={e.title}
+                sub={`${formatDayLabel(new Date(e.date))} · ${formatTimeOfDay(e.date)}`}
+                value={e.kind === 'study' ? `${e.minutes ?? 0} min` : 'Logged'}
+                chevron
                 onClick={() => onEditEntry(e)}
-                aria-label={`Edit ${e.title}, ${formatDayLabel(new Date(e.date))}`}
-              >
-                <span
-                  className={`list__icon list__icon--${e.kind}`}
-                  aria-hidden="true"
-                >
-                  {e.kind === 'study' ? '📕' : '🏅'}
-                </span>
-                <span className="list__body">
-                  <span className="list__title">{e.title}</span>
-                  <span className="list__meta">
-                    {formatDayLabel(new Date(e.date))} · {formatTimeOfDay(e.date)}
-                  </span>
-                </span>
-                <span className="list__value">
-                  {e.kind === 'study' ? `${e.minutes ?? 0} min` : 'Logged'}
-                </span>
-              </button>
+                ariaLabel={`Edit ${e.title}, ${formatDayLabel(new Date(e.date))}`}
+              />
             ))}
-          </div>
+          </Group>
         )}
-      </Card>
+      </Section>
     </>
   );
 }

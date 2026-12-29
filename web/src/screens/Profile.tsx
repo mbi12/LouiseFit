@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../store';
-import { Card, Stepper, Switch } from '../components/ui';
+import { Card, Group, Row, Section, Stepper, Switch } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { dayRange } from '../date';
 import { studyMinutes } from '../logic';
@@ -59,125 +60,185 @@ export function ProfileScreen() {
     notify('Reminder on');
   }
 
+  const initial = (settings.name.trim() || 'L').slice(0, 1).toUpperCase();
+
   return (
     <>
-      <Card title="Your details">
-        <div className="field">
-          <label className="field__label" htmlFor="name">
-            Display name
-          </label>
-          <input
-            id="name"
-            className="input"
-            placeholder="Your first name"
-            value={settings.name}
-            maxLength={40}
-            onChange={(e) => updateSettings({ name: e.target.value })}
-          />
-        </div>
-        <p className="tiny">Used only for the greeting on Home. Stored on this device.</p>
-      </Card>
+      <Section>
+        <Card>
+          <div className="row-between">
+            <div className="row" style={{ gap: 14 }}>
+              <span
+                className="avatar"
+                aria-hidden="true"
+                style={{
+                  width: 54,
+                  height: 54,
+                  borderRadius: 18,
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: 22,
+                  fontWeight: 600,
+                  color: '#2a0f1e',
+                  background: 'linear-gradient(160deg, #ffc2d8, #ffb0cd)',
+                  boxShadow: '0 0 22px rgba(255,176,205,.3)',
+                }}
+              >
+                {initial}
+              </span>
+              <div className="stack">
+                <span className="row__title">{settings.name.trim() || 'Your space'}</span>
+                <span className="row__sub">Study · Move · Grow</span>
+              </div>
+            </div>
+          </div>
 
-      <Card title="Study goal">
-        <Stepper
-          label="Daily focus goal"
-          value={settings.dailyStudyGoal}
-          onChange={(v) => updateSettings({ dailyStudyGoal: v })}
-          min={5}
-          max={600}
-          step={5}
-          format={(v) => `${v} min`}
-        />
-        <p className="tiny">Weekly targets on Progress are this goal × 7.</p>
-      </Card>
+          <div className="field">
+            <label className="field__label" htmlFor="name">
+              Display name
+            </label>
+            <input
+              id="name"
+              className="input"
+              placeholder="Your first name"
+              value={settings.name}
+              maxLength={40}
+              onChange={(e) => updateSettings({ name: e.target.value })}
+            />
+          </div>
+          <p className="tiny">Used for the greeting on Home, and stored only on this device.</p>
+        </Card>
+      </Section>
 
-      <Card title="Reminders">
-        <div className="goal-row">
-          <span>Evening study reminder</span>
-          <Switch
-            checked={settings.remindersEnabled}
-            onChange={(v) => void toggleReminders(v)}
-            label="Evening study reminder"
+      <Section title="Daily goal">
+        <Card tight>
+          <Stepper
+            label="Focus per day"
+            value={settings.dailyStudyGoal}
+            onChange={(v) => updateSettings({ dailyStudyGoal: v })}
+            min={5}
+            max={600}
+            step={5}
+            format={(v) => `${v} min`}
           />
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor="reminder-time">
-            Reminder time
-          </label>
-          <input
-            id="reminder-time"
-            className="input"
-            type="time"
-            value={settings.reminderTime}
-            onChange={(e) => updateSettings({ reminderTime: e.target.value })}
-          />
-        </div>
-        <p className="note">
-          Limited by iOS: an installed web app cannot fire a notification while it is closed
-          unless it has a push server. This reminder appears the next time you open LouiseFit
-          after your reminder time, if you have not hit your goal. {permission === 'denied'
-            ? 'Notifications are currently blocked in iOS Settings.'
-            : ''}
-        </p>
-      </Card>
+          <p className="tiny">Weekly targets on Progress are this goal × 7.</p>
+        </Card>
+      </Section>
 
-      <Card title="Your data">
-        <p className="muted" style={{ margin: 0 }}>
-          Everything you log stays in this browser on this device. There is no account, no server
-          and no analytics.
-        </p>
-        <div className="btn-row">
-          <button type="button" className="btn btn--outline" onClick={exportData}>
-            Export JSON
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost"
+      <Section title="Reminders">
+        <Card tight>
+          <div className="row-between">
+            <div className="row" style={{ gap: 10 }}>
+              <span className="row__icon">
+                <Icon name="bell" size={17} />
+              </span>
+              <span className="row__title">Evening reminder</span>
+            </div>
+            <Switch
+              checked={settings.remindersEnabled}
+              onChange={(v) => void toggleReminders(v)}
+              label="Evening study reminder"
+            />
+          </div>
+
+          <div className="field">
+            <label className="field__label" htmlFor="reminder-time">
+              Reminder time
+            </label>
+            <input
+              id="reminder-time"
+              className="input"
+              type="time"
+              value={settings.reminderTime}
+              onChange={(e) => updateSettings({ reminderTime: e.target.value })}
+            />
+          </div>
+
+          <p className="note">
+            iOS limitation: an installed web app cannot fire a notification while it is closed
+            without a push server. This reminder appears the next time you open LouiseFit after
+            your reminder time, if you are behind your goal.
+            {permission === 'denied' ? ' Notifications are currently blocked in iOS Settings.' : ''}
+          </p>
+        </Card>
+      </Section>
+
+      <Section title="Your data">
+        <Group>
+          <Row
+            icon="download"
+            tone="muted"
+            title="Export JSON"
+            sub="Save a copy of everything"
+            chevron
             onClick={() => {
               exportData();
-              notify('Backup started');
+              notify('Backup downloaded');
             }}
-          >
-            Back up first
-          </button>
-        </div>
-        {confirmClear ? (
-          <div className="btn-row">
-            <button type="button" className="btn btn--outline" onClick={() => setConfirmClear(false)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="btn btn--danger"
-              onClick={() => {
-                clearAllData();
-                setConfirmClear(false);
-                notify('All data cleared');
-              }}
-            >
-              Delete everything
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="btn btn--danger btn--block"
+          />
+          <Row
+            icon="lock"
+            tone="muted"
+            title="Private on this device"
+            sub="No account, no server, no analytics"
+          />
+          <Row
+            icon="trash"
+            tone="peach"
+            title="Clear all data"
+            sub={`${entries.length} entries stored`}
+            chevron
             onClick={() => setConfirmClear(true)}
-          >
-            Clear all data
-          </button>
-        )}
-      </Card>
+          />
+        </Group>
 
-      <Card title="Add to Home Screen">
-        <p className="muted" style={{ margin: 0 }}>
-          In Safari, tap the Share button, then <strong>Add to Home Screen</strong>. LouiseFit then
-          opens full screen with its own icon and works offline.
-        </p>
-        <p className="tiny">
-          LouiseFit 1.0 · {entries.length} entries stored · built as a PWA
-        </p>
-      </Card>
+        {confirmClear && (
+          <Card tight>
+            <p className="muted" style={{ margin: 0 }}>
+              This deletes every entry and resets your goal. It cannot be undone.
+            </p>
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setConfirmClear(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn--danger btn--sm"
+                onClick={() => {
+                  clearAllData();
+                  setConfirmClear(false);
+                  notify('All data cleared');
+                }}
+              >
+                Delete everything
+              </button>
+            </div>
+          </Card>
+        )}
+      </Section>
+
+      <Section title="Install">
+        <Card tight>
+          <div className="row-between">
+            <div className="row" style={{ gap: 10 }}>
+              <span className="row__icon row__icon--lavender">
+                <Icon name="sparkle" size={17} />
+              </span>
+              <div className="stack">
+                <span className="row__title">Add to Home Screen</span>
+                <span className="row__sub">Safari → Share → Add to Home Screen</span>
+              </div>
+            </div>
+          </div>
+          <p className="tiny">
+            LouiseFit 1.0 · {entries.length} entries · works offline once installed
+          </p>
+        </Card>
+      </Section>
     </>
   );
 }
