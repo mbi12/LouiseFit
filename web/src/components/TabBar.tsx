@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './Icon';
+import { haptic } from '../haptics';
 
 export type TabKey = 'home' | 'study' | 'sports' | 'progress' | 'profile';
 
@@ -14,12 +15,32 @@ const TABS: { key: TabKey; label: string; icon: IconName }[] = [
 ];
 
 const BUBBLE = 48;
-/** Spring for the bubble. Under-damped on purpose: a small overshoot is what
- *  makes it feel like a bubble settling rather than a panel sliding. */
-const STIFFNESS = 420;
-const DAMPING = 26;
-/** No more than this much horizontal squash, so it never swallows a neighbour. */
-const MAX_STRETCH = 0.12;
+
+/** The body. Under-damped on purpose: a small overshoot is what makes it feel
+ *  like a drop settling instead of a panel sliding. */
+const STIFFNESS = 460;
+const DAMPING = 22;
+
+/** The trail behind it — much softer, so it arrives late and wobbles. */
+const TAIL_STIFFNESS = 150;
+const TAIL_DAMPING = 13;
+
+/** How far it can be dragged past either end of the bar before it stops giving. */
+const EDGE_GIVE = 22;
+/** Pull absorbed before the bubble starts to move at all. This is the "sticky"
+ *  part of the feel: it strains in place, then lets go. */
+const DEAD_ZONE = 9;
+
+const MAX_STRETCH = 0.2;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+
+/** Rubber band: the first millimetres move freely, the last barely at all. */
+function rubber(over: number, give: number): number {
+  const sign = Math.sign(over);
+  const d = Math.abs(over);
+  return sign * give * (1 - 1 / (d / give + 1));
+}
 
 export function TabBar({
   active,
@@ -30,6 +51,7 @@ export function TabBar({
 }) {
   const navRef = useRef<HTMLElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
+  const tailRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [hot, setHot] = useState<number | null>(null);
 
@@ -37,7 +59,15 @@ export function TabBar({
     x: BUBBLE / 2,
     v: 0,
     target: BUBBLE / 2,
+    /** The centre of the tab the bubble is resting on, or heading to. Pull is
+     *  measured from here, which is what produces the visible strain. */
+    anchor: BUBBLE / 2,
+    tx: BUBBLE / 2,
+    tv: 0,
+    wobT: 0,
+    wobAmp: 0,
     dragging: false,
+    lastIndex: -1,
     raf: 0,
     running: false,
     reduced: false,
@@ -65,14 +95,35 @@ export function TabBar({
   }, []);
 
   const draw = useCallback(() => {
-    const el = bubbleRef.current;
-    if (!el) return;
     const a = anim.current;
-    // Squash and stretch from velocity: the bubble leans into its own motion.
-    const stretch = Math.min(MAX_STRETCH, Math.abs(a.v) / 6000);
-    el.style.transform = `translateX(${(a.x - BUBBLE / 2).toFixed(2)}px) scaleX(${(
-      1 + stretch
-    ).toFixed(3)}) scaleY(${(1 - stretch * 0.6).toFixed(3)})`;
+    const bubble = bubbleRef.current;
+    const tail = tailRef.current;
+
+    const pull = a.x - a.anchor;
+    const speed = Math.abs(a.v);
+    const wobble = a.reduced ? 0 : Math.sin(a.wobT) * a.wobAmp;
+
+    if (bubble) {
+      // Strain grows with speed and with how far it is being held from home.
+      const strain = Math.min(MAX_STRETCH, speed / 7000 + Math.abs(pull) / 900);
+      const lean = clamp(-a.v * 0.0045, -4, 4);
+      bubble.style.transform =
+        `translateX(${(a.x - BUBBLE / 2).toFixed(2)}px) ` +
+        `skewX(${lean.toFixed(2)}deg) ` +
+        `scaleX(${(1 + strain).toFixed(3)}) ` +
+        `scaleY(${(1 - strain * 0.5 + wobble * 0.07).toFixed(3)})`;
+    }
+
+    if (tail) {
+      // The trail is the lagging spring, so it naturally sits behind the body.
+      const gap = Math.abs(a.x - a.tx);
+      const spread = Math.min(1.4, gap / 44 + speed / 9000);
+      tail.style.transform =
+        `translateX(${(a.tx - BUBBLE / 2).toFixed(2)}px) ` +
+        `scaleX(${(1 + spread).toFixed(3)}) ` +
+        `scaleY(${(1 - spread * 0.2).toFixed(3)})`;
+      tail.style.opacity = (0.14 + Math.min(0.36, spread * 0.28)).toFixed(3);
+    }
   }, []);
 
   const start = useCallback(() => {
@@ -88,16 +139,36 @@ export function TabBar({
       if (a.reduced) {
         a.x = a.target;
         a.v = 0;
+        a.tx = a.x;
+        a.tv = 0;
+        a.wobAmp = 0;
       } else {
         const accel = (a.target - a.x) * STIFFNESS - a.v * DAMPING;
         a.v += accel * dt;
         a.x += a.v * dt;
+
+        const tAccel = (a.x - a.tx) * TAIL_STIFFNESS - a.tv * TAIL_DAMPING;
+        a.tv += tAccel * dt;
+        a.tx += a.tv * dt;
+
+        a.wobT += dt * 24;
+        a.wobAmp *= Math.exp(-dt * 6);
       }
       draw();
 
-      if (Math.abs(a.target - a.x) < 0.2 && Math.abs(a.v) < 0.2) {
+      const settled =
+        Math.abs(a.target - a.x) < 0.2 &&
+        Math.abs(a.v) < 0.2 &&
+        Math.abs(a.x - a.tx) < 0.3 &&
+        Math.abs(a.tv) < 0.3 &&
+        a.wobAmp < 0.01;
+
+      if (settled) {
         a.x = a.target;
         a.v = 0;
+        a.tx = a.x;
+        a.tv = 0;
+        a.wobAmp = 0;
         draw();
         a.running = false;
         return;
@@ -108,8 +179,8 @@ export function TabBar({
     a.raf = requestAnimationFrame(step);
   }, [draw]);
 
-  // Park the bubble under the active tab, and follow it whenever the section
-  // changes from anywhere else in the app.
+  // Rest on the active tab, and follow it whenever the section changes from
+  // anywhere else in the app.
   useEffect(() => {
     const a = anim.current;
     a.reduced =
@@ -121,8 +192,10 @@ export function TabBar({
     if (centre === null) return;
 
     a.target = centre;
+    a.anchor = centre;
     if (!a.placed || a.reduced) {
       a.x = centre;
+      a.tx = centre;
       a.placed = true;
       draw();
       return;
@@ -139,7 +212,9 @@ export function TabBar({
       const centre = centreOf(index < 0 ? 0 : index);
       if (centre === null) return;
       a.x = centre;
+      a.tx = centre;
       a.target = centre;
+      a.anchor = centre;
       a.placed = true;
       draw();
     };
@@ -155,57 +230,77 @@ export function TabBar({
     };
   }, []);
 
-  const pointAt = (clientX: number) => {
+  /** Where the finger is pulling the bubble to. Returns null when the bar has no
+   *  layout yet (jsdom), in which case the buttons' own onClick does the work. */
+  const pullTo = (clientX: number) => {
     const nav = navRef.current;
     if (!nav) return null;
     const rect = nav.getBoundingClientRect();
-    // jsdom has no layout: without this, every tab would sit at x = 0.
     if (rect.width === 0) return null;
+
     const a = anim.current;
-    a.target = Math.min(
-      Math.max(clientX - rect.left, BUBBLE / 2 + 4),
-      rect.width - BUBBLE / 2 - 4,
-    );
-    return { a, rect };
+    const finger = clamp(clientX - rect.left, 0, rect.width);
+    const delta = finger - a.anchor;
+    const held = Math.sign(delta) * Math.max(0, Math.abs(delta) - DEAD_ZONE);
+
+    let want = a.anchor + held;
+    const lo = BUBBLE / 2 + 4;
+    const hi = rect.width - BUBBLE / 2 - 4;
+    if (want < lo) want = lo + rubber(want - lo, EDGE_GIVE);
+    if (want > hi) want = hi + rubber(want - hi, EDGE_GIVE);
+
+    a.target = want;
+    return a;
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    const hit = pointAt(e.clientX);
-    if (!hit) return;
-    hit.a.dragging = true;
+    const a = pullTo(e.clientX);
+    if (!a) return;
+    a.dragging = true;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // Older Safari: no capture, dragging still works while the finger is down.
     }
-    setHot(nearestIndex(hit.a.target));
+    a.lastIndex = nearestIndex(a.target);
+    haptic('light');
+    setHot(a.lastIndex);
     start();
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (!anim.current.dragging) return;
-    const hit = pointAt(e.clientX);
-    if (!hit) return;
-    const next = nearestIndex(hit.a.target);
-    setHot((prev) => (prev === next ? prev : next));
+    const a = pullTo(e.clientX);
+    if (!a) return;
+    const next = nearestIndex(a.target);
+    if (a.lastIndex !== next) {
+      // A tick per rim crossed, so the pull has a ratchet to it.
+      a.lastIndex = next;
+      haptic('light');
+      setHot(next);
+    }
     start();
   };
 
   const release = () => {
     const a = anim.current;
-    if (!a.dragging) return;
+    if (!a.dragging) return undefined;
     a.dragging = false;
+
     const index = nearestIndex(a.x);
     const centre = centreOf(index);
-    if (centre !== null) a.target = centre;
+    if (centre !== null) {
+      a.target = centre;
+      a.anchor = centre;
+    }
+    // The snap home is the punch: amplitude from the speed it was let go at.
+    a.wobAmp = a.reduced ? 0 : Math.min(0.9, Math.abs(a.v) / 2200 + 0.16);
+    a.wobT = 0;
+    a.lastIndex = -1;
     setHot(null);
     start();
+    haptic('strong');
     return TABS[index]?.key;
-  };
-
-  const onPointerUp = () => {
-    const key = release();
-    if (key) onChange(key);
   };
 
   return (
@@ -215,10 +310,16 @@ export function TabBar({
       ref={navRef}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
+      onPointerUp={() => {
+        const key = release();
+        if (key) onChange(key);
+      }}
       onPointerCancel={() => release()}
     >
-      <div className="tabbar__bubble" aria-hidden="true" ref={bubbleRef} />
+      <div className="tabbar__goo" aria-hidden="true">
+        <div className="tabbar__tail" ref={tailRef} />
+        <div className="tabbar__bubble" ref={bubbleRef} />
+      </div>
       {TABS.map((t, i) => (
         <button
           key={t.key}

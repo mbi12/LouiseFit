@@ -1497,6 +1497,31 @@ button.row:active {
 /* The bubble is the only thing that is "filled pink" in the bar. It lives
    behind the buttons and is moved by a spring in TabBar.tsx, so it can sit
    between two tabs while a finger drags across. */
+.tabbar__goo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Both layers are transforms only — nothing here triggers layout per frame. */
+  transform: translateZ(0);
+}
+
+/* The trail: same pink, no gloss, blurred, on its own softer spring so it
+   arrives late. This is what the eye reads as liquid rather than as a pill. */
+.tabbar__tail {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, var(--accent) 0%, var(--accent-deep) 100%);
+  filter: blur(6px);
+  opacity: 0.14;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
 .tabbar__bubble {
   position: absolute;
   top: 7px;
@@ -1504,7 +1529,6 @@ button.row:active {
   width: 48px;
   height: 48px;
   border-radius: 999px;
-  z-index: 0;
   pointer-events: none;
   background:
     radial-gradient(120% 120% at 32% 18%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 52%),
@@ -1671,6 +1695,19 @@ button.row:active {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* 1px, invisible, unfocusable: the control that lets iOS fire its Taptic
+   Engine. It stays inside the viewport because iOS ignores off-screen ones. */
+.haptic {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .sr-only {

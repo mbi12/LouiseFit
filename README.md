@@ -123,12 +123,26 @@ the canvas package.
 - **Floating pill tab bar** — a centred, frosted white capsule of four circular buttons (Home,
   Study, Sports, Progress). Icon-only, with screen-reader labels preserved.
 - **The bubble** — the pink pill behind the active tab is a real spring, not a background
-  colour: stiffness 420, damping 26 (under-damped on purpose, so it overshoots slightly and
-  settles like a bubble). Put a finger down anywhere in the bar and it runs to that x, lagging
-  a little behind the touch; drag across and it follows, stretching up to 12 % along its
-  direction of travel and squashing the other way; lift and it springs to the nearest tab and
-  selects it. The tab it is currently under turns to dark ink even mid-drag. Reduced motion
-  moves it without the spring.
+  colour: **stiffness 460, damping 22**, deliberately under-damped. Measured in a headless
+  simulation, a 52 px hop overshoots **12 %** and settles in **0.62 s**, and the numbers come
+  out within 0.01 s at 60 Hz and 120 Hz.
+- **It is a liquid, not a pill.** Two springs, not one. The body follows at 460/22; a second,
+  much softer spring (**150/13**) drives a blurred trail behind it, which is why the shape
+  smears after the touch instead of tracking it. During a single hop the trail sits up to
+  **32 px** behind the body and stretches to **1.74×** its width. The body itself stretches
+  with velocity, leans into its direction of travel, and — on release — rings with a decaying
+  wobble (amplitude from the speed it was let go at, ~6 % scaleY, ~24 rad/s, halving every
+  115 ms) before it settles.
+- **It resists being pulled.** There is a **9 px dead zone**: the bubble stays on its tab and
+  strains toward your finger before it lets go. Past the ends of the bar it is on a rubber
+  band — 10 / 20 / 40 / 80 px of finger past the edge buys 6.9 / 10.5 / 14.2 / 17.3 px of
+  movement, so the last stretch is almost immovable. Releasing always snaps home to the
+  nearest tab.
+- **Haptics**, three per interaction: a light tick on touch-down, a tick for every tab rim the
+  bubble crosses mid-drag (so a pull has a ratchet), and a **strong double knock** on release.
+  Android gets `navigator.vibrate`; iOS has no Vibration API at all, so it uses the Taptic
+  Engine via a 1 px invisible `<input switch>` toggled inside the gesture (Safari 17.4+).
+  Engines and desktops that can do neither get silence, not an error.
 - **Profile is not a tab.** It opens from the round button in the header's top-right corner and
   closes from the chevron that replaces it, so the bar carries only the four sections she uses
   daily. The section she opened it from stays lit underneath, and Back returns her there.
