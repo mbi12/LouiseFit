@@ -11,6 +11,8 @@ import { HomeScreen } from './screens/Home';
 import { StudyScreen } from './screens/Study';
 import { SportsScreen } from './screens/Sports';
 import { ProgressScreen } from './screens/Progress';
+import { Onboarding } from './components/Onboarding';
+import { hasOnboarded } from './onboarding';
 import { ProfileScreen } from './screens/Profile';
 import { greeting } from './date';
 import { useKeyboardInset } from './viewport';
@@ -134,6 +136,17 @@ function Shell() {
   );
 }
 
+/**
+ * The welcome questions, mounted only once the loading screen has finished — so
+ * the first thing she sees after it is three short questions, not an app full of
+ * zeros, and one Escape cannot dismiss both.
+ */
+function WelcomeGate() {
+  const [open, setOpen] = useState(() => !hasOnboarded());
+  if (!open) return null;
+  return <Onboarding onDone={() => setOpen(false)} />;
+}
+
 export function Root() {
   const [loading, setLoading] = useState(true);
 
@@ -142,7 +155,7 @@ export function Root() {
       <ToastProvider>
         <ReadyContext.Provider value={!loading}>
           <Shell />
-          {loading && <Splash onDone={() => setLoading(false)} />}
+          {loading ? <Splash onDone={() => setLoading(false)} /> : <WelcomeGate />}
         </ReadyContext.Provider>
       </ToastProvider>
     </StoreProvider>

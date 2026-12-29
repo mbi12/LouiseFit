@@ -36,6 +36,7 @@ export interface PrivacyInput {
 export const STORAGE_KEYS = [
   'louisefit:state',
   'louisefit:goalParty',
+  'louisefit:onboarded',
 ] as const;
 
 export interface InventoryRow {

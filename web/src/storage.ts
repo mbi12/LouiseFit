@@ -150,8 +150,11 @@ function sanitizeLoggedMoves(raw: unknown): LoggedMove[] | undefined {
 function sanitizeSettings(raw: unknown, base: Settings): Settings {
   if (!isRecord(raw)) return base;
   const goal = num(raw.dailyStudyGoal);
+  const age = num(raw.age);
   return {
     name: typeof raw.name === 'string' ? raw.name.slice(0, 40) : base.name,
+    // Optional: kept only if it is a plausible whole number of years.
+    age: age !== undefined && age >= 10 && age <= 120 ? Math.round(age) : base.age,
     dailyStudyGoal:
       goal !== undefined && goal >= 5 && goal <= 600 ? Math.round(goal) : base.dailyStudyGoal,
     remindersEnabled:

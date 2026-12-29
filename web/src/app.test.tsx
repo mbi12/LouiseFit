@@ -10,6 +10,8 @@ beforeEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
+  // Already set up: the welcome questions are exercised in onboarding.app.test.
+  localStorage.setItem('louisefit:onboarded', '1');
   vi.stubGlobal('scrollTo', () => {});
   // jsdom has no Notification API; Profile guards for that, but be explicit.
   vi.stubGlobal('Notification', undefined);

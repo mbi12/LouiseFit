@@ -15,6 +15,8 @@ beforeEach(() => {
   cleanup();
   vi.useRealTimers();
   localStorage.clear();
+  // Already set up: the welcome questions are exercised in onboarding.app.test.
+  localStorage.setItem('louisefit:onboarded', '1');
   vi.stubGlobal('scrollTo', () => {});
   vi.stubGlobal('Notification', undefined);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
