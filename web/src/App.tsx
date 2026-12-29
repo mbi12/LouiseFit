@@ -41,6 +41,10 @@ function Header({
   const { settings } = useStore();
   const now = new Date();
   const name = settings.name.trim();
+  // Same circle as the one on Profile and on Home: her photo if she added one,
+  // her initial if she only added a name, and the plain icon before either.
+  const initial = (name || 'L').slice(0, 1).toUpperCase();
+  const hasFace = Boolean(settings.avatar) || Boolean(name);
 
   return (
     <header className="header">
@@ -58,11 +62,19 @@ function Header({
           ) : (
             <button
               type="button"
-              className="icon-btn"
+              className={`icon-btn${hasFace ? ' icon-btn--avatar' : ''}`}
               onClick={() => onNavigate('profile')}
               aria-label="Open profile"
             >
-              <Icon name="user" size={19} />
+              {settings.avatar ? (
+                <img src={settings.avatar} alt="" className="avatar__img" />
+              ) : hasFace ? (
+                <span className="icon-btn__initial" aria-hidden="true">
+                  {initial}
+                </span>
+              ) : (
+                <Icon name="user" size={19} />
+              )}
             </button>
           )}
         </div>

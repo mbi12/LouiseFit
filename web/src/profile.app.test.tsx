@@ -105,6 +105,36 @@ describe('her photo', () => {
     expect(saved().settings.avatar).toBeUndefined();
   });
 
+  it('puts her photo in the header corner, on every screen', async () => {
+    render(<Root />);
+    const user = await openProfile();
+    await user.upload(screen.getByLabelText(/choose a photo/i), pngFile());
+    await screen.findByText(/photo saved/i);
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+
+    const corner = () => screen.getByRole('button', { name: /open profile/i });
+    expect(corner().querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/png/);
+
+    // Not just Home: the corner is the same circle on the other three screens.
+    await user.click(screen.getByRole('button', { name: /^Progress$/i }));
+    expect(corner().querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/png/);
+  });
+
+  it('shows her initial in the corner until there is a photo', async () => {
+    render(<Root />);
+    const user = userEvent.setup();
+    // Nothing set yet: the plain person icon, not a letter pretending to be her.
+    const corner = () => screen.getByRole('button', { name: /open profile/i });
+    expect(corner().querySelector('.icon-btn__initial')).toBeNull();
+    expect(corner().querySelector('img')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /add your name/i }));
+    await user.type(screen.getByLabelText(/display name/i), 'Louise');
+    // Profile swaps the corner for Back, so come home before looking at it.
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+    expect(corner().querySelector('.icon-btn__initial')?.textContent).toBe('L');
+  });
+
   it('says why a file that is not an image was not used', async () => {
     render(<Root />);
     const user = userEvent.setup({ applyAccept: false });

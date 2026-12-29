@@ -37,3 +37,7 @@ xcuserdata/
 
 # Download bundles made on request (not part of the project)
 LouiseFit-1.0-*.zip
+
+# Vite cache (created by dep pre-bundling)
+.vite/
+**/.vite/
