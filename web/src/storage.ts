@@ -38,7 +38,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -59,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   waterGoal: 8,
   cycle: { ...DEFAULT_CYCLE },
   seenMilestones: [],
+  showLetter: false,
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -174,6 +175,12 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
         : base.waterGoal,
     cycle: sanitizeCycle(raw.cycle, base.cycle),
     seenMilestones: sanitizeKeys(raw.seenMilestones, base.seenMilestones),
+    avatar: sanitizeAvatar(raw.avatar),
+    letter:
+      typeof raw.letter === 'string' && raw.letter.trim()
+        ? raw.letter.trim().slice(0, 300)
+        : undefined,
+    showLetter: typeof raw.showLetter === 'boolean' ? raw.showLetter : base.showLetter,
     favouriteExercises: sanitizeFavourites(raw.favouriteExercises, base.favouriteExercises),
     exercises: sanitizeExercises(raw.exercises, base.exercises),
     bodyWeightKg: weight(raw.bodyWeightKg) ?? base.bodyWeightKg,
@@ -470,6 +477,14 @@ function sanitizeDashboard(raw: unknown, base: DashboardPrefs): DashboardPrefs {
 const MAX_CUSTOM = 20;
 
 /** Trimmed, de-duplicated, capped strings — she can name 20 things, not 2 000. */
+/** A photo small enough to keep in a phone's local storage, or nothing. */
+const AVATAR_MAX = 400_000;
+function sanitizeAvatar(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(raw)) return undefined;
+  return raw.length <= AVATAR_MAX ? raw : undefined;
+}
+
 /** Plain list of ids or keys: trimmed, de-duplicated, capped. */
 function sanitizeKeys(raw: unknown, base: string[]): string[] {
   if (!Array.isArray(raw)) return base;

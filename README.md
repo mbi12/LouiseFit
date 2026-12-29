@@ -281,6 +281,12 @@ workout, every hour moved, every kilometre, the days with anything on them, the 
 she has ever had, and habit weeks met. The all-time figures are recomputed from the entries, so
 there is no separate number that can drift.
 
+**Hers** — a photo (picked from the library, centre-cropped, shrunk to 160 px and kept as part of
+the same local state, so it never goes near a server), her name with a live preview of how the Home
+greeting will read, and a few words from him that can replace the day's line on Home. When no name
+has been entered Home asks for one instead of guessing, and the avatar is a sparkle rather than an
+invented initial.
+
 **Profile** — display name, daily goal, the focus/break/long-break rhythm, reminder toggle with real notification permission
 handling, JSON export, and a clear-all-data action behind a confirmation. Data never leaves the
 device.
@@ -334,6 +340,9 @@ Honest list, because faked functionality is worse than none:
 - ⚠️ **Wellness is what she types in, nothing more.** There is no HealthKit, no watch and no
   sleep sensor: sleep hours and mood are hers to enter. The cycle page is arithmetic on two numbers
   she supplies — it does not predict symptoms and it is not medical advice.
+- ⚠️ **The photo is a phone-sized copy, not the original.** It is cropped square and shrunk to
+  160 px before it is stored, so the log keeps room; a file that cannot be shrunk (no canvas) and is
+  too big is refused with a reason rather than quietly filling the storage.
 - ⚠️ **Milestones are statements, not a score.** No points, no levels, no leaderboard, no
   achievements for opening the app — eighteen real things and the three nearest to being reached.
   Anything that would rank her against somebody else was left out on purpose.
@@ -350,7 +359,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 220 tests (logic, feel, restore, motivation, and rendered UI flows)
+npm test           # 233 tests (logic, feel, restore, motivation, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -363,13 +372,14 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 220/220 passing across 21 files, including DOM tests that mount the app,
+- `npx vitest run` — 233/233 passing across 23 files, including DOM tests that mount the app,
   start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
   assignment and tick it off, save an exam with a revision topic, write and search a note, add a
   timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break,
   check in with a mood and a night's sleep, add water and take a glass back, add a habit, tick it
   from Progress and from Home, see the cycle day after turning it on, earn a milestone from a real
-  entry, acknowledge it once, and watch the badge disappear when its entry is deleted
+  entry, acknowledge it once, watch the badge disappear when its entry is deleted, add a photo,
+  remove it, write a line from him and switch it on and off Home, and see the name prompt go away
 - `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
 - Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
   to within 0.01 s, which is why the feel doesn't change between the two screen refresh rates

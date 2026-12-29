@@ -328,6 +328,12 @@ export interface Settings {
   cycle: CycleInfo;
   /** Milestones she has already been told about, so it happens once. */
   seenMilestones: string[];
+  /** Her photo, shrunk and kept as a data URL so it never leaves the phone. */
+  avatar?: string;
+  /** A few words of his, shown on Home if she keeps them on. */
+  letter?: string;
+  /** Whether his line is shown instead of the day's line. */
+  showLetter: boolean;
 }
 
 export interface TimerState {

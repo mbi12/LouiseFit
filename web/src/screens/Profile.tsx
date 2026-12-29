@@ -4,12 +4,20 @@ import { Card, Group, Row, Section, Stepper, Switch } from '../components/ui';
 import { DASHBOARD_CARDS } from '../types';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { dayRange } from '../date';
+import { dayRange, greeting } from '../date';
 import { studyMinutes } from '../logic';
 import { backupIsDue } from '../backup';
 import { haptic } from '../haptics';
+import { readPhoto } from '../avatar';
 
 const REMINDER_FLAG = 'louisefit:lastReminder';
+
+/** One line under the photo buttons, so the state is never a guess. */
+function _settingsLine(avatar: string | undefined, busy: boolean, error: string | null): string {
+  if (error) return error;
+  if (busy) return 'Shrinking it…';
+  return avatar ? 'Saved on this phone, 160 px' : 'A small square is enough';
+}
 
 export function ProfileScreen() {
   const { settings, updateSettings, entries, clearAllData, exportData, importData, setCycle } =
@@ -19,6 +27,24 @@ export function ProfileScreen() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [weight, setWeight] = useState(settings.bodyWeightKg ? String(settings.bodyWeightKg) : '');
+  const photoRef = useRef<HTMLInputElement>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  async function choosePhoto(file: File) {
+    setPhotoError(null);
+    setPhotoBusy(true);
+    const result = await readPhoto(file);
+    setPhotoBusy(false);
+    if (!result.dataUrl) {
+      setPhotoError(result.error ?? 'That photo could not be used.');
+      haptic('light');
+      return;
+    }
+    updateSettings({ avatar: result.dataUrl });
+    haptic('medium');
+    notify('Photo saved');
+  }
 
   async function restore(file: File) {
     setImportError(null);
@@ -110,9 +136,17 @@ export function ProfileScreen() {
                   color: 'var(--accent-ink)',
                   background: 'linear-gradient(155deg, #ffd9e9, var(--accent))',
                   boxShadow: '0 8px 20px rgba(240, 120, 170, 0.35)',
+                  overflow: 'hidden',
+                  flex: 'none',
                 }}
               >
-                {initial}
+                {settings.avatar ? (
+                  <img src={settings.avatar} alt="" className="avatar__img" />
+                ) : settings.name.trim() ? (
+                  initial
+                ) : (
+                  <Icon name="sparkle" size={20} />
+                )}
               </span>
               <div className="stack">
                 <span className="row__title">{settings.name.trim() || 'Your space'}</span>
@@ -136,6 +170,97 @@ export function ProfileScreen() {
             />
           </div>
           <p className="tiny">Used for the greeting on Home, and stored only on this device.</p>
+
+          <div className="row-between" style={{ marginTop: 14 }}>
+            <div className="stack" style={{ gap: 1 }}>
+              <span className="stepper__label">Photo</span>
+              <span className="tiny">
+                {_settingsLine(settings.avatar, photoBusy, photoError)}
+              </span>
+            </div>
+            <div className="btn-row" style={{ marginTop: 0 }}>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => photoRef.current?.click()}
+              >
+                {settings.avatar ? 'Change' : 'Add'}
+              </button>
+              {settings.avatar && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => {
+                    updateSettings({ avatar: undefined });
+                    haptic('light');
+                    notify('Photo removed');
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+          <input
+            ref={photoRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            aria-label="Choose a photo"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void choosePhoto(file);
+              e.target.value = '';
+            }}
+          />
+
+          <div className="field" style={{ marginTop: 14 }}>
+            <span className="field__label">How it reads</span>
+            <p className="preview">{greeting(new Date())}{settings.name.trim() ? `, ${settings.name.trim()}` : ''}</p>
+          </div>
+        </Card>
+      </Section>
+
+      <Section title="From you">
+        <Card>
+          <div className="field">
+            <label className="field__label" htmlFor="letter">
+              A few words for her (optional)
+            </label>
+            <textarea
+              id="letter"
+              className="input"
+              rows={3}
+              maxLength={300}
+              placeholder="Something you would say, not something an app would"
+              value={settings.letter ?? ''}
+              onChange={(e) => {
+                const letter = e.target.value;
+                const wasEmpty = !(settings.letter ?? '').trim();
+                // Writing the first words turns the line on; editing it afterwards
+                // leaves her switch alone.
+                updateSettings({
+                  letter,
+                  showLetter: wasEmpty && letter.trim() ? true : settings.showLetter,
+                });
+              }}
+            />
+          </div>
+          <div className="row-between">
+            <div className="stack" style={{ gap: 1 }}>
+              <span className="stepper__label">Show it on Home</span>
+              <span className="tiny">In the line under the date, instead of the day's line</span>
+            </div>
+            <Switch
+              checked={settings.showLetter && Boolean(settings.letter?.trim())}
+              onChange={(v) => updateSettings({ showLetter: v })}
+              label="Show my message on Home"
+            />
+          </div>
+          <p className="tiny">
+            Stored on this phone with everything else. Nothing is sent anywhere, and you can clear it
+            whenever you like.
+          </p>
         </Card>
       </Section>
 

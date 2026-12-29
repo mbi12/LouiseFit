@@ -138,11 +138,31 @@ export function HomeScreen({
           photo for yet, the date, and the day's line. */}
       <div className="home-hello">
         <span className="home-hello__avatar" aria-hidden="true">
-          {who ? initial : <Icon name="sparkle" size={18} />}
+          {settings.avatar ? (
+            <img src={settings.avatar} alt="" className="avatar__img" />
+          ) : who ? (
+            initial
+          ) : (
+            <Icon name="sparkle" size={18} />
+          )}
         </span>
         <div className="home-hello__body">
           <span className="home-hello__date">{formatShortDate(today)}</span>
-          {cards.motivation && <p className="home-hello__line">{dailyLine(today)}</p>}
+          {cards.motivation &&
+            (settings.letter?.trim() && settings.showLetter ? (
+              <p className="home-hello__line home-hello__line--letter">{settings.letter.trim()}</p>
+            ) : (
+              <p className="home-hello__line">{dailyLine(today)}</p>
+            ))}
+          {!who && (
+            <button
+              type="button"
+              className="home-hello__add"
+              onClick={() => onNavigate('profile')}
+            >
+              Add your name
+            </button>
+          )}
         </div>
       </div>
       <Section>
