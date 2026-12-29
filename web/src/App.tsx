@@ -12,11 +12,14 @@ import { ProfileScreen } from './screens/Profile';
 import { greeting } from './date';
 import type { Entry } from './types';
 
-const DAY_LABEL = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'long',
-});
+/** The app's name, set once, so every place that shows it matches. */
+export function Wordmark() {
+  return (
+    <span className="wordmark">
+      Louise<span className="wordmark__fit">Fit</span>
+    </span>
+  );
+}
 
 function Header({ tab, onNavigate }: { tab: TabKey; onNavigate: (t: TabKey) => void }) {
   const { settings } = useStore();
@@ -28,7 +31,7 @@ function Header({ tab, onNavigate }: { tab: TabKey; onNavigate: (t: TabKey) => v
     <header className="header">
       <div>
         <p className="header__eyebrow">
-          {tab === 'home' ? DAY_LABEL.format(now) : meta.eyebrow}
+          {tab === 'home' ? <Wordmark /> : meta.eyebrow}
         </p>
         <h1 className="header__title">
           {tab === 'home' ? (

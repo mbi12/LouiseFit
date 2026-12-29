@@ -26,6 +26,11 @@ describe('LouiseFit app', () => {
     render(<Root />);
     // Home's header is a greeting, not the word "Home" — that is the iOS-style choice.
     expect(screen.getByRole('heading', { level: 1, name: /Good (morning|afternoon|evening)/ })).toBeTruthy();
+    // The app says its own name in the header, not just in the manifest. The
+    // wordmark splits into two spans ("Louise" + "Fit"), so match the header's
+    // text content rather than a single element's.
+    const banner = screen.getByRole('banner');
+    expect(banner.textContent).toContain('LouiseFit');
     expect(screen.getByText('Nothing logged yet')).toBeTruthy();
   });
 

@@ -17,6 +17,7 @@ import {
   dayRange,
   formatDayLabel,
   formatMinutes,
+  formatShortDate,
   formatTimeOfDay,
   startOfWeek,
   weekRange,
@@ -79,7 +80,9 @@ export function HomeScreen({
       <Section>
         <Card tone="accent">
           <div className="row-between">
-            <span className="hero__eyebrow">Today&rsquo;s focus</span>
+            <span className="hero__eyebrow">
+              {formatShortDate(today)} &middot; Today&rsquo;s focus
+            </span>
             <Icon name="bolt" size={20} strokeWidth={2} />
           </div>
           <div className="hero__row">

@@ -140,6 +140,22 @@ button {
   color: var(--accent-strong);
 }
 
+/* The wordmark. "Fit" takes the rose so the name reads as a brand rather than a
+   second label sitting above the greeting. */
+.wordmark {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--text);
+}
+
+.wordmark__fit {
+  color: var(--accent-strong);
+}
+
 .header__title {
   margin: 0;
   font-size: 34px;

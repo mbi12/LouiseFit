@@ -107,6 +107,17 @@ export function greeting(now: Date = new Date()): string {
   return 'Good evening';
 }
 
+const SHORT_DATE = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+/** "Mon 29 Dec" — the compact date shown above today's focus card. */
+export function formatShortDate(d: Date): string {
+  return SHORT_DATE.format(d);
+}
+
 export function weekLabel(weekOffset: number): string {
   if (weekOffset === 0) return 'This week';
   if (weekOffset === -1) return 'Last week';

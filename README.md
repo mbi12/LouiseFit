@@ -75,6 +75,9 @@ offline instead of reaching for Google Fonts. The app icon is generated from
   activity marked.
 - **Donut + legend** for today's balance and the weekly target, instead of a bare progress bar.
 - **Pastel stat cards** with an oversized number and a one-line hint.
+- **Wordmark** — "Louise*Fit*" sits above the greeting on Home, with "Fit" in the rose
+  accent. The name is also in the document title, the manifest and the app icon, so the
+  installed app never shows up as an unnamed tile.
 - **Drawn SVG icon set** (`components/Icon.tsx`, 24px grid, 1.8px stroke) — no emoji anywhere.
 - **Bottom sheets** with a grabber and a spring-in transition; 44pt+ targets throughout;
   `prefers-reduced-motion` respected; `env(safe-area-inset-*)` under the notch and home bar.
