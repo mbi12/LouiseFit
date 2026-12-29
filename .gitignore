@@ -1,0 +1,13 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xccheckout
+
+# macOS
+.DS_Store
+
+# Don't commit archives — source belongs in the repo, not zips
+*.zip
+*.ipa
