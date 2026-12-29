@@ -45,6 +45,22 @@ Pastel cards keep **dark plum type** (`#341826`), which is what gives the layout
 big pastel blocks with a small dark label and a huge number. On the blush canvas the pastels
 are a touch stronger than the background so they still separate.
 
+### Depth
+
+The screens are not flat colour blocks:
+
+- **A photograph** — `web/public/media/petals.jpg`, a close-up of pale rose petals and silk,
+  sits under the pink wash on the home hero card. Generated for this project (not stock), 44 kB,
+  compressed to 1100 px wide and precached for offline. The gradient above it is translucent,
+  so the type still sits on ~90 % pink and the contrast figures above still hold.
+- **Corner bloom** — every pastel surface carries a soft white radial in its top-right, which
+  is what makes the cards read as lit objects rather than fills.
+- **Film grain** — a 3 % `feTurbulence` layer over the whole app (inline SVG data URI, no
+  request). Invisible as texture, but it stops the blush canvas looking like an empty div.
+- **Layered rose shadows** and a 1 px white gloss along the top edge of pastel cards, buttons,
+  the today capsule and the active tab.
+- **Type scale** — hero number 46 px, stat numbers 35 px, screen titles 34 px, tighter tracking.
+
 Type is **Rubik**, self-hosted via `@fontsource/rubik` (latin subset only) so it renders
 offline instead of reaching for Google Fonts. The app icon is generated from
 `web/public/favicon.svg` in the same palette.
