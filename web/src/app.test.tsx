@@ -270,7 +270,13 @@ describe('LouiseFit app', () => {
     await user.type(reps, '20');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
-    await waitFor(() => expect(screen.getByText(/3 × 20/)).toBeTruthy());
+    // The overload hint also mentions her last numbers, so assert on the row.
+    await waitFor(() => {
+      const row = screen
+        .getAllByRole('button')
+        .find((b) => (b.getAttribute('aria-label') ?? '') === 'Edit Strength training workout');
+      expect(row?.textContent ?? '').toContain('3 × 20');
+    });
 
     // Now delete it
     const again = screen
@@ -289,5 +295,31 @@ describe('LouiseFit app', () => {
     expect(screen.getByText('Nothing recorded this week')).toBeTruthy();
     // "This week" now appears both as the section heading and the week switcher label.
     expect(screen.getAllByText('This week').length).toBeGreaterThan(0);
+  });
+
+  it('builds a routine and starts it in one tap', async () => {
+    render(<Root />);
+    const user = await openTab(/sports/i);
+
+    await user.click(screen.getByRole('button', { name: /build a routine/i }));
+    const dialog = screen.getByRole('dialog', { name: /new routine/i });
+    expect(dialog).toBeTruthy();
+
+    await user.type(screen.getByLabelText(/what is it called/i), 'Glutes & Legs');
+    await user.click(screen.getByRole('button', { name: 'Hip thrust' }));
+    await user.click(screen.getByRole('button', { name: /save routine/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Edit routine Glutes & Legs/i })).toBeTruthy(),
+    );
+
+    // One tap starts it, and the session knows how many sets it is going for.
+    const start = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('Glutes & Legs') && b.closest('.chip-row'));
+    await user.click(start as HTMLElement);
+
+    await waitFor(() => expect(screen.getByText(/training now/i)).toBeTruthy());
+    expect(screen.getAllByLabelText(/^Set \d/)).toHaveLength(3);
   });
 });

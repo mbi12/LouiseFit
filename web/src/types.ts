@@ -13,9 +13,41 @@ export interface Entry {
   minutes?: number;
   sets?: number;
   reps?: number;
+  /** The working weight of the heaviest set, in kg. Optional: she may not track it. */
+  weightKg?: number;
   distanceKm?: number;
   notes?: string;
+  /** The routine this session came from, when it came from one. */
+  routineId?: string;
 }
+
+/** One movement inside a saved routine. */
+export interface RoutineExercise {
+  name: string;
+  sets: number;
+  reps: number;
+  /** Her working weight, if she uses one. */
+  weightKg?: number;
+  /** Rest after each set of this movement, in seconds. */
+  restSeconds: number;
+}
+
+/** A workout she can start again without retyping it: "Glutes & Legs". */
+export interface Routine {
+  id: string;
+  name: string;
+  /** The activity it is logged as, so history and stats line up. */
+  activity: string;
+  mode: WorkoutMode;
+  exercises: RoutineExercise[];
+  notes?: string;
+}
+
+export const PLAN_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export type PlanDay = (typeof PLAN_DAYS)[number];
+
+/** Which routine she means to do on each weekday. Missing = a rest day. */
+export type WeekPlan = Partial<Record<PlanDay, string>>;
 
 /** Something she does that isn't in the built-in list, and how she logs it. */
 export interface CustomActivity {
@@ -34,6 +66,10 @@ export interface Settings {
   subjects: string[];
   /** Her own activities, beyond the defaults, each with its own logging mode. */
   activities: CustomActivity[];
+  /** Workouts she has saved to start again. */
+  routines: Routine[];
+  /** What she plans to train on each weekday. */
+  plan: WeekPlan;
 }
 
 export interface TimerState {
@@ -54,6 +90,12 @@ export interface WorkoutSession {
   running: boolean;
   /** Sets ticked off in this session. */
   setsDone: number;
+  /** How many sets she is going for; 0 when it isn't a set-based session. */
+  targetSets: number;
+  /** Rest between sets, in seconds. */
+  restSeconds: number;
+  /** Set when the session was started from a saved routine. */
+  routineId?: string;
   /** Epoch ms when the rest between sets ends; null when not resting. */
   restUntil: number | null;
 }
@@ -72,8 +114,10 @@ export interface EntryDraft {
   minutes?: number;
   sets?: number;
   reps?: number;
+  weightKg?: number;
   distanceKm?: number;
   notes?: string;
+  routineId?: string;
 }
 
 export const STUDY_SUBJECTS = [

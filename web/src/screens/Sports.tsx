@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import {
   Card,
@@ -13,9 +13,34 @@ import {
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { formatClock, formatDayLabel, formatTimeOfDay, localStamp, weekRange } from '../date';
+import {
+  formatClock,
+  formatDayLabel,
+  formatTimeOfDay,
+  isSameDay,
+  localStamp,
+  weekRange,
+} from '../date';
 import { formatPace, summaryLine, workoutCount, workoutMinutes } from '../logic';
-import { activityMode, activityOptions, type Entry, type WorkoutMode } from '../types';
+import {
+  activityMode,
+  activityOptions,
+  PLAN_DAYS,
+  type Entry,
+  type PlanDay,
+  type Routine,
+  type WorkoutMode,
+} from '../types';
+import { RoutineSheet } from '../components/RoutineSheet';
+import {
+  beaten,
+  lastPerformance,
+  nextTarget,
+  plannedRoutine,
+  recordsFor,
+  routineSummary,
+  routineSets,
+} from '../training';
 import { haptic } from '../haptics';
 import { prompt, sessionLabel } from '../motivation';
 
@@ -29,12 +54,14 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
     workoutMs,
     restLeft,
     startWorkout,
+    startRoutine,
     pauseWorkout,
     resumeWorkout,
     addSet,
     skipRest,
     discardWorkout,
     finishWorkout,
+    setPlanDay,
   } = useStore();
   const notify = useToast();
 
@@ -50,11 +77,26 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
   const [notes, setNotes] = useState('');
   const [when, setWhen] = useState(() => localStamp(new Date()));
   const [goalSets, setGoalSets] = useState(3);
+  const [liveWeight, setLiveWeight] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<{ open: boolean; routine?: Routine }>({ open: false });
 
   const mode = activityMode(activity, settings.activities);
   const live = workout.startedAt !== null || workout.accumulatedMs > 0 || workout.setsDone > 0;
   const liveMinutes = Math.floor(workoutMs / 60_000);
+  // A session started from a routine carries its own set target and rest.
+  const liveTarget = workout.targetSets || goalSets;
+  // Cardio has no sets to tick: only show the chips when there is a target.
+  const chipCount = mode === 'strength' ? Math.max(1, liveTarget) : liveTarget;
+  const nudge = useMemo(
+    () => nextTarget(lastPerformance(entries, activity), mode),
+    [entries, activity, mode],
+  );
+  const todayPlan = plannedRoutine(settings.plan, settings.routines, new Date());
+  const bests = useMemo(() => recordsFor(entries), [entries]);
+  const trainedToday = entries.some(
+    (e) => e.kind === 'workout' && isSameDay(new Date(e.date), new Date()),
+  );
 
   const week = weekRange(0);
   const weekWorkouts = workoutCount(entries, week);
@@ -114,9 +156,9 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
 
             <div className="timer">
               <ProgressRing
-                fraction={goalSets > 0 ? Math.min(1, workout.setsDone / goalSets) : 0}
+                fraction={liveTarget > 0 ? Math.min(1, workout.setsDone / liveTarget) : 0}
                 label={formatClock(workoutMs)}
-                sub={sessionLabel(workout.activity, workout.setsDone, goalSets)}
+                sub={sessionLabel(workout.activity, workout.setsDone, liveTarget)}
                 size={190}
                 stroke={13}
               />
@@ -129,7 +171,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
                     prompt({
                       minutes: liveMinutes,
                       setsDone: workout.setsDone,
-                      targetSets: goalSets,
+                      targetSets: liveTarget,
                       restLeft,
                       name: settings.name,
                     })
@@ -137,32 +179,50 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
                 : prompt({
                     minutes: liveMinutes,
                     setsDone: workout.setsDone,
-                    targetSets: goalSets,
+                    targetSets: liveTarget,
                     restLeft: null,
                     name: settings.name,
                   })}
             </p>
 
-            <div className="chip-row" role="group" aria-label="Set progress">
-              {Array.from({ length: goalSets }, (_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="chip chip--accent"
-                  aria-pressed={i < workout.setsDone}
-                  // Only the next set is live: press it, rest, press the next.
-                  disabled={i !== workout.setsDone}
-                  onClick={() => {
-                    // Tapping an unfilled set ticks it off — press a set, rest, repeat.
-                    haptic('medium');
-                    addSet();
-                  }}
-                  aria-label={`Set ${i + 1}${i < workout.setsDone ? ' done' : ''}`}
-                >
-                  {i < workout.setsDone ? '✓' : i + 1}
-                </button>
-              ))}
-            </div>
+            {chipCount > 0 && (
+              <div className="chip-row" role="group" aria-label="Set progress">
+                {Array.from({ length: chipCount }, (_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="chip chip--accent"
+                    aria-pressed={i < workout.setsDone}
+                    // Only the next set is live: press it, rest, press the next.
+                    disabled={i !== workout.setsDone}
+                    onClick={() => {
+                      // Tapping an unfilled set ticks it off — press a set, rest, repeat.
+                      haptic('medium');
+                      addSet();
+                    }}
+                    aria-label={`Set ${i + 1}${i < workout.setsDone ? ' done' : ''}`}
+                  >
+                    {i < workout.setsDone ? '✓' : i + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {mode === 'strength' && (
+              <div className="field">
+                <label className="field__label" htmlFor="live-weight">
+                  Heaviest set in kg (optional)
+                </label>
+                <input
+                  id="live-weight"
+                  className="input"
+                  inputMode="decimal"
+                  placeholder="e.g. 20"
+                  value={liveWeight}
+                  onChange={(e) => setLiveWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+                />
+              </div>
+            )}
 
             {restLeft !== null && restLeft > 0 && (
               <button
@@ -226,6 +286,8 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
                 onClick={() => {
                   const saved = finishWorkout({
                     reps: mode === 'strength' ? reps : undefined,
+                    weightKg:
+                      mode === 'strength' && liveWeight.trim() ? Number(liveWeight) : undefined,
                     distanceKm:
                       mode === 'cardio' && distance.trim() ? Number(distance) : undefined,
                   });
@@ -234,10 +296,15 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
                     setError('Nothing to save yet — give it a minute or a set.');
                     return;
                   }
-                  haptic('medium');
-                  notify(`Saved ${saved.title} — ${formatClock(workoutMs)}`);
+                  // A personal best is worth saying out loud, once.
+                  const gains = beaten(bests, recordsFor([saved, ...entries]));
+                  haptic(gains.length > 0 ? 'strong' : 'medium');
+                  notify(
+                    gains.length > 0 ? gains[0] : `Saved ${saved.title} — ${formatClock(workoutMs)}`,
+                  );
                   setDistance('');
                   setNotes('');
+                  setLiveWeight('');
                 }}
               >
                 <Icon name="check" size={17} />
@@ -423,7 +490,118 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
             The clock runs from the moment you start, keeps counting with the phone locked, and
             talks you through it — set by set, with a rest timer between.
           </p>
+          {nudge && <p className="timer__hint timer__hint--nudge">{nudge}</p>}
         </Card>
+        )}
+      </Section>
+
+      {todayPlan && (
+        <Section>
+          <Card flat>
+            <p className="tiny">
+              Planned today: {todayPlan.name}
+              {trainedToday ? ' — done.' : ' · start it whenever you are ready.'}
+            </p>
+          </Card>
+        </Section>
+      )}
+
+      <Section
+        title="Your routines"
+        action={
+          settings.routines.length > 0 ? (
+            <button type="button" className="section__action" onClick={() => setSheet({ open: true })}>
+              + New
+            </button>
+          ) : undefined
+        }
+      >
+        {settings.routines.length === 0 ? (
+          <Card flat>
+            <Empty
+              icon="dumbbell"
+              title="No routines yet"
+              body="Save the session you keep repeating — its moves, sets, weight and rest — and start it in one tap next time."
+              action={
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--block"
+                  onClick={() => setSheet({ open: true })}
+                >
+                  Build a routine
+                </button>
+              }
+            />
+          </Card>
+        ) : (
+          <>
+            <div className="chip-row" role="group" aria-label="Start a routine">
+              {settings.routines.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className="chip chip--accent"
+                  onClick={() => {
+                    haptic('medium');
+                    setGoalSets(routineSets(r) || 0);
+                    startRoutine(r);
+                    notify(`Started ${r.name}`);
+                  }}
+                >
+                  <Icon name="play" size={13} />
+                  {r.name}
+                </button>
+              ))}
+            </div>
+            <Group>
+              {settings.routines.map((r) => (
+                <Row
+                  key={r.id}
+                  icon="dumbbell"
+                  tone="accent"
+                  title={r.name}
+                  sub={`${r.activity} · ${routineSummary(r)}`}
+                  value={Object.values(settings.plan).includes(r.id) ? 'Planned' : undefined}
+                  valueTone="lavender"
+                  chevron
+                  onClick={() => setSheet({ open: true, routine: r })}
+                  ariaLabel={`Edit routine ${r.name}`}
+                />
+              ))}
+            </Group>
+            <Card flat>
+              <span className="field__label">This week&rsquo;s plan</span>
+              <p className="tiny">
+                Put a routine on the days you mean to train. Rest is a real answer, and the calendar
+                in Progress fills from this.
+              </p>
+              <div className="plan">
+                {PLAN_DAYS.map((day, i) => (
+                  <label className="plan__row" key={day}>
+                    <span className="plan__day">
+                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]}
+                    </span>
+                    <select
+                      className="input input--sm"
+                      value={settings.plan[day] ?? ''}
+                      onChange={(e) => {
+                        setPlanDay(day as PlanDay, e.target.value || null);
+                        haptic('light');
+                      }}
+                      aria-label={`Routine for ${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i]}`}
+                    >
+                      <option value="">Rest</option>
+                      {settings.routines.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            </Card>
+          </>
         )}
       </Section>
 
@@ -475,6 +653,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
           </Group>
         )}
       </Section>
+      {sheet.open && <RoutineSheet routine={sheet.routine} onClose={() => setSheet({ open: false })} />}
     </>
   );
 }

@@ -36,6 +36,7 @@ import type { Entry } from '../types';
 import { Celebration } from '../components/Celebration';
 import { useAppReady } from '../ready';
 import { markCelebrated, shouldCelebrate } from '../celebration';
+import { plannedRoutine } from '../training';
 
 export function HomeScreen({
   onNavigate,
@@ -60,6 +61,7 @@ export function HomeScreen({
   const fraction = goalFraction(todayStudy, goal);
   const remaining = Math.max(0, goal - todayStudy);
   const run = streaks(entries, today);
+  const planToday = plannedRoutine(settings.plan, settings.routines, today);
 
   const note =
     todayStudy === 0
@@ -191,6 +193,12 @@ export function HomeScreen({
               ? 'Nothing logged yet today — start with ten minutes.'
               : 'Study counts toward your goal; training is tracked on its own.'}
           </p>
+          {planToday && (
+            <p className="tiny">
+              Planned today: {planToday.name}
+              {todayWorkouts > 0 ? ' — done.' : '.'}
+            </p>
+          )}
         </Card>
       </Section>
 

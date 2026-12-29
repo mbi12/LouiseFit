@@ -17,6 +17,7 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
   const [sets, setSets] = useState(String(entry.sets ?? ''));
   const [reps, setReps] = useState(String(entry.reps ?? ''));
   const [distance, setDistance] = useState(String(entry.distanceKm ?? ''));
+  const [weight, setWeight] = useState(String(entry.weightKg ?? ''));
   const [notes, setNotes] = useState(entry.notes ?? '');
   const [when, setWhen] = useState(localStamp(new Date(entry.date)));
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +35,11 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
     } else {
       draft.sets = Number(sets);
       draft.reps = Number(reps);
+      if (weight.trim()) draft.weightKg = Number(weight);
     }
+    // Keep the routine link: editing the numbers shouldn't detach the entry
+    // from the session that produced it.
+    if (entry.routineId) draft.routineId = entry.routineId;
     if (notes.trim()) draft.notes = notes.trim();
     return draft;
   }
@@ -136,6 +141,7 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
       )}
 
       {kind === 'workout' && !isCardio && (
+        <>
         <div className="btn-row">
           <div className="field">
             <label className="field__label" htmlFor="edit-sets">
@@ -162,6 +168,19 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
             />
           </div>
         </div>
+        <div className="field">
+          <label className="field__label" htmlFor="edit-weight">
+            Heaviest set in kg (optional)
+          </label>
+          <input
+            id="edit-weight"
+            className="input"
+            inputMode="decimal"
+            value={weight}
+            onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+          />
+        </div>
+        </>
       )}
 
       <div className="field">

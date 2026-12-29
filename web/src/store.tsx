@@ -20,10 +20,13 @@ import {
 import { draftToEntry, sessionFromTimer, validateDraft } from './logic';
 import { timerElapsedMs } from './logic';
 import { restSecondsLeft } from './motivation';
+import { routineRest, routineSets } from './training';
 import type {
   Entry,
   EntryDraft,
   PersistedState,
+  PlanDay,
+  Routine,
   Settings,
   TimerState,
   WorkoutMode,
@@ -43,14 +46,17 @@ interface StoreValue {
   workoutMs: number;
   /** Whole seconds left of a rest between sets, or null. */
   restLeft: number | null;
-  startWorkout: (activity: string) => void;
+  /** `targetSets` drives the set chips; `restSeconds` the rest between them. */
+  startWorkout: (activity: string, targetSets?: number, restSeconds?: number) => void;
+  /** Starts a saved routine as a live session, target sets included. */
+  startRoutine: (routine: Routine) => void;
   pauseWorkout: () => void;
   resumeWorkout: () => void;
   addSet: () => void;
   skipRest: () => void;
   discardWorkout: () => void;
   /** Ends the session and writes the entry. Null when there is nothing to log. */
-  finishWorkout: (extra: { reps?: number; distanceKm?: number }) => Entry | null;
+  finishWorkout: (extra: { reps?: number; weightKg?: number; distanceKm?: number }) => Entry | null;
   addEntry: (draft: EntryDraft, date?: Date) => string | null;
   updateEntry: (id: string, draft: EntryDraft, date?: Date) => string | null;
   deleteEntry: (id: string) => void;
@@ -69,6 +75,11 @@ interface StoreValue {
   restoreEntry: (entry: Entry) => void;
   addSubject: (name: string) => void;
   addActivity: (name: string, mode: WorkoutMode) => void;
+  /** Adds or replaces (by id) a saved routine. */
+  saveRoutine: (routine: Routine) => void;
+  deleteRoutine: (id: string) => void;
+  /** What she means to train on a weekday; null clears the day. */
+  setPlanDay: (day: PlanDay, routineId: string | null) => void;
 }
 
 export type ImportOutcome =
@@ -255,14 +266,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, workout: fn(s.workout) }));
   }, []);
 
-  const startWorkout = useCallback((activity: string) => {
-    const stamp = Date.now();
-    setNow(stamp);
-    setState((s) => ({
-      ...s,
-      workout: { ...IDLE_WORKOUT, activity, running: true, startedAt: stamp },
-    }));
-  }, []);
+  const startWorkout = useCallback(
+    (activity: string, targetSets = 0, restSeconds = 60) => {
+      const stamp = Date.now();
+      setNow(stamp);
+      setState((s) => ({
+        ...s,
+        workout: {
+          ...IDLE_WORKOUT,
+          activity,
+          targetSets: Math.max(0, Math.round(targetSets)),
+          restSeconds: Math.min(600, Math.max(0, Math.round(restSeconds))),
+          running: true,
+          startedAt: stamp,
+        },
+      }));
+    },
+    [],
+  );
+
+  const startRoutine = useCallback(
+    (routine: Routine) => {
+      startWorkout(routine.activity, routineSets(routine), routineRest(routine));
+      setState((s) => ({ ...s, workout: { ...s.workout, routineId: routine.id } }));
+    },
+    [startWorkout],
+  );
 
   const pauseWorkout = useCallback(() => {
     const stamp = Date.now();
@@ -291,7 +320,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     patchWorkout((w) => ({
       ...w,
       setsDone: w.setsDone + 1,
-      restUntil: w.running ? stamp + 60_000 : w.restUntil,
+      restUntil: w.running ? stamp + w.restSeconds * 1000 : w.restUntil,
     }));
   }, [patchWorkout]);
 
@@ -304,7 +333,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const finishWorkout = useCallback(
-    (extra: { reps?: number; distanceKm?: number }): Entry | null => {
+    (extra: { reps?: number; weightKg?: number; distanceKm?: number }): Entry | null => {
       // Same guard as the study timer: two taps in one gesture must not write
       // two entries.
       if (workoutGuard.current) return null;
@@ -324,7 +353,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         date: new Date(stamp).toISOString(),
         ...(isTimed
           ? { minutes, distanceKm: extra.distanceKm }
-          : { sets: state.workout.setsDone, reps: extra.reps }),
+          : { sets: state.workout.setsDone, reps: extra.reps, weightKg: extra.weightKg }),
+        ...(state.workout.routineId ? { routineId: state.workout.routineId } : {}),
       };
       workoutGuard.current = true;
       setState((s) => ({
@@ -339,6 +369,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [state.workout],
   );
+
+  const saveRoutine = useCallback((routine: Routine) => {
+    setState((s) => {
+      const exists = s.settings.routines.some((r) => r.id === routine.id);
+      const routines = exists
+        ? s.settings.routines.map((r) => (r.id === routine.id ? routine : r))
+        : [...s.settings.routines, routine].slice(-20);
+      return { ...s, settings: { ...s.settings, routines } };
+    });
+  }, []);
+
+  const deleteRoutine = useCallback((id: string) => {
+    setState((s) => {
+      const plan = { ...s.settings.plan };
+      for (const [day, routineId] of Object.entries(plan)) {
+        if (routineId === id) delete plan[day as PlanDay];
+      }
+      return {
+        ...s,
+        settings: {
+          ...s.settings,
+          routines: s.settings.routines.filter((r) => r.id !== id),
+          plan,
+        },
+      };
+    });
+  }, []);
+
+  const setPlanDay = useCallback((day: PlanDay, routineId: string | null) => {
+    setState((s) => {
+      const plan = { ...s.settings.plan };
+      if (routineId) plan[day] = routineId;
+      else delete plan[day];
+      return { ...s, settings: { ...s.settings, plan } };
+    });
+  }, []);
 
   const clearAllData = useCallback(() => {
     clearState();
@@ -384,6 +450,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ),
       restLeft: restSecondsLeft(state.workout.restUntil, now),
       startWorkout,
+      startRoutine,
       pauseWorkout,
       resumeWorkout,
       addSet,
@@ -406,6 +473,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       restoreEntry,
       addSubject,
       addActivity,
+      saveRoutine,
+      deleteRoutine,
+      setPlanDay,
     }),
     [
       state,
@@ -426,7 +496,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       restoreEntry,
       addSubject,
       addActivity,
+      saveRoutine,
+      deleteRoutine,
+      setPlanDay,
       startWorkout,
+      startRoutine,
       pauseWorkout,
       resumeWorkout,
       addSet,

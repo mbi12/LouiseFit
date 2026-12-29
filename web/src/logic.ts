@@ -141,7 +141,10 @@ export function validateDraft(draft: EntryDraft): string | null {
 export function summaryLine(entry: Entry): string {
   if (entry.kind === 'study') return `${entry.minutes ?? 0} min focus`;
   const parts: string[] = [];
-  if (entry.sets && entry.reps) parts.push(`${entry.sets} × ${entry.reps}`);
+  if (entry.sets && entry.reps) {
+    const weight = entry.weightKg ? ` · ${Math.round(entry.weightKg * 10) / 10} kg` : '';
+    parts.push(`${entry.sets} × ${entry.reps}${weight}`);
+  }
   if (entry.minutes) parts.push(`${entry.minutes} min`);
   if (entry.distanceKm) parts.push(`${entry.distanceKm} km`);
   return parts.join(' · ') || 'Logged';
