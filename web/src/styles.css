@@ -2154,25 +2154,8 @@ button.section__action {
 /* ── Home greeting ────────────────────────────────────────── */
 
 .home-hello {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
   padding: 2px 4px 0;
   margin-bottom: 6px;
-}
-
-.home-hello__avatar {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--accent-ink);
-  background: linear-gradient(155deg, #ffd9e9, var(--accent));
-  box-shadow: 0 8px 18px rgba(240, 120, 170, 0.28);
 }
 
 .home-hello__body {

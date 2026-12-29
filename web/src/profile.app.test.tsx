@@ -82,7 +82,7 @@ describe('his line', () => {
 });
 
 describe('her photo', () => {
-  it('keeps a small photo on the phone and shows it on Home', async () => {
+  it('keeps a small photo on the phone and shows it in the header corner', async () => {
     render(<Root />);
     const user = await openProfile();
 
@@ -91,8 +91,11 @@ describe('her photo', () => {
     expect(saved().settings.avatar?.startsWith('data:image/png;base64,')).toBe(true);
 
     await user.click(screen.getByRole('button', { name: /^back$/i }));
-    const avatar = document.querySelector('.home-hello__avatar img');
+    const avatar = document.querySelector('.icon-btn--avatar img');
     expect(avatar?.getAttribute('src')).toMatch(/^data:image\/png/);
+    // One avatar on the screen, not two: the greeting has no circle of its own.
+    expect(document.querySelector('.home-hello__avatar')).toBeNull();
+    expect(document.querySelectorAll('.avatar__img').length).toBe(1);
   });
 
   it('takes the photo away again on request', async () => {
