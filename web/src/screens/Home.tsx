@@ -13,16 +13,7 @@ import {
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { TabKey } from '../components/TabBar';
-import {
-  dayRange,
-  formatDayLabel,
-  formatMinutes,
-  formatShortDate,
-  formatTimeOfDay,
-  startOfWeek,
-  weekRange,
-  weekdayShort,
-} from '../date';
+import { dayKey, dayRange, formatDayLabel, formatMinutes, formatShortDate, formatTimeOfDay, startOfWeek, weekdayShort, weekRange } from '../date';
 import {
   dayBuckets,
   goalFraction,
@@ -44,7 +35,6 @@ import { haptic } from '../haptics';
 import {
   activeHabits,
   habitDoneToday,
-  isoDay,
   openHabits,
   waterLine,
   waterToday,
@@ -391,7 +381,7 @@ export function HomeScreen({
                   value="Tick"
                   valueTone="pink"
                   onClick={() => {
-                    toggleHabit(h.id, isoDay(today));
+                    toggleHabit(h.id, dayKey(today));
                     haptic('medium');
                   }}
                   ariaLabel={`Tick ${h.name} today`}

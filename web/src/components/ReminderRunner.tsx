@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useStore } from '../store';
 import { useToast } from './Toast';
-import { dayRange } from '../date';
+import { dayKey, dayRange } from '../date';
 import { studyMinutes } from '../logic';
-import { dueNow, localDateKey, reminderBody } from '../reminders';
+import { dueNow, reminderBody } from '../reminders';
 import { useAppReady } from '../ready';
 
 /**
@@ -31,7 +31,7 @@ export function ReminderRunner() {
 
     function check() {
       const now = new Date();
-      const day = localDateKey(now);
+      const day = dayKey(now);
       const due = dueNow(reminders, now, firedReminders);
 
       // The evening study nudge used to live in Profile. It is the same rule —

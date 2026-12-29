@@ -47,8 +47,8 @@ import type {
   WorkoutSession,
 } from './types';
 import { DEFAULT_SUBJECT_INFO, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
-import { isoDay } from './wellness';
 import { pruneFired } from './reminders';
+import { dayKey } from './date';
 
 /** What a check-in form can write. The date and id are derived, never typed. */
 export interface CheckinPatch {
@@ -904,7 +904,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [patchTimer]);
 
   const saveCheckin = useCallback((patch: CheckinPatch, date?: string) => {
-    const day = date ?? isoDay();
+    const day = date ?? dayKey();
     setState((s) => {
       const existing = s.checkins.find((c) => c.date === day);
       const merged: Checkin = {
@@ -930,7 +930,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const addWater = useCallback((delta: number) => {
     setState((s) => {
-      const day = isoDay();
+      const day = dayKey();
       const existing = s.checkins.find((c) => c.date === day);
       const next = Math.max(0, Math.min(40, (existing?.water ?? 0) + delta));
       const merged: Checkin = {
@@ -991,7 +991,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleHabit = useCallback((id: string, day?: string) => {
-    const key = day ?? isoDay();
+    const key = day ?? dayKey();
     setState((s) => ({
       ...s,
       habits: s.habits.map((h) => {

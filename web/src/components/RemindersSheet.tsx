@@ -12,11 +12,11 @@ import {
   describeNext,
   describeWhen,
   draftReminder,
-  localDateKey,
   nextUp,
   validTime,
 } from '../reminders';
 import type { Reminder, ReminderKind } from '../types';
+import { dayKey } from '../date';
 
 const KIND_ICONS: Record<ReminderKind, IconName> = {
   workout: 'dumbbell',
@@ -111,7 +111,7 @@ export function RemindersSheet({ onClose }: { onClose: () => void }) {
         mode === 'once'
           ? editing.date && /^\d{4}-\d{2}-\d{2}$/.test(editing.date)
             ? editing.date
-            : localDateKey(new Date())
+            : dayKey(new Date())
           : undefined,
     });
     notify(editing.id ? 'Reminder updated' : 'Reminder saved');
@@ -239,7 +239,7 @@ export function RemindersSheet({ onClose }: { onClose: () => void }) {
               id="reminder-date"
               className="input"
               type="date"
-              value={editing.date ?? localDateKey(new Date())}
+              value={editing.date ?? dayKey(new Date())}
               onChange={(e) => patch({ date: e.target.value })}
             />
           </div>

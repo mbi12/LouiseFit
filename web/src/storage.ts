@@ -928,9 +928,21 @@ export function saveState(state: PersistedState): void {
   }
 }
 
+/**
+ * Removes everything LouiseFit has written — the log, and the two dates it keeps
+ * beside it (the last goal celebration and whether today's splash has played).
+ * "Clear all data" has to mean all of it, including the keys that hold nothing
+ * but a date, so no trace of the app is left in this browser.
+ */
 export function clearState(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('louisefit:')) keys.push(key);
+    }
+    for (const key of keys) localStorage.removeItem(key);
   } catch {
     // ignore
   }

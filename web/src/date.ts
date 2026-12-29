@@ -130,8 +130,18 @@ export function weekLabel(weekOffset: number): string {
  * (the full splash, the goal celebration) so they are decided by the clock and
  * not by a running timer that a reload would reset.
  */
+/**
+ * The local calendar day as `yyyy-mm-dd`, zero-padded — the app's one day key.
+ *
+ * Everything that names a day (check-ins, habit ticks, streaks, reminder
+ * notices, the "already shown" log) uses this string, so two subsystems can
+ * never write `2026-5-3` and `2026-05-03` and fail to match. It is local, not
+ * UTC: a day at the phone, which is the only day she experiences.
+ */
 export function dayKey(d: Date = new Date()): string {
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate(),
+  ).padStart(2, '0')}`;
 }
 
 /** yyyy-mm-ddThh:mm in local time, which is what <input type="datetime-local"> wants. */

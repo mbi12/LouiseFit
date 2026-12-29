@@ -1,3 +1,4 @@
+import { dayKey } from './date';
 import { describe, expect, it } from 'vitest';
 import type { Checkin, CycleInfo, Habit } from './types';
 import {
@@ -8,7 +9,6 @@ import {
   habitDoneToday,
   habitLine,
   habitWeek,
-  isoDay,
   lastSleep,
   moodAverage,
   moodSeries,
@@ -32,7 +32,7 @@ const checkin = (date: string, over: Partial<Checkin> = {}): Checkin => ({
 
 describe('days', () => {
   it('writes padded day keys and reads only real ones', () => {
-    expect(isoDay(new Date(2026, 0, 5))).toBe('2026-01-05');
+    expect(dayKey(new Date(2026, 0, 5))).toBe('2026-01-05');
     expect(parseDay('2026-01-05')?.getDate()).toBe(5);
     expect(parseDay('2026-02-31')).toBeNull();
     expect(parseDay('5 Jan')).toBeNull();

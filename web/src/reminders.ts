@@ -12,6 +12,7 @@
  * Tuesday morning is testable without waiting for Tuesday morning.
  */
 
+import { dayKey } from './date';
 import type { Reminder, ReminderKind } from './types';
 
 export const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -62,10 +63,6 @@ export function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-/** The local calendar day, zero-padded. Not `toISOString()` — that is UTC. */
-export function localDateKey(date: Date): string {
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-}
 
 /** "HH:MM", 24-hour, strictly. A reminder with any other time never fires. */
 export function validTime(time: string): boolean {
@@ -148,7 +145,7 @@ export interface DueReminder {
  * this date), past their time, and not already shown today.
  */
 export function dueNow(reminders: Reminder[], now: Date, fired: string[]): DueReminder[] {
-  const day = localDateKey(now);
+  const day = dayKey(now);
   const clock = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
   const seen = new Set(fired);
   return reminders
@@ -169,7 +166,7 @@ export function nextUp(
     const [h, m] = reminder.time.split(':').map(Number);
     for (let i = 0; i <= horizonDays; i += 1) {
       const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-      if (!reminderRunsOn(reminder, localDateKey(day))) continue;
+      if (!reminderRunsOn(reminder, dayKey(day))) continue;
       const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, 0, 0);
       if (at.getTime() <= now.getTime()) continue;
       if (!best || at.getTime() < best.at.getTime()) best = { reminder, at };
@@ -181,9 +178,9 @@ export function nextUp(
 
 /** "in 3 hours", "tomorrow at 7:00 am", "on 12 May at 9:00 am" — for the next-up line. */
 export function describeNext(reminder: Reminder, at: Date, now: Date): string {
-  const today = localDateKey(now);
-  const tomorrow = localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-  const when = localDateKey(at);
+  const today = dayKey(now);
+  const tomorrow = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const when = dayKey(at);
   const clock = describeTime(reminder.time);
   if (when === today && at.getTime() - now.getTime() <= 60 * 60 * 1000) {
     const minutes = Math.max(1, Math.round((at.getTime() - now.getTime()) / 60_000));
@@ -200,7 +197,7 @@ export function describeNext(reminder: Reminder, at: Date, now: Date): string {
  */
 export function pruneFired(fired: string[], now: Date, keepDays = 21): string[] {
   const oldest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - keepDays);
-  const floor = localDateKey(oldest);
+  const floor = dayKey(oldest);
   return fired.filter((key) => {
     const day = key.slice(-10);
     return /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= floor;

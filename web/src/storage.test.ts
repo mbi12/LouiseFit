@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   SCHEMA_VERSION,
+  clearState,
   emptyState,
   loadState,
   mergeImport,
@@ -24,6 +25,12 @@ class MemoryStorage {
   }
   clear(): void {
     this.map.clear();
+  }
+  get length(): number {
+    return this.map.size;
+  }
+  key(i: number): string | null {
+    return [...this.map.keys()][i] ?? null;
   }
 }
 
@@ -146,6 +153,24 @@ describe('persistence round trip', () => {
     expect(reminder?.date).toBeUndefined();
     // The weekday list survives, so the reminder still runs rather than vanishing.
     expect(reminder?.days).toEqual([2]);
+  });
+
+  it('clearing everything leaves no LouiseFit key behind', () => {
+    saveState(emptyState());
+    localStorage.setItem('louisefit:splashOn', '2026-05-13');
+    localStorage.setItem('louisefit:goalParty', '2026-05-13');
+    localStorage.setItem('something-else', 'kept');
+
+    clearState();
+
+    const left: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key) left.push(key);
+    }
+    expect(left.filter((k) => k.startsWith('louisefit:'))).toEqual([]);
+    // It only clears its own keys.
+    expect(left).toContain('something-else');
   });
 
   it('falls back to safe defaults on corrupt JSON', () => {
