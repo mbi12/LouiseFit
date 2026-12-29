@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadState, sanitizeEntry, saveState } from './storage';
+import { DEFAULT_DASHBOARD } from './types';
 
 class MemoryStorage {
   private map = new Map<string, string>();
@@ -64,6 +65,7 @@ describe('persistence round trip', () => {
         activities: [],
         routines: [],
         plan: {},
+        dashboard: DEFAULT_DASHBOARD,
       },
       timer: { subject: 'English', startedAt: null, accumulatedMs: 0, running: false },
       workout: {
@@ -156,5 +158,19 @@ describe('persistence round trip', () => {
   it('refuses a weight of zero or less', () => {
     const entry = sanitizeEntry({ kind: 'workout', title: 'Squat', date: '2026-03-02T10:00:00.000Z', weightKg: 0 });
     expect(entry?.weightKg).toBeUndefined();
+  });
+
+  it('keeps a card she turned off and ignores keys that are not cards', () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({
+        entries: [],
+        settings: { dashboard: { recent: false, nonsense: true, streaks: 'yes' } },
+      }),
+    );
+    const dash = loadState().settings.dashboard;
+    expect(dash.recent).toBe(false);
+    expect(dash.streaks).toBe(true);
+    expect(Object.keys(dash).sort()).toEqual(Object.keys(DEFAULT_DASHBOARD).sort());
   });
 });

@@ -179,8 +179,11 @@ the canvas package.
 
 ## Features
 
-**Home** — greeting with your name and the date, today's focus ring against your daily goal,
-weekly totals, quick actions, and recent activity. Tapping any entry opens an editor.
+**Home** — the greeting and her name in the header, an initial in place of a photo, the date, one
+sentence chosen by the day, today's focus ring against the daily goal, separate study and training
+streaks, this week's totals, today's planned routine with a way into it, the week strip, and recent
+activity. **+ Quick add** in the recent card logs a session in two taps. Every card except the focus
+ring can be turned off in Profile → Dashboard; the choice is stored with everything else.
 
 **Study** — live focus timer with start / pause / resume / finish / discard, plus manual session
 logging. The timer derives elapsed time from timestamps, so backgrounding the app, locking the

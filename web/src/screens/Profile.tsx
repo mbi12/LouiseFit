@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { Card, Group, Row, Section, Stepper, Switch } from '../components/ui';
+import { DASHBOARD_CARDS } from '../types';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { dayRange } from '../date';
@@ -148,6 +149,29 @@ export function ProfileScreen() {
             format={(v) => `${v} min`}
           />
           <p className="tiny">Weekly targets on Progress are this goal × 7.</p>
+        </Card>
+      </Section>
+
+      <Section title="Dashboard">
+        <Card>
+          <p className="tiny">
+            Everything on Home is yours to keep or drop. The focus card at the top always stays.
+          </p>
+          {DASHBOARD_CARDS.map((c) => (
+            <div className="row-between" key={c.key} style={{ marginTop: 12 }}>
+              <div className="stack" style={{ gap: 1 }}>
+                <span className="stepper__label">{c.label}</span>
+                <span className="tiny">{c.sub}</span>
+              </div>
+              <Switch
+                checked={settings.dashboard[c.key]}
+                onChange={(v) =>
+                  updateSettings({ dashboard: { ...settings.dashboard, [c.key]: v } })
+                }
+                label={c.label}
+              />
+            </div>
+          ))}
         </Card>
       </Section>
 

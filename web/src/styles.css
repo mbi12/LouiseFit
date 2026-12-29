@@ -2121,3 +2121,47 @@ button.section__action {
   vertical-align: -2px;
   margin-right: 3px;
 }
+
+/* ── Home greeting ────────────────────────────────────────── */
+
+.home-hello {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 2px 4px 0;
+  margin-bottom: 6px;
+}
+
+.home-hello__avatar {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: linear-gradient(155deg, #ffd9e9, var(--accent));
+  box-shadow: 0 8px 18px rgba(240, 120, 170, 0.28);
+}
+
+.home-hello__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-hello__date {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.home-hello__line {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}

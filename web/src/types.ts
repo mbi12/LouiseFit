@@ -43,6 +43,34 @@ export interface Routine {
   notes?: string;
 }
 
+/** Which dashboard cards she wants on Home. Everything defaults to on. */
+export interface DashboardPrefs {
+  motivation: boolean;
+  plan: boolean;
+  streaks: boolean;
+  weekStrip: boolean;
+  weekTotals: boolean;
+  recent: boolean;
+}
+
+export const DASHBOARD_CARDS: { key: keyof DashboardPrefs; label: string; sub: string }[] = [
+  { key: 'motivation', label: 'Daily line', sub: 'One sentence, chosen by the day' },
+  { key: 'plan', label: 'Today\u2019s plan', sub: 'The routine you put on today' },
+  { key: 'streaks', label: 'Streaks', sub: 'Study and training, separately' },
+  { key: 'weekStrip', label: 'Week strip', sub: 'The seven days around today' },
+  { key: 'weekTotals', label: 'This week', sub: 'Focus minutes and workouts' },
+  { key: 'recent', label: 'Recent activity', sub: 'Your last few entries' },
+];
+
+export const DEFAULT_DASHBOARD: DashboardPrefs = {
+  motivation: true,
+  plan: true,
+  streaks: true,
+  weekStrip: true,
+  weekTotals: true,
+  recent: true,
+};
+
 export const PLAN_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export type PlanDay = (typeof PLAN_DAYS)[number];
 
@@ -70,6 +98,8 @@ export interface Settings {
   routines: Routine[];
   /** What she plans to train on each weekday. */
   plan: WeekPlan;
+  /** Which Home cards she keeps. */
+  dashboard: DashboardPrefs;
 }
 
 export interface TimerState {

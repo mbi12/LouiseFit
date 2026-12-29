@@ -1,6 +1,7 @@
-import { PLAN_DAYS, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
+import { DEFAULT_DASHBOARD, PLAN_DAYS, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
 import type {
   CustomActivity,
+  DashboardPrefs,
   Entry,
   PersistedState,
   Routine,
@@ -13,7 +14,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -24,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activities: [],
   routines: [],
   plan: {},
+  dashboard: { ...DEFAULT_DASHBOARD },
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -109,7 +111,19 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
     activities: sanitizeActivities(raw.activities, base.activities),
     routines: sanitizeRoutines(raw.routines, base.routines),
     plan: sanitizePlan(raw.plan, base.plan),
+    dashboard: sanitizeDashboard(raw.dashboard, base.dashboard),
   };
+}
+
+/** Unknown keys are ignored; a card she has never touched stays on. */
+function sanitizeDashboard(raw: unknown, base: DashboardPrefs): DashboardPrefs {
+  if (!isRecord(raw)) return base;
+  const out = { ...base };
+  for (const key of Object.keys(base) as (keyof DashboardPrefs)[]) {
+    const value = raw[key];
+    if (typeof value === 'boolean') out[key] = value;
+  }
+  return out;
 }
 
 const MAX_CUSTOM = 20;

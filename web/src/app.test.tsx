@@ -322,4 +322,43 @@ describe('LouiseFit app', () => {
     await waitFor(() => expect(screen.getByText(/training now/i)).toBeTruthy());
     expect(screen.getAllByLabelText(/^Set \d/)).toHaveLength(3);
   });
+
+  it('greets her by name and keeps that name across screens', async () => {
+    render(<Root />);
+    const { user } = { user: userEvent.setup() };
+    await user.click(screen.getByRole('button', { name: /open profile/i }));
+    await user.type(screen.getByLabelText(/display name/i), 'Amara');
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+
+    expect(screen.getByRole('heading', { level: 1, name: /Amara/ })).toBeTruthy();
+    // The initial stands in for a photo until she adds one.
+    expect(screen.getAllByText('A').length).toBeGreaterThan(0);
+  });
+
+  it('hides a dashboard card she turns off, and leaves the rest alone', async () => {
+    render(<Root />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /open profile/i }));
+    await user.click(screen.getByRole('switch', { name: 'Recent activity' }));
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+
+    expect(screen.queryByText('Recent activity')).toBeNull();
+    // The focus card is not optional.
+    expect(screen.getByText(/today’s focus|today's focus/i)).toBeTruthy();
+  });
+
+  it('quick-adds a session from Home and shows it straight away', async () => {
+    render(<Root />);
+    const user = await openTab(/home/i);
+    await user.click(screen.getByRole('button', { name: /quick add/i }));
+
+    const dialog = screen.getByRole('dialog', { name: /quick add/i });
+    expect(dialog).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText(/^subject$/i), 'English');
+    await user.click(screen.getByRole('button', { name: /add it/i }));
+
+    await waitFor(() => expect(screen.getByText(/Added English/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('English').length).toBeGreaterThan(0));
+  });
 });
