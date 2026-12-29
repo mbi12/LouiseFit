@@ -344,3 +344,25 @@ jobs:
           gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1 || \
             gh release create "${GITHUB_REF_NAME}" --title "LouiseFit ${GITHUB_REF_NAME}" --notes "LouiseFit for Android and iOS. Download the file for the phone you have." || true
           gh release upload "${GITHUB_REF_NAME}" LouiseFit-*.ipa --clobber
+
+  probe_intel:
+    name: macOS probe (macos-13)
+    runs-on: macos-13
+    timeout-minutes: 20
+    steps:
+      - run: |
+          sw_vers
+          uname -m
+          xcodebuild -version || true
+          pod --version || true
+
+  probe_latest:
+    name: macOS probe (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          sw_vers
+          uname -m
+          xcodebuild -version || true
+          pod --version || true
