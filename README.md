@@ -394,7 +394,7 @@ Honest list, because faked functionality is worse than none:
 cd web
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 233 tests (logic, feel, restore, motivation, and rendered UI flows)
+npm test           # 314 tests (logic, feel, storage, reminders, contrast, and rendered UI flows)
 npm run build      # typecheck + production build + service worker
 ```
 
@@ -407,7 +407,7 @@ all the same artwork.
 ### Verification I actually ran
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 233/233 passing across 23 files, including DOM tests that mount the app,
+- `npx vitest run` — 314/314 passing across 31 files, including DOM tests that mount the app,
   start the timer, watch it reach 01:05, finish the session, edit an entry and delete it, add an
   assignment and tick it off, save an exam with a revision topic, write and search a note, add a
   timetable slot (and get refused a backwards one), switch to the 50/10 rhythm and take a break,
@@ -415,10 +415,36 @@ all the same artwork.
   from Progress and from Home, see the cycle day after turning it on, earn a milestone from a real
   entry, acknowledge it once, watch the badge disappear when its entry is deleted, add a photo,
   remove it, write a line from him and switch it on and off Home, and see the name prompt go away
-- `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
+- `npm run build` — production build + service worker generated (16 precache entries, 577 KiB on
+  disk; 363 KiB of JS that gzips to 106, and 40 KiB of CSS that gzips to 9)
 - Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
   to within 0.01 s, which is why the feel doesn't change between the two screen refresh rates
 - Vercel build of the same commit — succeeded (build log shows `tsc --noEmit && vite build`)
+
+### The quality pass (Section Nine)
+
+Everything below is checked by a test, not by eye:
+
+- **Every control announces something.** `a11y.app.test.tsx` walks Home, Study, Sports, Progress,
+  Profile, a study sheet, the exercise library and the reminder form, and fails if any button,
+  switch, link or field has no accessible name, if any input has no label, or if an `id` appears
+  twice. It also proves Escape closes a sheet and the current tab carries `aria-current="page"`.
+- **The palette passes AA.** `contrast.test.ts` reads `styles.css`, composites the translucent
+  tokens and asserts the ratios: body text ≥ 7:1 on every surface, secondary and quiet text ≥ 4.5,
+  the pastel cards' soft line ≥ 4.5, and every accent used as text ≥ 4.5. It caught one real
+  failure — the soft line on the pastel cards measured 4.38–4.48:1 — so that token was darkened
+  from 0.66 to 0.72 alpha, which brings it to 5.13–5.28.
+- **An error cannot leave a blank screen.** `ErrorBoundary` wraps the app in `main.tsx` and shows a
+  card saying the data is still on the phone, with Reload and Try again. No error is reported
+  anywhere, because reporting it would be the one network request the app does not make.
+- **A reminder waits for the loading screen.** The runner is gated on `useAppReady()`, so a
+  reminder that comes due on the first open of the day is shown to her and not to the splash.
+- **Empty states, on an empty phone.** `empty-states.app.test.tsx` mounts the app with no data and
+  asserts each screen says something true.
+- **Touch targets.** Every control clears WCAG 2.2's 24 px minimum; the round controls the app
+  treats as primary (the header button, the tab pods, the sheet's close button) are 40–48 px, and
+  the close button's 34 px circle carries an invisible 44 px hit area. Dense rows of chips stay at
+  37 px on purpose — 44 px chips would push a seven-day picker off a phone screen.
 
 I could not test on a real iPhone from here (no device in this environment), so treat touch feel
 and iOS Safari quirks as needing one pass on your phone.

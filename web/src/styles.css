@@ -29,7 +29,9 @@
   --text-2: #6b4f5e;
   --text-3: #7e6273;
   --on-pastel: #341826;
-  --on-pastel-soft: rgba(52, 24, 38, 0.66);
+  /* 0.72 rather than 0.66: at 0.66 the soft line on a pastel card measured
+     4.38–4.48:1, under AA for small text. This is 5.13–5.28:1. */
+  --on-pastel-soft: rgba(52, 24, 38, 0.72);
 
   --danger: #b9244b;
   --hair: rgba(59, 31, 46, 0.08);
@@ -1633,6 +1635,15 @@ button.row:active {
   margin: 2px auto 4px;
 }
 
+/* The close button stays visually 34 px so the header keeps its proportions,
+   but its touch target is 44 px: the extra ring is invisible and belongs to it. */
+.sheet__close::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 999px;
+}
+
 .sheet__header {
   display: flex;
   align-items: center;
@@ -1648,6 +1659,7 @@ button.row:active {
 }
 
 .sheet__close {
+  position: relative;
   width: 34px;
   height: 34px;
   border-radius: 999px;
@@ -2788,4 +2800,41 @@ button.section__action {
   font-size: 15px;
   font-weight: 600;
   color: var(--text);
+}
+
+/* ── Error boundary ──────────────────────────────────────── */
+/* The one screen that has to work when the app does not: readable, calm,
+   and honest that her data is still on the phone. */
+
+.crash {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+.crash .card {
+  max-width: 420px;
+  padding: 22px;
+}
+
+.crash__title {
+  margin: 0 0 10px;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.crash__body {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.crash__fine {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-3);
 }
