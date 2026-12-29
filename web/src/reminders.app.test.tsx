@@ -69,6 +69,12 @@ function saved() {
   return JSON.parse(localStorage.getItem('louisefit:state') ?? '{}');
 }
 
+/** The splash covers the app (and any toast) until it is skipped or times out. */
+async function dismissSplash() {
+  fireEvent.keyDown(window, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull());
+}
+
 async function openReminders() {
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: /open profile/i }));
@@ -176,6 +182,7 @@ describe('the reminder runner', () => {
     const sent = stubNotification('granted');
     seed({ reminders: [{ ...water, time: '00:00' }] });
     render(<Root />);
+    await dismissSplash();
 
     expect(await screen.findByText(/Reminder · Water/)).toBeTruthy();
     await waitFor(() => expect(saved().firedReminders).toContain(`water:r-water:${TODAY}`));
@@ -183,10 +190,25 @@ describe('the reminder runner', () => {
     expect(sent[0].title).toBe('Water');
   });
 
+  it('says nothing while the loading screen is still up', async () => {
+    const sent = stubNotification('granted');
+    seed({ reminders: [{ ...water, time: '00:00' }] });
+    render(<Root />);
+
+    // The splash can hold for ten seconds; a toast shown behind it is lost.
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(screen.queryByText(/Reminder · Water/)).toBeNull();
+    expect(sent).toHaveLength(0);
+
+    await dismissSplash();
+    expect(await screen.findByText(/Reminder · Water/)).toBeTruthy();
+  });
+
   it('shows it inside the app when the browser refuses notifications', async () => {
     const sent = stubNotification('denied');
     seed({ reminders: [{ ...water, time: '00:00' }] });
     render(<Root />);
+    await dismissSplash();
 
     expect(await screen.findByText(/Reminder · Water/)).toBeTruthy();
     expect(sent).toHaveLength(0);
@@ -199,6 +221,7 @@ describe('the reminder runner', () => {
       firedReminders: [`water:r-water:${TODAY}`],
     });
     render(<Root />);
+    await dismissSplash();
 
     await new Promise((resolve) => setTimeout(resolve, 60));
     expect(screen.queryByText(/Reminder · Water/)).toBeNull();
@@ -208,6 +231,7 @@ describe('the reminder runner', () => {
     stubNotification('granted');
     seed({ reminders: [{ ...water, time: '00:00', enabled: false }] });
     render(<Root />);
+    await dismissSplash();
 
     await new Promise((resolve) => setTimeout(resolve, 60));
     expect(screen.queryByText(/Reminder · Water/)).toBeNull();
@@ -217,6 +241,7 @@ describe('the reminder runner', () => {
     stubNotification('granted');
     seed({ settings: { remindersEnabled: true, reminderTime: '00:00', dailyStudyGoal: 60 } });
     render(<Root />);
+    await dismissSplash();
 
     expect(await screen.findByText(/Reminder · Evening study reminder/)).toBeTruthy();
     await waitFor(() => expect(saved().firedReminders).toContain(`study:evening:${TODAY}`));
@@ -238,6 +263,7 @@ describe('the reminder runner', () => {
       ],
     });
     render(<Root />);
+    await dismissSplash();
 
     await new Promise((resolve) => setTimeout(resolve, 60));
     expect(screen.queryByText(/Evening study reminder/)).toBeNull();

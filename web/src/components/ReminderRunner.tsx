@@ -4,6 +4,7 @@ import { useToast } from './Toast';
 import { dayRange } from '../date';
 import { studyMinutes } from '../logic';
 import { dueNow, localDateKey, reminderBody } from '../reminders';
+import { useAppReady } from '../ready';
 
 /**
  * The only thing in the app that raises a reminder.
@@ -20,8 +21,14 @@ import { dueNow, localDateKey, reminderBody } from '../reminders';
 export function ReminderRunner() {
   const { reminders, firedReminders, settings, entries, markRemindersFired } = useStore();
   const notify = useToast();
+  // The splash can be ten seconds on the first open of the day. A toast behind
+  // it is a reminder she never sees, so nothing is said until the app is on
+  // screen — the notice then fires on the first check after it lifts.
+  const ready = useAppReady();
 
   useEffect(() => {
+    if (!ready) return;
+
     function check() {
       const now = new Date();
       const day = localDateKey(now);
@@ -86,6 +93,7 @@ export function ReminderRunner() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [
+    ready,
     reminders,
     firedReminders,
     settings.remindersEnabled,
