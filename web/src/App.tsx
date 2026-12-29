@@ -37,37 +37,37 @@ function Header({
 
   return (
     <header className="header">
-      <div>
-        <p className="header__eyebrow">
-          {tab === 'home' ? <Wordmark /> : meta.eyebrow}
-        </p>
-        <h1 className="header__title">
-          {tab === 'home' ? (
-            <>
-              {greeting(now)}
-              {name ? `, ${name}` : ''}
-            </>
+      {/* The corner button sits in its own fixed-height row with the eyebrow, so
+          it lands in the same pixel on every screen however long the title is. */}
+      <div className="header__top">
+        <p className="header__eyebrow">{tab === 'home' ? <Wordmark /> : meta.eyebrow}</p>
+        <div className="header__actions">
+          {tab === 'profile' ? (
+            <button type="button" className="icon-btn" onClick={onBack} aria-label="Back">
+              <Icon name="chevronLeft" size={20} />
+            </button>
           ) : (
-            meta.title
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => onNavigate('profile')}
+              aria-label="Open profile"
+            >
+              <Icon name="user" size={19} />
+            </button>
           )}
-        </h1>
+        </div>
       </div>
-      <div className="header__actions">
-        {tab === 'profile' ? (
-          <button type="button" className="icon-btn" onClick={onBack} aria-label="Back">
-            <Icon name="chevronLeft" size={20} />
-          </button>
+      <h1 className="header__title">
+        {tab === 'home' ? (
+          <>
+            {greeting(now)}
+            {name ? `, ${name}` : ''}
+          </>
         ) : (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => onNavigate('profile')}
-            aria-label="Open profile"
-          >
-            <Icon name="user" size={19} />
-          </button>
+          meta.title
         )}
-      </div>
+      </h1>
     </header>
   );
 }
