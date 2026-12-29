@@ -105,7 +105,9 @@ function Shell() {
         {tab === 'home' && <HomeScreen onNavigate={navigate} onEditEntry={setEditing} />}
         {tab === 'study' && <StudyScreen onEditEntry={setEditing} />}
         {tab === 'sports' && <SportsScreen onEditEntry={setEditing} />}
-        {tab === 'progress' && <ProgressScreen onEditEntry={setEditing} />}
+        {tab === 'progress' && (
+          <ProgressScreen onEditEntry={setEditing} onStart={(next) => navigate(next)} />
+        )}
         {tab === 'profile' && <ProfileScreen />}
       </main>
 

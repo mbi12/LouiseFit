@@ -50,11 +50,32 @@ describe('a phone with nothing on it yet', () => {
     expect(screen.getByText(/no workouts yet/i)).toBeTruthy();
   });
 
-  it('Progress says there are no habits, no bests and nothing recorded', async () => {
+  it('Progress opens with the week, honest zeros and a way to start', async () => {
     const { user, nav } = await start();
     await user.click(tab(nav, /^Progress$/i));
+
+    // It opens on real content, not a screen of "nothing yet" cards.
+    expect(screen.getByText(/starting point/i)).toBeTruthy();
+    expect(screen.getByText(/the study and training figures here are honestly zero/i)).toBeTruthy();
+    expect(screen.getAllByText('Study').length).toBeGreaterThan(0);
+    expect(screen.getByText('Workouts')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /start studying/i })).toBeTruthy();
     expect(screen.getByText(/no habits yet/i)).toBeTruthy();
-    expect(screen.getByText(/nothing recorded this week/i)).toBeTruthy();
+
+    // Sections that could only say "nothing" are held back until they can help.
+    expect(screen.queryByText(/nothing recorded this week/i)).toBeNull();
+    expect(screen.queryByText(/no bests yet/i)).toBeNull();
+    expect(screen.queryByText(/no trends yet/i)).toBeNull();
+    expect(screen.queryByText(/no study this week/i)).toBeNull();
+    expect(screen.queryByText(/no sessions in this week/i)).toBeNull();
+  });
+
+  it('the first-run card leads somewhere', async () => {
+    const { user, nav } = await start();
+    await user.click(tab(nav, /^Progress$/i));
+    await user.click(screen.getByRole('button', { name: /start studying/i }));
+    // The Study screen, not just a tab highlight.
+    expect(screen.getByText(/no sessions yet/i)).toBeTruthy();
   });
 
   it('Study says there are no sessions yet', async () => {
