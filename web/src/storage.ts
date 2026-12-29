@@ -1,16 +1,19 @@
-import { STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
+import { PLAN_DAYS, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
 import type {
   CustomActivity,
   Entry,
   PersistedState,
+  Routine,
+  RoutineExercise,
   Settings,
   TimerState,
+  WeekPlan,
   WorkoutMode,
   WorkoutSession,
 } from './types';
 
 const STORAGE_KEY = 'louisefit:state';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -19,6 +22,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderTime: '18:00',
   subjects: [],
   activities: [],
+  routines: [],
+  plan: {},
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -27,6 +32,8 @@ export const IDLE_WORKOUT: WorkoutSession = {
   accumulatedMs: 0,
   running: false,
   setsDone: 0,
+  targetSets: 0,
+  restSeconds: 60,
   restUntil: null,
 };
 
@@ -51,6 +58,12 @@ function num(v: unknown): number | undefined {
   return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 }
 
+/** A weight is only real if it is above zero — 0 kg means "not recorded". */
+function positive(v: unknown): number | undefined {
+  const n = num(v);
+  return n !== undefined && n > 0 ? n : undefined;
+}
+
 /** Drops anything malformed instead of crashing the app on a bad payload. */
 export function sanitizeEntry(raw: unknown): Entry | null {
   if (!isRecord(raw)) return null;
@@ -68,8 +81,10 @@ export function sanitizeEntry(raw: unknown): Entry | null {
     minutes: num(raw.minutes),
     sets: num(raw.sets),
     reps: num(raw.reps),
+    weightKg: positive(raw.weightKg),
     distanceKm: num(raw.distanceKm),
     notes: typeof raw.notes === 'string' ? raw.notes : undefined,
+    routineId: typeof raw.routineId === 'string' && raw.routineId ? raw.routineId : undefined,
   };
 }
 
@@ -92,6 +107,8 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
         : base.lastBackupAt,
     subjects: sanitizeNames(raw.subjects, base.subjects),
     activities: sanitizeActivities(raw.activities, base.activities),
+    routines: sanitizeRoutines(raw.routines, base.routines),
+    plan: sanitizePlan(raw.plan, base.plan),
   };
 }
 
@@ -130,6 +147,70 @@ function sanitizeActivities(raw: unknown, base: CustomActivity[]): CustomActivit
   return out;
 }
 
+const MAX_ROUTINES = 20;
+const MAX_ROUTINE_ITEMS = 20;
+
+function sanitizeExercise(raw: unknown): RoutineExercise | null {
+  if (!isRecord(raw)) return null;
+  const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 40) : '';
+  if (!name) return null;
+  const clamp = (v: unknown, lo: number, hi: number, fallback: number) => {
+    const n = num(v);
+    return n === undefined ? fallback : Math.min(hi, Math.max(lo, Math.round(n)));
+  };
+  return {
+    name,
+    sets: clamp(raw.sets, 1, 20, 3),
+    reps: clamp(raw.reps, 1, 100, 10),
+    weightKg: positive(raw.weightKg),
+    restSeconds: clamp(raw.restSeconds, 0, 600, 60),
+  };
+}
+
+function sanitizeRoutines(raw: unknown, base: Routine[]): Routine[] {
+  if (!Array.isArray(raw)) return base;
+  const out: Routine[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const name = typeof item.name === 'string' ? item.name.trim().slice(0, 40) : '';
+    if (!name) continue;
+    if (out.some((r) => r.name.toLowerCase() === name.toLowerCase())) continue;
+    const activity =
+      typeof item.activity === 'string' && item.activity.trim()
+        ? item.activity.trim().slice(0, 40)
+        : 'Strength training';
+    const exercises = Array.isArray(item.exercises)
+      ? item.exercises
+          .map(sanitizeExercise)
+          .filter((e): e is RoutineExercise => e !== null)
+          .slice(0, MAX_ROUTINE_ITEMS)
+      : [];
+    out.push({
+      id: typeof item.id === 'string' && item.id ? item.id : newId(),
+      name,
+      activity,
+      mode: item.mode === 'cardio' ? 'cardio' : 'strength',
+      exercises,
+      notes: typeof item.notes === 'string' ? item.notes.slice(0, 140) : undefined,
+    });
+    if (out.length >= MAX_ROUTINES) break;
+  }
+  return out;
+}
+
+/** A plan entry that points at a routine that no longer exists is simply dropped. */
+function sanitizePlan(raw: unknown, base: WeekPlan, routines?: Routine[]): WeekPlan {
+  const source = isRecord(raw) ? raw : null;
+  const out: WeekPlan = {};
+  for (const day of PLAN_DAYS) {
+    const id = source ? source[day] : undefined;
+    if (typeof id !== 'string' || !id) continue;
+    if (routines && !routines.some((r) => r.id === id)) continue;
+    out[day] = id;
+  }
+  return source ? out : base;
+}
+
 function sanitizeTimer(raw: unknown, base: TimerState): TimerState {
   if (!isRecord(raw)) return base;
   const running = raw.running === true;
@@ -153,11 +234,25 @@ function sanitizeWorkout(raw: unknown, base: WorkoutSession): WorkoutSession {
     running: running && startedAt !== null,
     startedAt: running && startedAt !== null ? startedAt : null,
     setsDone: Math.max(0, Math.round(num(raw.setsDone) ?? 0)),
+    targetSets: Math.max(0, Math.round(num(raw.targetSets) ?? base.targetSets)),
+    restSeconds: Math.min(600, Math.max(0, Math.round(num(raw.restSeconds) ?? base.restSeconds))),
+    routineId: typeof raw.routineId === 'string' && raw.routineId ? raw.routineId : undefined,
     // A rest that ended while the app was closed is over, not pending.
     restUntil: (() => {
       const until = num(raw.restUntil) ?? null;
       return until !== null && until > Date.now() ? until : null;
     })(),
+  };
+}
+
+/** Drops plan entries pointing at routines that aren't there. */
+function linkPlan(state: PersistedState): PersistedState {
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      plan: sanitizePlan(state.settings.plan, {}, state.settings.routines),
+    },
   };
 }
 
@@ -190,13 +285,13 @@ export function loadState(): PersistedState {
   const entries = Array.isArray(parsed.entries)
     ? parsed.entries.map(sanitizeEntry).filter((e): e is Entry => e !== null)
     : [];
-  return {
+  return linkPlan({
     version: SCHEMA_VERSION,
     entries,
     settings: sanitizeSettings(parsed.settings, base.settings),
     timer: sanitizeTimer(parsed.timer, base.timer),
     workout: sanitizeWorkout(parsed.workout, base.workout),
-  };
+  });
 }
 
 /**
@@ -209,13 +304,13 @@ export function sanitizeState(raw: unknown): PersistedState | null {
   const entries = Array.isArray(raw.entries)
     ? raw.entries.map(sanitizeEntry).filter((e): e is Entry => e !== null)
     : [];
-  return {
+  return linkPlan({
     version: SCHEMA_VERSION,
     entries,
     settings: sanitizeSettings(raw.settings, base.settings),
     timer: sanitizeTimer(raw.timer, base.timer),
     workout: sanitizeWorkout(raw.workout, base.workout),
-  };
+  });
 }
 
 export interface ImportResult {
@@ -266,16 +361,20 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
       [...current.settings.activities, ...incoming.settings.activities],
       current.settings.activities,
     ),
+    routines: sanitizeRoutines(
+      [...current.settings.routines, ...incoming.settings.routines],
+      current.settings.routines,
+    ),
   };
 
   return {
-    state: {
+    state: linkPlan({
       version: SCHEMA_VERSION,
       entries,
       settings,
       timer: current.timer,
       workout: current.workout,
-    },
+    }),
     added,
     skipped,
   };

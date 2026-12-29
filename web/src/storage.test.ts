@@ -62,6 +62,8 @@ describe('persistence round trip', () => {
         reminderTime: '19:30',
         subjects: [],
         activities: [],
+        routines: [],
+        plan: {},
       },
       timer: { subject: 'English', startedAt: null, accumulatedMs: 0, running: false },
       workout: {
@@ -70,6 +72,8 @@ describe('persistence round trip', () => {
         accumulatedMs: 0,
         running: false,
         setsDone: 0,
+        targetSets: 0,
+        restSeconds: 60,
         restUntil: null,
       },
     });
@@ -99,5 +103,58 @@ describe('persistence round trip', () => {
 
   it('returns empty state when nothing is stored', () => {
     expect(loadState().entries).toEqual([]);
+  });
+
+  it('loads a schema-3 file and gives it the new fields', () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({
+        version: 3,
+        entries: [
+          { id: 'a', kind: 'workout', title: 'Strength training', date: '2026-03-02T10:00:00.000Z', sets: 3, reps: 10 },
+        ],
+        settings: { name: 'Louise', dailyStudyGoal: 90, subjects: [], activities: [] },
+        timer: { subject: 'English', startedAt: null, accumulatedMs: 0, running: false },
+        workout: { activity: '', startedAt: null, accumulatedMs: 0, running: false, setsDone: 0, restUntil: null },
+      }),
+    );
+    const loaded = loadState();
+    expect(loaded.entries[0].weightKg).toBeUndefined();
+    expect(loaded.settings.routines).toEqual([]);
+    expect(loaded.settings.plan).toEqual({});
+    expect(loaded.workout.targetSets).toBe(0);
+    expect(loaded.workout.restSeconds).toBe(60);
+  });
+
+  it('drops a plan entry whose routine is gone', () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({
+        entries: [],
+        settings: { routines: [], plan: { mon: 'deleted-routine', tue: 'deleted-too' } },
+      }),
+    );
+    expect(loadState().settings.plan).toEqual({});
+  });
+
+  it('keeps a routine whose plan entry is real', () => {
+    localStorage.setItem(
+      'louisefit:state',
+      JSON.stringify({
+        entries: [],
+        settings: {
+          routines: [{ id: 'r1', name: 'Glutes & Legs', activity: 'Strength training', mode: 'strength', exercises: [{ name: 'Hip thrust', sets: 4, reps: 12, restSeconds: 90 }] }],
+          plan: { mon: 'r1', wed: 'gone' },
+        },
+      }),
+    );
+    const loaded = loadState();
+    expect(loaded.settings.routines[0].exercises[0].weightKg).toBeUndefined();
+    expect(loaded.settings.plan).toEqual({ mon: 'r1' });
+  });
+
+  it('refuses a weight of zero or less', () => {
+    const entry = sanitizeEntry({ kind: 'workout', title: 'Squat', date: '2026-03-02T10:00:00.000Z', weightKg: 0 });
+    expect(entry?.weightKg).toBeUndefined();
   });
 });

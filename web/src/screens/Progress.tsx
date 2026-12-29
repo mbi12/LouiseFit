@@ -22,10 +22,12 @@ import {
   workoutMinutes,
 } from '../logic';
 import type { Entry } from '../types';
+import { monthGrid, recordsFor } from '../training';
 
 export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
   const { entries, settings } = useStore();
   const [weekOffset, setWeekOffset] = useState(0);
+  const [calOffset, setCalOffset] = useState(0);
 
   const range = weekRange(weekOffset);
   const buckets = useMemo(() => dayBuckets(entries, range.start), [entries, range.start]);
@@ -50,6 +52,24 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
   const eightWeeks = weekBuckets(entries, 8);
   const allStudy = entries.reduce((n, e) => (e.kind === 'study' ? n + (e.minutes ?? 0) : n), 0);
   const allWorkouts = entries.filter((e) => e.kind === 'workout').length;
+
+  const bests = useMemo(() => recordsFor(entries), [entries]);
+  const bestRows = [
+    { key: 'weight', label: 'Heaviest set', icon: 'dumbbell' as const, unit: ' kg', best: bests.weight },
+    { key: 'reps', label: 'Most reps in a set', icon: 'bolt' as const, unit: '', best: bests.reps },
+    { key: 'distance', label: 'Furthest distance', icon: 'flag' as const, unit: ' km', best: bests.distance },
+    { key: 'duration', label: 'Longest session', icon: 'timer' as const, unit: ' min', best: bests.duration },
+  ];
+  const hasBest = bestRows.some((r) => r.best !== null);
+
+  const calBase = new Date(new Date().getFullYear(), new Date().getMonth() + calOffset, 1);
+  const grid = monthGrid({
+    year: calBase.getFullYear(),
+    month: calBase.getMonth(),
+    entries,
+    plan: settings.plan,
+    routines: settings.routines,
+  });
 
   const dayFormatter = (d: Date) =>
     d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -105,6 +125,36 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
         </div>
       </Section>
 
+      <Section title="Personal bests">
+        {hasBest ? (
+          <Group>
+            {bestRows.map((r) =>
+              r.best ? (
+                <Row
+                  key={r.key}
+                  icon={r.icon}
+                  tone="pink"
+                  title={r.label}
+                  sub={`${r.best.title} · ${formatDayLabel(new Date(r.best.date))}`}
+                  value={`${Math.round(r.best.value * 10) / 10}${r.unit}`}
+                  valueTone="pink"
+                />
+              ) : (
+                <Row key={r.key} icon={r.icon} title={r.label} value="—" />
+              ),
+            )}
+          </Group>
+        ) : (
+          <Card>
+            <Empty
+              icon="bolt"
+              title="No bests yet"
+              body="Log a workout with a weight or a distance and your personal bests start here — they update the moment you beat one."
+            />
+          </Card>
+        )}
+      </Section>
+
       <Section title="Momentum">
         <div className="grid-2">
           <Mini
@@ -140,6 +190,77 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
             All time: {formatMinutes(allStudy)} studied · {allWorkouts}{' '}
             {allWorkouts === 1 ? 'workout' : 'workouts'} logged
           </p>
+        </Card>
+      </Section>
+
+      <Section title="Training calendar">
+        <Card flat>
+          <div className="cal__head">
+            <button
+              type="button"
+              className="week__btn"
+              onClick={() => setCalOffset((m) => m - 1)}
+              aria-label="Previous month"
+            >
+              <Icon name="chevronLeft" size={18} />
+            </button>
+            <span className="cal__label">{grid.label}</span>
+            <button
+              type="button"
+              className="week__btn"
+              onClick={() => setCalOffset((m) => Math.min(0, m + 1))}
+              disabled={calOffset >= 0}
+              aria-label="Next month"
+            >
+              <Icon name="chevronRight" size={18} />
+            </button>
+          </div>
+
+          <div className="cal__dow" aria-hidden="true">
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+              <span key={`${d}-${i}`}>{d}</span>
+            ))}
+          </div>
+
+          <div className="cal" role="grid" aria-label={`Training calendar, ${grid.label}`}>
+            {grid.weeks.map((week, wi) => (
+              <div className="cal__row" role="row" key={wi}>
+                {week.map((cell) => (
+                  <div
+                    role="gridcell"
+                    key={cell.date.toISOString()}
+                    className={`cal__cell${cell.inMonth ? '' : ' cal__cell--out'}${
+                      cell.isToday ? ' cal__cell--today' : ''
+                    }${cell.planned ? ' cal__cell--planned' : ''}`}
+                    title={`${cell.date.toDateString()}${cell.planned ? ` · planned: ${cell.planned}` : ''}${
+                      cell.trained ? ' · trained' : ''
+                    }${cell.studied ? ' · studied' : ''}`}
+                  >
+                    <span className="cal__num">{cell.date.getDate()}</span>
+                    <span className="cal__dots" aria-hidden="true">
+                      {cell.trained && <i className="cal__dot cal__dot--train" />}
+                      {cell.studied && <i className="cal__dot cal__dot--study" />}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          <div className="cal__legend">
+            <span className="cal__key">
+              <i className="cal__dot cal__dot--train" /> Trained
+            </span>
+            <span className="cal__key">
+              <i className="cal__dot cal__dot--study" /> Studied
+            </span>
+            <span className="cal__key">
+              <i className="cal__ring" /> Planned
+            </span>
+          </div>
+          {settings.routines.length === 0 && (
+            <p className="tiny">Add a routine in Sports and its days show here as planned.</p>
+          )}
         </Card>
       </Section>
 

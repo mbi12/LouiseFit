@@ -1880,3 +1880,244 @@ button.row:active {
     background: #ffffff;
   }
 }
+
+/* ── Routines ─────────────────────────────────────────────── */
+
+button.section__action {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.input-row .input {
+  flex: 1;
+}
+
+.input--sm {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 14px;
+  border-radius: var(--r-sm);
+  width: 100%;
+}
+
+.routine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+
+.routine-item {
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(120, 60, 95, 0.1);
+  padding: 10px 12px;
+}
+
+.routine-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.routine-item__name {
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.routine-item__remove {
+  border: 0;
+  background: rgba(120, 60, 95, 0.08);
+  color: var(--text-2);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.routine-item__fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.3fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.routine-item__field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.plan__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plan__day {
+  width: 38px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.plan__row .input {
+  flex: 1;
+}
+
+.timer__hint--nudge {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+/* ── Calendar ─────────────────────────────────────────────── */
+
+.cal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cal__label {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.cal__dow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.cal__dow span {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+}
+
+.cal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal__row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal__cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.cal__cell--out {
+  opacity: 0.35;
+}
+
+.cal__cell--today {
+  background: var(--accent);
+  box-shadow: 0 6px 14px rgba(240, 120, 170, 0.28);
+}
+
+.cal__cell--today .cal__num {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.cal__cell--planned {
+  box-shadow: inset 0 0 0 1.5px var(--lavender-strong);
+}
+
+.cal__num {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.cal__dots {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+}
+
+.cal__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cal__dot--train {
+  background: var(--accent-strong);
+}
+
+.cal__dot--study {
+  background: var(--lavender-strong);
+}
+
+.cal__ring {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--lavender-strong);
+  display: inline-block;
+}
+
+.cal__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.cal__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.chip svg {
+  vertical-align: -2px;
+  margin-right: 3px;
+}
