@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Root } from './App';
+import { dayKey } from './date';
 
 beforeEach(() => {
   cleanup();
@@ -81,25 +82,31 @@ describe('LouiseFit app', () => {
   it('shows the logo on load, then gets out of the way', async () => {
     render(<Root />);
     expect(screen.getByTestId('splash')).toBeTruthy();
-    // The load runs for SPLASH_HOLD_MS (10s) plus the fade.
+    // SPLASH_HOLD_MS (2.2s) plus the fade — a greeting, not a wait.
     await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull(), {
-      timeout: 14_000,
+      timeout: 6_000,
     });
-  }, 20_000);
+  }, 10_000);
 
   it('keeps the full load to the first open of the day', async () => {
-    const d = new Date();
-    localStorage.setItem(
-      'louisefit:splashOn',
-      `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`,
-    );
+    localStorage.setItem('louisefit:splashOn', dayKey());
     render(<Root />);
     expect(screen.getByTestId('splash')).toBeTruthy();
-    // Already opened today: the short pass, not the ten second reveal.
+    // Already opened today: the short pass, not the full reveal.
     await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull(), {
-      timeout: 4_000,
+      timeout: 3_000,
     });
   }, 8_000);
+
+  it('counts a splash she tapped past as that day\'s reveal', async () => {
+    render(<Root />);
+    expect(localStorage.getItem('louisefit:splashOn')).toBeNull();
+    fireEvent.click(screen.getByTestId('splash'));
+    await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull());
+    // Tapping is still a completed reveal: otherwise every open of the day
+    // pays for the long one again.
+    expect(localStorage.getItem('louisefit:splashOn')).toBe(dayKey());
+  });
 
   it('logs a study session and shows it on Home', async () => {
     render(<Root />);

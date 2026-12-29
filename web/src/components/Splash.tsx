@@ -3,18 +3,18 @@ import { drawEmblem, spawnBurst, stepParticles, type Particle } from './emblem';
 import { dayKey } from '../date';
 
 /** The full reveal, on the first open of the day. */
-export const SPLASH_HOLD_MS = 10_000;
-/** Every later open that day: long enough to land, short enough to ignore. */
-export const SPLASH_SHORT_MS = 1_400;
+export const SPLASH_HOLD_MS = 2_200;
+/** Every later open that day: a blink, not a wait. */
+export const SPLASH_SHORT_MS = 700;
 /** Fade length; keep in sync with the .splash transition in styles.css. */
 export const SPLASH_FADE_MS = 420;
 
 const SPLASH_KEY = 'louisefit:splashOn';
 
 /**
- * Ten seconds is a fine gift once. On the fourth open of the morning it is a
- * toll, so the full load runs on the first open of each day and a short pass
- * after that. Clock-based, so it survives reloads without a timer.
+ * There is nothing to download: the whole app is on the phone, so the splash is
+ * a greeting, not a wait. Two seconds once a day, under a second after that.
+ * Clock-based, so it survives reloads without a timer.
  */
 export function splashHoldMs(now = new Date()): number {
   try {
@@ -59,6 +59,16 @@ export function Splash({ onDone }: { onDone: () => void }) {
   // Fixed for the life of this mount, so a re-render can't change the promise.
   const holdRef = useRef(0);
   if (holdRef.current === 0) holdRef.current = splashHoldMs();
+
+  // One way out, whether the timer ran or she tapped. Guarded so a tap during
+  // the fade can't call onDone twice.
+  const finished = useRef(false);
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    markSplashShown();
+    onDone();
+  };
 
   useEffect(() => {
     const reduced =
@@ -141,17 +151,15 @@ export function Splash({ onDone }: { onDone: () => void }) {
 
     // Escape hatch: the loader blocks the app, so a tap or Escape skips it.
     const skip = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onDone();
+      if (e.key === 'Escape') finish();
     };
     window.addEventListener('keydown', skip);
 
     const hold = window.setTimeout(() => setLeaving(true), holdMs);
-    // Marked on completion, not on mount: tapping to skip should not burn the
-    // one full reveal of the day.
-    const done = window.setTimeout(() => {
-      markSplashShown();
-      onDone();
-    }, holdMs + SPLASH_FADE_MS);
+    // Marked when the splash ends, however it ends. Tapping past it is still a
+    // completed reveal: otherwise the long version came back on the next open,
+    // and every open of the day was long again.
+    const done = window.setTimeout(finish, holdMs + SPLASH_FADE_MS);
 
     return () => {
       stopped = true;
@@ -169,7 +177,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
       data-testid="splash"
       role="status"
       aria-label="LouiseFit is loading"
-      onClick={onDone}
+      onClick={finish}
     >
       <div className="splash__inner" aria-hidden="true">
         <div className={`splash__glow${sports ? ' splash__glow--sports' : ''}`} />

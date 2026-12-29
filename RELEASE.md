@@ -20,6 +20,10 @@ number in it was produced by a command, not estimated.
 - *The corner circle* — the top-right header button was a generic person glyph on every screen.
   It is now her own circle: her photo if she added one in Profile, her initial if she only added a
   name, and the plain icon before either.
+- *The loading screen* — it held the app for **ten seconds** on the first open of each day, and a
+  tap-skip did not mark the day as done, so the ten seconds came back on the next open. It is now
+  2.2 s once a day and 0.7 s after that, and however the splash ends — timer, tap or Escape — the
+  day is marked.
 - *One avatar, not two* — the second circle that sat beside the date on Home is gone; the header
   corner is the only picture of her on a screen. Home keeps the date, the day's line and the
   "Add your name" prompt.

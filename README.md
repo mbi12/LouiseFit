@@ -111,15 +111,16 @@ on the study side.
   outside the browser (see below).
 - `web/src/components/Splash.tsx` — the loading screen. The vessel springs between the two
   halves on its own every 2.8 s with a sparkle burst, the wordmark reveals letter by letter
-  and the Study/Sports pill slides with the morph. **Ten seconds on the first open of the day,
-  1.4 s on every open after that** (the full reveal is a gift once; on the fifth open of the
-  morning it is a toll), then it fades ~0.4 s and unmounts. The decision is made from the
-  calendar date in `localStorage`, not from a running timer, so a reload can't reset it.
+  and the Study/Sports pill slides with the morph. **2.2 s on the first open of the day, 0.7 s on
+  every open after that**, then it fades ~0.4 s and unmounts — there is nothing to download, so
+  this is a greeting and not a wait. The decision is made from the calendar date in
+  `localStorage`, not from a running timer, so a reload can't reset it, and a reveal she taps
+  past still counts as that day's, so the long version cannot come back on every open.
   A loading bar fills across exactly that window, in the wordmark's rose→violet gradient; its
   width is driven from elapsed time rather than a CSS transition, so it stays accurate when
   the tab is throttled and under `prefers-reduced-motion` (where transitions collapse).
   A tap (or Escape) skips it. Reduced-motion users get the same logo held still for the same
-  time — it is a wait, not an animation.
+  time.
 - `web/src/components/Logo.tsx` — the mark in the header: 32 px, and alive. It springs between
   book and dumbbell on the same 2.8 s cycle at ~30 fps (60 buys nothing at 32 px), sits in the
   header on **every** screen so it never vanishes when she changes tabs, and holds still for
