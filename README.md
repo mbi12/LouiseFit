@@ -1,0 +1,294 @@
+# LouiseFit
+
+A study and training tracker for students and young athletes — five sections (Home, Study,
+Sports, Progress, Profile), a live focus timer, and real persistence.
+
+LouiseFit ships in two forms:
+
+| Path | What it is | Status |
+| --- | --- | --- |
+| `web/` | Installable PWA (React + Vite). Runs on any iPhone today. | **Working, tested, deployable** |
+| `ios-native/` | Original SwiftUI starter, kept for a future native build. | Source only — needs Xcode on a Mac |
+
+The web app is the shipping path. A native iOS build cannot be produced without macOS + Xcode,
+and a signed app cannot be installed on an iPhone without a desktop to sign it, so the PWA is how
+LouiseFit gets onto a phone today.
+
+## Install on your iPhone
+
+1. Open the deployed URL in **Safari** (not Chrome — only Safari can install web apps on iOS).
+2. Tap **Share**, then **Add to Home Screen**.
+3. Launch it from the home screen: full screen, own icon, works offline.
+
+Updates land on their own. The service worker is generated with `skipWaiting` and `clientsClaim`
+(`registerType: 'autoUpdate'`), so a new build takes over on the next open instead of waiting for
+every tab to close. The one thing iOS *does* cache hard is the home-screen icon: to pick up a new
+one, delete the icon and add it again.
+
+## Design system
+
+Brand hues come from the Stitch design system; the layout language follows the fitness-app
+reference the owner picked.
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| Primary | `#FFB0CD` | **the accent** — buttons, active tab pod, today marker, rings, bars, pastel cards |
+| Secondary | `#D3BBFF` | lavender pastel cards, study accents, ring alternative |
+| Tertiary | `#FFB59C` | training-time accents and pastel cards |
+| Surface | `#FDEEF4` | blush app canvas |
+| Elevated | `#FFFFFF` | white cards, sheets and groups above the canvas |
+| Ink | `#3B1F2E` | body text — warm plum, never pure black |
+| Accent ink | `#4A1029` | text sitting on the pink accent |
+| Accent strong | `#BD3270` | the accent when it has to read as small text on near-white |
+
+The **light** palette (`#FDEEF4` canvas, white cards) is the current one: soft, warm and
+unmistakably hers. The earlier plum-black night pass (`#191116`) and, before that, a borrowed
+acid lime (`#D8FA6B`) from the reference are both gone — the hues belong to the Stitch design
+system and only the *layout* was borrowed from the reference.
+
+Pastel cards keep **dark plum type** (`#341826`), which is what gives the layout its punch:
+big pastel blocks with a small dark label and a huge number. On the blush canvas the pastels
+are a touch stronger than the background so they still separate.
+
+### Liquid glass
+
+Surfaces are translucent panes rather than filled rectangles:
+
+- **One recipe.** `--glass-blur` (22px blur, 170% saturation), a `--glass-fill` white at 42%,
+  a `--glass-edge` rim, and `--glass-spec` — a 1px specular line along the top edge and a
+  faint warm rim along the bottom where the light leaves. `.card`, `.group`, `.icon-btn`,
+  `.btn--secondary`, `.week__btn`, the sheet and the tab bar all use it.
+- **The canvas reads through.** The three ambient blobs behind the content survive as soft
+  colour inside the cards, which is the whole point of the treatment; a card in the top-left
+  corner is warmer than one at the bottom.
+- **Specular, not flat.** The floating pill and the sheet carry an extra radial highlight
+  across their top curve. The primary button, the toast and the active tab get a gloss band
+  over their pink.
+- **Pastels stay opaque.** The pastel cards are the solid objects in the hierarchy — glass
+  everywhere would flatten them. They gain a white rim and a lit top edge instead.
+- **Where blur is deliberately absent.** Chips and the segmented control sit inside panes that
+  are already blurred and scroll horizontally; a blur per chip is a known iOS jank source for
+  no visual gain, so they get the fill and the spec only.
+- **Fallback.** `@supports not (backdrop-filter: blur(1px))` turns the translucent fills
+  opaque, so an engine without backdrop-filter gets clean white cards instead of a washed-out
+  smear.
+
+### Depth
+
+The screens are not flat colour blocks:
+
+- **A photograph** — `web/public/media/petals.jpg`, a close-up of pale rose petals and silk,
+  sits under the pink wash on the home hero card. Generated for this project (not stock), 44 kB,
+  compressed to 1100 px wide and precached for offline. The gradient above it is translucent,
+  so the type still sits on ~90 % pink and the contrast figures above still hold. It is
+  generated art, not a stock photo, and it is referenced in exactly one place
+  (`styles.css`, the hero rule) — swapping in a photo of your own is one file with the same
+  name and crop, and nothing else needs to change.
+- **Corner bloom** — every pastel surface carries a soft white radial in its top-right, which
+  is what makes the cards read as lit objects rather than fills.
+- **Film grain** — a 3 % `feTurbulence` layer over the whole app (inline SVG data URI, no
+  request). Invisible as texture, but it stops the blush canvas looking like an empty div.
+- **Layered rose shadows** and a 1 px white gloss along the top edge of pastel cards, buttons,
+  the today capsule and the active tab.
+- **Type scale** — hero number 46 px, stat numbers 35 px, screen titles 34 px, tighter tracking.
+
+Type is **Rubik**, self-hosted via `@fontsource/rubik` (latin subset only) so it renders
+offline instead of reaching for Google Fonts.
+
+## The logo
+
+The mark is hers: a glass vessel holding an emblem that morphs between an **open book**
+(Study) and a **dumbbell** (Sports) — dual activity rings outside, gull-wing pages that fold
+into weight plates, the book spine becoming the grip bar, and a rose bookmark that only exists
+on the study side.
+
+- `web/src/components/emblem.ts` — the emblem, drawn on canvas from the owner's design.
+  `drawEmblem(ctx, size, morph, time)` where `morph` runs 0 (book) to 1 (dumbbell). Pure
+  drawing code: it has no React and no DOM beyond the canvas context, so it can be rendered
+  outside the browser (see below).
+- `web/src/components/Splash.tsx` — the loading screen. The vessel springs between the two
+  halves on its own every 2.8 s with a sparkle burst, the wordmark reveals letter by letter
+  and the Study/Sports pill slides with the morph. **Ten seconds on the first open of the day,
+  1.4 s on every open after that** (the full reveal is a gift once; on the fifth open of the
+  morning it is a toll), then it fades ~0.4 s and unmounts. The decision is made from the
+  calendar date in `localStorage`, not from a running timer, so a reload can't reset it.
+  A loading bar fills across exactly that window, in the wordmark's rose→violet gradient; its
+  width is driven from elapsed time rather than a CSS transition, so it stays accurate when
+  the tab is throttled and under `prefers-reduced-motion` (where transitions collapse).
+  A tap (or Escape) skips it. Reduced-motion users get the same logo held still for the same
+  time — it is a wait, not an animation.
+- `web/src/components/Logo.tsx` — the mark in the header: 32 px, and alive. It springs between
+  book and dumbbell on the same 2.8 s cycle at ~30 fps (60 buys nothing at 32 px), sits in the
+  header on **every** screen so it never vanishes when she changes tabs, and holds still for
+  `prefers-reduced-motion`. Below 44 px the rings, page lines and shadow drop out and the
+  artwork scales up, because a 10 px canvas shadow at that size swallows the whole shape.
+- `web/public/icon-{512,192,180}.png` and `favicon.png` are rendered **from the same code**, so
+  the home-screen tile can never drift from the splash.
+
+Icons: `npm i --no-save @napi-rs/canvas && node scripts/make-icons.mjs` (esbuild bundles the
+TypeScript emblem so Node can draw it). The PNGs are committed, so a normal build never needs
+the canvas package.
+
+### Interface language
+
+- **Floating pill tab bar** — a centred, frosted white capsule of four circular buttons (Home,
+  Study, Sports, Progress). Icon-only, with screen-reader labels preserved.
+- **The bubble** — the pink pill behind the active tab is a real spring, not a background
+  colour: **stiffness 460, damping 22**, deliberately under-damped. Measured in a headless
+  simulation, a 52 px hop overshoots **12 %** and settles in **0.62 s**, and the numbers come
+  out within 0.01 s at 60 Hz and 120 Hz.
+- **It is a liquid, not a pill.** Two springs, not one. The body follows at 460/22; a second,
+  much softer spring (**150/13**) drives a blurred trail behind it, which is why the shape
+  smears after the touch instead of tracking it. During a single hop the trail sits up to
+  **32 px** behind the body and stretches to **1.74×** its width. The body itself stretches
+  with velocity, leans into its direction of travel, and — on release — rings with a decaying
+  wobble (amplitude from the speed it was let go at, ~6 % scaleY, ~24 rad/s, halving every
+  115 ms) before it settles.
+- **It resists being pulled.** A **16 px dead zone** — the bubble stays on its tab until you
+  have dragged that far — then progressive give (`d − d²/(d + 520)`, slope 1 at the start and
+  falling away), so the bar always feels heavier than the finger: 16 px of drag moves it 0,
+  40 px moves it 22.9, 100 px moves it 72.3. Past either end there is a second rubber band —
+  10 / 20 / 40 / 80 px of finger past the edge buys 6.9 / 10.5 / 14.2 / 17.3 px. Releasing
+  always snaps home to the nearest tab.
+- **The resistance is visible.** Strain is measured from what the bubble is *refusing* — the
+  pull banked against the dead zone plus every pixel the resistance swallowed — not from raw
+  distance. So it swells while you fight it and stays slim while travelling: 16 px of drag
+  stretches it to 13 % (54.4 px wide) without moving it at all, 68 px gives 17 %, and a
+  full-length yank peaks at the 34 % cap (64.3 px). The body squashes to compensate, leans
+  toward the finger, and leaves the blurred trail up to 32 px behind.
+- **Haptics**, three per interaction: a light tick on touch-down, a tick for every tab rim the
+  bubble crosses mid-drag (so a pull has a ratchet), and a **strong double knock** on release.
+  Android gets `navigator.vibrate`; iOS has no Vibration API at all, so it uses the Taptic
+  Engine via a 1 px invisible `<input switch>` toggled inside the gesture (Safari 17.4+).
+  Engines and desktops that can do neither get silence, not an error.
+- **Profile is not a tab.** It opens from the round button in the header's top-right corner and
+  closes from the chevron that replaces it, so the bar carries only the four sections she uses
+  daily. The section she opened it from stays lit underneath, and Back returns her there.
+- **Pill filters** for subject and activity selection — pale pink pills on the canvas, the
+  selected one filled with brand pink — plus a pink segmented control for session length.
+- **Week strip** — Mon–Sun with the day number, today in a pink capsule, days with logged
+  activity marked.
+- **Donut + legend** for today's balance and the weekly target, instead of a bare progress bar.
+- **Pastel stat cards** with an oversized number and a one-line hint.
+- **Wordmark** — the animated emblem and "Louise*Fit*" (with "Fit" in the rose accent) sit at
+  the top of every screen, above that screen's title. The name is also in the document title,
+  the manifest and the app icon, so the installed app never shows up as an unnamed tile.
+- **Drawn SVG icon set** (`components/Icon.tsx`, 24px grid, 1.8px stroke) — no emoji anywhere.
+- **Bottom sheets** with a grabber and a spring-in transition; 44pt+ targets throughout;
+  `prefers-reduced-motion` respected; `env(safe-area-inset-*)` under the notch and home bar.
+
+## Features
+
+**Home** — greeting with your name and the date, today's focus ring against your daily goal,
+weekly totals, quick actions, and recent activity. Tapping any entry opens an editor.
+
+**Study** — live focus timer with start / pause / resume / finish / discard, plus manual session
+logging. The timer derives elapsed time from timestamps, so backgrounding the app, locking the
+phone or closing the tab never loses time; the screen wake lock is held while a session runs
+(iOS 16.4+).
+
+**Sports** — activity picker that switches fields by type: sets × reps for strength work,
+duration + optional distance for cardio. Notes, sensible validation, full history.
+
+**Live training** — "Start a live session" turns the Sports card into a session that talks to her
+while she works. A ring counts the sets she planned, each tap ticks one off and starts a **60 s
+rest** with a countdown and the option to skip it. A line of encouragement sits under the clock and
+changes as she goes: general while there is work left, "One set left. Make it the good one." when
+there isn't, "Rest is part of the work." while she waits, and her name — if she has entered one —
+on the opening line. Elapsed time comes from timestamps like the study timer, so locking the phone
+or pocketing it costs nothing; the session survives a reload. Finishing writes the entry with the
+real duration and the sets she actually did, not the ones she planned.
+
+**Progress** — week-by-week navigation (this week, last week, further back), study and workout
+totals, a seven-day bar chart, weekly goal ring, day-by-day breakdown. **All totals are computed
+from each entry's date** — there are no hard-coded demo values and no all-time sums pretending to
+be weekly ones.
+
+**Profile** — display name, daily goal, reminder toggle with real notification permission
+handling, JSON export, and a clear-all-data action behind a confirmation. Data never leaves the
+device.
+
+**Editing** — every logged entry can be edited (including its date and time) or deleted with
+confirmation. The SwiftUI starter could only ever append.
+
+## What is genuinely implemented vs. limited
+
+Honest list, because faked functionality is worse than none:
+
+- ✅ Persistence via `localStorage`, validated on load, corrupt payloads fall back to safe defaults
+- ✅ Date-scoped totals, week arithmetic, timer math, and the tab-bar bubble's entire feel — the
+  dead zone, the give curve, the strain table and the rubber band are pinned by tests in
+  `bubble.test.ts`, so the numbers quoted in this file can't silently drift.
+- ✅ Offline support via a generated service worker (Workbox precache)
+- ✅ Edit / delete with confirmation **and undo** (the toast holds it for 5.2 s), input
+  validation, export
+- ✅ **Restore from a backup** — the JSON file can be loaded back in. It *merges*: entries are
+  matched by id, so restoring twice can't double anything, and anything logged after the backup
+  survives. Nothing she has is ever replaced.
+- ✅ **Goal celebration** — when the day's study passes the goal, her mark throws its own
+  particle burst across the screen (the same `spawnBurst` the logo uses for its flip), once a
+  day. Silent for `prefers-reduced-motion`.
+- ✅ **Backup nudge** — export remembers when it last ran and Profile asks again only after a
+  month, or once there are three entries and no backup has ever been taken. A `localStorage` key
+  is the only copy of the log.
+- ✅ **Her own subjects and activities.** "Other" in the subject list becomes a name she types
+  once, and it stays as a chip. Sports has a "+ Yours" chip that asks what she calls it and how
+  she logs it (time or sets), and that choice sticks when she edits the entry later.
+- ✅ **Backdated logging.** Every form has a `When` field, so a run from Tuesday is entered on
+  Tuesday instead of being logged today and edited backwards.
+- ✅ **Momentum.** A streak (today still counts as unbroken until midnight — showing 0 at 9 am
+  would be a lie), her best run ever, an eight-week study chart and all-time totals, on Progress.
+- ⚠️ **The keyboard is handled, not witnessed.** The entry sheet is bottom-anchored, so it
+  publishes the keyboard's height via `visualViewport` as `--kb` and rides above it. That is the
+  standard fix for iOS, where the keyboard covers the page instead of resizing it — but I have no
+  iPhone here, so this is the first thing to check on yours.
+- ⚠️ **Haptics need iOS 17.4+.** There is no Vibration API on iOS at all; the Taptic Engine is
+  reached by toggling a 1 px invisible `<input switch>` inside the gesture. Older iOS and every
+  desktop get silence rather than an error.
+- ⚠️ **The live prompts stop when the app stops.** They loop in the app, not through the phone's
+  notifications: with the screen locked iOS will not deliver anything, so she gets the clock right
+  and the words when she looks. Everything is timestamped, so nothing is lost — it just waits.
+- ⚠️ **Reminders are not push notifications.** iOS will not let an installed web app fire a
+  notification while it is closed without a push server, and no server is invented here. The
+  reminder fires the next time you open the app after your reminder time, if you are behind your
+  goal. The UI says this in plain words.
+- ✅ Light only, on purpose: the blush canvas is the design. `color-scheme: light` is pinned so
+  native pickers and the date/time wheels don't flip to dark under a dark-mode phone.
+- ❌ No accounts, sync, HealthKit or App Store build. None are faked.
+
+## Development
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:5173
+npm test           # 85 tests (logic, feel, restore, motivation, and rendered UI flows)
+npm run build      # typecheck + production build + service worker
+```
+
+Deployment target: Vercel, project root `web/`, framework preset **Vite**.
+
+Icons are generated from the emblem itself with `node scripts/make-icons.mjs` (needs
+`npm i --no-save @napi-rs/canvas`), so the browser tab, the splash and the home-screen icon are
+all the same artwork.
+
+### Verification I actually ran
+
+- `npx tsc --noEmit` — clean
+- `npx vitest run` — 85/85 passing, including DOM tests that mount the app, start
+  the timer, watch it reach 01:05, finish the session, edit an entry and delete it
+- `npm run build` — production build + service worker generated (18 precache entries, ~379 KiB)
+- Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
+  to within 0.01 s, which is why the feel doesn't change between the two screen refresh rates
+- Vercel build of the same commit — succeeded (build log shows `tsc --noEmit && vite build`)
+
+I could not test on a real iPhone from here (no device in this environment), so treat touch feel
+and iOS Safari quirks as needing one pass on your phone.
+
+## The native path, later
+
+`ios-native/` contains the SwiftUI starter plus the original refinement brief. It compiles in
+Xcode on a Mac (deployment target iOS 17), but it has the known gaps listed in
+`ios-native/README.md` — notably `goalMinutes` was never persisted and study totals were all-time
+rather than day/week scoped. Both are fixed in the web app, so the web app is the reference
+behaviour to port.

@@ -1,0 +1,248 @@
+import { useMemo, useState } from 'react';
+import { useStore } from '../store';
+import {
+  Card,
+  Donut,
+  Empty,
+  Group,
+  Legend,
+  Mini,
+  Row,
+  Section,
+  WeekBars,
+} from '../components/ui';
+import { Icon } from '../components/Icon';
+import { formatDayLabel, formatMinutes, weekLabel, weekRange, weekdayLong } from '../date';
+import {
+  dayBuckets,
+  streaks,
+  studyMinutes,
+  weekBuckets,
+  workoutCount,
+  workoutMinutes,
+} from '../logic';
+import type { Entry } from '../types';
+
+export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
+  const { entries, settings } = useStore();
+  const [weekOffset, setWeekOffset] = useState(0);
+
+  const range = weekRange(weekOffset);
+  const buckets = useMemo(() => dayBuckets(entries, range.start), [entries, range.start]);
+
+  const weekStudy = studyMinutes(entries, range);
+  const weekWorkouts = workoutCount(entries, range);
+  const weekMove = workoutMinutes(entries, range);
+  const weekTarget = settings.dailyStudyGoal * 7;
+  const activeDays = buckets.filter((b) => b.studyMin > 0 || b.workouts > 0).length;
+  const left = Math.max(0, weekTarget - weekStudy);
+  const completion = weekTarget > 0 ? Math.min(1, weekStudy / weekTarget) : 0;
+
+  const sessions = entries
+    .filter((e) => {
+      const t = new Date(e.date).getTime();
+      return t >= range.start.getTime() && t < range.end.getTime();
+    })
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  // Momentum is deliberately not tied to the week arrows: it is the long view.
+  const run = streaks(entries);
+  const eightWeeks = weekBuckets(entries, 8);
+  const allStudy = entries.reduce((n, e) => (e.kind === 'study' ? n + (e.minutes ?? 0) : n), 0);
+  const allWorkouts = entries.filter((e) => e.kind === 'workout').length;
+
+  const dayFormatter = (d: Date) =>
+    d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+  return (
+    <>
+      <Section>
+        <Card>
+          <div className="week">
+            <button
+              type="button"
+              className="week__btn"
+              onClick={() => setWeekOffset((w) => w - 1)}
+              aria-label="Previous week"
+            >
+              <Icon name="chevronLeft" size={18} />
+            </button>
+            <div className="week__meta">
+              <span className="week__label">{weekLabel(weekOffset)}</span>
+              <span className="week__range">
+                {dayFormatter(range.start)} – {dayFormatter(new Date(range.end.getTime() - 1))}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="week__btn"
+              onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}
+              disabled={weekOffset >= 0}
+              aria-label="Next week"
+            >
+              <Icon name="chevronRight" size={18} />
+            </button>
+          </div>
+        </Card>
+      </Section>
+
+      <Section title="This week">
+        <div className="grid-2">
+          <Mini
+            tone="lavender"
+            icon="book"
+            label="Study"
+            value={formatMinutes(weekStudy)}
+            hint={`${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`}
+          />
+          <Mini
+            tone="pink"
+            icon="dumbbell"
+            label="Workouts"
+            value={String(weekWorkouts)}
+            hint={weekMove > 0 ? `${weekMove} min moved` : 'Sets and reps'}
+          />
+        </div>
+      </Section>
+
+      <Section title="Momentum">
+        <div className="grid-2">
+          <Mini
+            tone="accent"
+            icon="bolt"
+            label="Streak"
+            value={`${run.current}`}
+            hint={
+              run.current > 1
+                ? `${run.current === 1 ? 'day' : 'days'} in a row`
+                : 'log something today'
+            }
+          />
+          <Mini
+            tone="lavender"
+            icon="target"
+            label="Best run"
+            value={`${run.best}`}
+            hint="days in a row"
+          />
+        </div>
+        <Card flat>
+          <span className="field__label">Study minutes · last 8 weeks</span>
+          <WeekBars
+            data={eightWeeks.map((w) => ({
+              label: w.label,
+              value: w.value,
+              isToday: w.isToday,
+            }))}
+          />
+          <p className="tiny" style={{ marginTop: 6 }}>
+            All time: {formatMinutes(allStudy)} studied · {allWorkouts}{' '}
+            {allWorkouts === 1 ? 'workout' : 'workouts'} logged
+          </p>
+        </Card>
+      </Section>
+
+      <Section title="Balance">
+        <Card>
+          <div className="donut">
+            <Donut
+              size={112}
+              thickness={16}
+              centerValue={`${Math.round(completion * 100)}%`}
+              centerLabel="Target"
+              segments={[
+                { value: weekStudy, color: 'var(--accent)' },
+                { value: weekMove, color: 'var(--lavender)' },
+                { value: left, color: 'var(--pink)' },
+              ]}
+            />
+            <Legend
+              items={[
+                { color: 'var(--accent)', name: 'Study', value: formatMinutes(weekStudy) },
+                {
+                  color: 'var(--lavender)',
+                  name: 'Training',
+                  value: `${weekWorkouts}×`,
+                },
+                { color: 'var(--pink)', name: 'Left', value: formatMinutes(left) },
+              ]}
+            />
+          </div>
+          <p className="tiny">
+            Target is your daily goal × 7. Every figure is calculated from the date on each
+            entry — nothing here is hard-coded.
+          </p>
+        </Card>
+      </Section>
+
+      <Section title="Daily study">
+        <Card flat>
+          <WeekBars
+            data={buckets.map((b) => ({ label: b.label, value: b.studyMin, isToday: b.isToday }))}
+          />
+        </Card>
+      </Section>
+
+      <Section title="Day by day">
+        {activeDays === 0 ? (
+          <Card>
+            <Empty
+              icon="calendar"
+              title="Nothing recorded this week"
+              body="Log a study session or a workout and the breakdown appears here."
+            />
+          </Card>
+        ) : (
+          <Group>
+            {buckets
+              .filter((b) => b.studyMin > 0 || b.workouts > 0)
+              .map((b) => {
+                const bits: string[] = [];
+                if (b.studyMin > 0) bits.push(`${b.studyMin} min`);
+                if (b.workouts > 0)
+                  bits.push(`${b.workouts} ${b.workouts === 1 ? 'workout' : 'workouts'}`);
+                return (
+                  <Row
+                    key={b.date.toISOString()}
+                    icon="calendar"
+                    tone={b.isToday ? 'accent' : 'muted'}
+                    title={`${weekdayLong(b.date)}${b.isToday ? ' · today' : ''}`}
+                    sub={formatDayLabel(b.date)}
+                    value={bits.join(' · ')}
+                  />
+                );
+              })}
+          </Group>
+        )}
+      </Section>
+
+      <Section title="Sessions">
+        {sessions.length === 0 ? (
+          <Card>
+            <Empty
+              icon="flag"
+              title="No sessions in this week"
+              body="Use the arrows above to move between weeks."
+            />
+          </Card>
+        ) : (
+          <Group>
+            {sessions.map((e) => (
+              <Row
+                key={e.id}
+                icon={e.kind === 'study' ? 'book' : 'dumbbell'}
+                tone={e.kind === 'study' ? 'lavender' : 'pink'}
+                title={e.title}
+                sub={formatDayLabel(new Date(e.date))}
+                value={e.kind === 'study' ? `${e.minutes ?? 0} min` : 'Workout'}
+                chevron
+                onClick={() => onEditEntry(e)}
+                ariaLabel={`Edit ${e.title}`}
+              />
+            ))}
+          </Group>
+        )}
+      </Section>
+    </>
+  );
+}

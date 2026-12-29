@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { StoreProvider, useStore } from './store';
+import { ToastProvider } from './components/Toast';
+import { TabBar, TAB_META, type TabKey } from './components/TabBar';
+import { EntryEditor } from './components/EntryEditor';
+import { Icon } from './components/Icon';
+import { AnimatedEmblem } from './components/Logo';
+import { Splash } from './components/Splash';
+import { HomeScreen } from './screens/Home';
+import { StudyScreen } from './screens/Study';
+import { SportsScreen } from './screens/Sports';
+import { ProgressScreen } from './screens/Progress';
+import { ProfileScreen } from './screens/Profile';
+import { greeting } from './date';
+import { useKeyboardInset } from './viewport';
+import type { Entry } from './types';
+
+/** The app's mark: the emblem in miniature plus the name, set once. */
+export function Wordmark() {
+  return (
+    <span className="brand-mark">
+      <AnimatedEmblem size={32} />
+      <span className="wordmark">
+        Louise<span className="wordmark__fit">Fit</span>
+      </span>
+    </span>
+  );
+}
+
+function Header({
+  tab,
+  onNavigate,
+  onBack,
+}: {
+  tab: TabKey;
+  onNavigate: (t: TabKey) => void;
+  onBack: () => void;
+}) {
+  const { settings } = useStore();
+  const now = new Date();
+  const name = settings.name.trim();
+
+  return (
+    <header className="header">
+      {/* The corner button sits in its own fixed-height row with the eyebrow, so
+          it lands in the same pixel on every screen however long the title is. */}
+      <div className="header__top">
+        <p className="header__eyebrow">
+          <Wordmark />
+        </p>
+        <div className="header__actions">
+          {tab === 'profile' ? (
+            <button type="button" className="icon-btn" onClick={onBack} aria-label="Back">
+              <Icon name="chevronLeft" size={20} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => onNavigate('profile')}
+              aria-label="Open profile"
+            >
+              <Icon name="user" size={19} />
+            </button>
+          )}
+        </div>
+      </div>
+      <h1 className="header__title">
+        {tab === 'home' ? (
+          <>
+            {greeting(now)}
+            {name ? `, ${name}` : ''}
+          </>
+        ) : (
+          TAB_META[tab].title
+        )}
+      </h1>
+    </header>
+  );
+}
+
+function Shell() {
+  useKeyboardInset();
+  const [tab, setTab] = useState<TabKey>('home');
+  // Profile is pushed over whatever section she was in, so Back returns there.
+  const [returnTo, setReturnTo] = useState<TabKey>('home');
+  const [editing, setEditing] = useState<Entry | null>(null);
+
+  const navigate = (next: TabKey) => {
+    if (next === 'profile' && tab !== 'profile') setReturnTo(tab);
+    setTab(next);
+  };
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [tab]);
+
+  return (
+    <div className="app">
+      <Header tab={tab} onNavigate={navigate} onBack={() => setTab(returnTo)} />
+
+      <main className="main">
+        {tab === 'home' && <HomeScreen onNavigate={navigate} onEditEntry={setEditing} />}
+        {tab === 'study' && <StudyScreen onEditEntry={setEditing} />}
+        {tab === 'sports' && <SportsScreen onEditEntry={setEditing} />}
+        {tab === 'progress' && <ProgressScreen onEditEntry={setEditing} />}
+        {tab === 'profile' && <ProfileScreen />}
+      </main>
+
+      {/* No tab is "current" on Profile, so the section she came from stays lit. */}
+      <TabBar active={tab === 'profile' ? returnTo : tab} onChange={navigate} />
+
+      {editing && <EntryEditor entry={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+export function Root() {
+  const [loading, setLoading] = useState(true);
+
+  return (
+    <StoreProvider>
+      <ToastProvider>
+        <Shell />
+        {loading && <Splash onDone={() => setLoading(false)} />}
+      </ToastProvider>
+    </StoreProvider>
+  );
+}

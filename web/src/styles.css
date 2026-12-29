@@ -1,0 +1,1875 @@
+/* LouiseFit — visual system: the reference's structure (floating pill tab bar,
+   pastel cards, week strip, donut, pill filters) on the Stitch brand palette,
+   now in its light form: blush canvas, white cards, pink accent.
+   Brand hues: pink #FFB0CD (accent) · lavender #D3BBFF · peach #FFB59C
+   Canvas #FDEEF4 · cards #FFFFFF · ink #3B1F2E */
+:root {
+  --bg: #fdeef4;
+  --surface: #ffffff;
+  --surface-2: #fdf3f8;
+  --surface-3: #f8e6ef;
+
+  /* Accent is the brand primary. accent-ink is the text that sits on it;
+     accent-strong is the deeper rose used when the accent has to be read as
+     small text on a near-white background. */
+  --accent: #ffb0cd;
+  --accent-deep: #f79ac0;
+  --accent-ink: #4a1029;
+  --accent-strong: #bd3270;
+  --pink: #ffb0cd;
+  --pink-card: #ffc9de;
+  --lavender: #d3bbff;
+  --lavender-card: #dbc9ff;
+  --lavender-strong: #7a54d6;
+  --peach: #ffb59c;
+  --peach-card: #ffc8b2;
+  --peach-strong: #b9532b;
+
+  --text: #3b1f2e;
+  --text-2: #6b4f5e;
+  --text-3: #7e6273;
+  --on-pastel: #341826;
+  --on-pastel-soft: rgba(52, 24, 38, 0.66);
+
+  --danger: #b9244b;
+  --hair: rgba(59, 31, 46, 0.08);
+  --hair-2: rgba(59, 31, 46, 0.15);
+  --track: rgba(59, 31, 46, 0.09);
+  --shadow: 0 10px 26px rgba(180, 96, 130, 0.14);
+  --shadow-lift: 0 14px 30px rgba(180, 96, 130, 0.2);
+
+  /* Liquid glass: a translucent pane, a bright top edge, and a faint warm rim
+     where the light leaves it. */
+  --glass-blur: blur(22px) saturate(170%);
+  --glass-blur-soft: blur(14px) saturate(150%);
+  --glass-blur-strong: blur(30px) saturate(190%);
+  --glass-fill: rgba(255, 255, 255, 0.42);
+  --glass-edge: rgba(255, 255, 255, 0.92);
+  --glass-rim: rgba(120, 60, 95, 0.08);
+  --glass-spec: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(120, 60, 95, 0.06);
+  --glass-shadow: 0 14px 32px rgba(150, 70, 105, 0.16), 0 2px 6px rgba(150, 70, 105, 0.05);
+
+  --r-xl: 26px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --tap: 44px;
+  --font: 'Rubik', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  background: #fdeef4;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.42;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+/* ── Brand mark ────────────────────────────────────────── */
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Splash / loading screen ───────────────────────────── */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(95% 95% at 16% 12%, #ffffff 0%, #fdf0f7 46%, #efe4ff 100%);
+  opacity: 1;
+  /* Blocks the app while it runs; a tap skips it. */
+  pointer-events: auto;
+  transition:
+    opacity 420ms ease,
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.splash--leaving {
+  opacity: 0;
+  transform: scale(1.015);
+}
+
+.splash__inner {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.splash__glow {
+  position: absolute;
+  inset: -90px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 26% 50%, rgba(169, 125, 255, 0.24), transparent 48%),
+    radial-gradient(circle at 74% 48%, rgba(217, 74, 140, 0.08), transparent 50%);
+  transition: background 0.6s ease;
+}
+
+.splash__glow--sports {
+  background:
+    radial-gradient(circle at 26% 50%, rgba(169, 125, 255, 0.08), transparent 48%),
+    radial-gradient(circle at 74% 48%, rgba(217, 74, 140, 0.24), transparent 50%);
+}
+
+.splash__stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+
+.splash__lockup {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+/* ── Loading bar ───────────────────────────────────────── */
+.splash__bar {
+  width: 176px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.66);
+  box-shadow:
+    inset 0 1px 2px rgba(112, 67, 194, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  opacity: 0;
+  animation: tagIn 800ms cubic-bezier(0.16, 1, 0.3, 1) 520ms forwards;
+}
+
+.splash__bar-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c23b7d 0%, #a21f64 55%, #7043c2 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 1px 6px rgba(162, 31, 100, 0.3);
+  transition: width 120ms linear;
+  animation: barBreathe 1.9s ease-in-out infinite;
+}
+
+@keyframes barBreathe {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.14);
+  }
+}
+
+.splash__vessel {
+  position: relative;
+  width: 114px;
+  height: 114px;
+  flex-shrink: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 224, 241, 0.52) 52%,
+    rgba(234, 216, 255, 0.68) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 22px 42px -12px rgba(162, 31, 100, 0.22),
+    0 6px 16px -2px rgba(112, 67, 194, 0.14),
+    inset 0 2px 3px rgba(255, 255, 255, 0.98),
+    inset 0 -3px 8px rgba(162, 31, 100, 0.08);
+}
+
+.splash__vessel canvas {
+  display: block;
+}
+
+.splash__glint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(100px circle at 28% 24%, rgba(255, 255, 255, 0.72), transparent 58%),
+    linear-gradient(
+      140deg,
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(255, 255, 255, 0) 38%,
+      rgba(255, 255, 255, 0.2) 100%
+    );
+}
+
+.splash__text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.brand__wordmark {
+  display: flex;
+  align-items: baseline;
+  font-size: 44px;
+  font-weight: 500;
+  letter-spacing: -0.038em;
+  line-height: 1;
+  color: var(--text);
+}
+
+.brand__char {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(10px) scale(0.96);
+  animation: charIn 750ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.brand__char--fit {
+  font-weight: 700;
+  background: linear-gradient(135deg, #c23b7d 0%, #a21f64 55%, #7043c2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.splash__modes {
+  position: relative;
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 4px 12px rgba(112, 67, 194, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  animation: tagIn 800ms cubic-bezier(0.16, 1, 0.3, 1) 420ms forwards;
+}
+
+.splash__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: calc(100% - 6px);
+  width: 68px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #7043c2 100%);
+  box-shadow: 0 3px 10px rgba(112, 67, 194, 0.28);
+  transition:
+    transform 550ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 450ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 450ms ease,
+    box-shadow 450ms ease;
+}
+
+.splash__thumb--sports {
+  transform: translateX(68px);
+  width: 74px;
+  background: linear-gradient(135deg, #d94a8c 0%, #a21f64 100%);
+  box-shadow: 0 3px 10px rgba(162, 31, 100, 0.3);
+}
+
+.splash__label {
+  position: relative;
+  z-index: 1;
+  width: 68px;
+  padding: 5px 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b5360;
+  transition: color 350ms ease;
+}
+
+.splash__label--sports {
+  width: 74px;
+}
+
+.splash__label--on {
+  color: #ffffff;
+}
+
+@keyframes charIn {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tagIn {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 420px) {
+  .splash__lockup {
+    gap: 16px;
+  }
+
+  .splash__vessel {
+    width: 96px;
+    height: 96px;
+    border-radius: 24px;
+  }
+
+  .splash__vessel canvas {
+    width: 96px !important;
+    height: 96px !important;
+  }
+
+  .brand__wordmark {
+    font-size: 37px;
+  }
+}
+
+/* ── Shell ─────────────────────────────────────────────── */
+.app {
+  min-height: 100dvh;
+  padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  position: relative;
+  background:
+    radial-gradient(78% 34% at 8% -6%, rgba(255, 176, 205, 0.72), transparent 62%),
+    radial-gradient(66% 30% at 98% 2%, rgba(211, 187, 255, 0.55), transparent 64%),
+    radial-gradient(90% 34% at 50% 106%, rgba(255, 181, 156, 0.4), transparent 62%),
+    var(--bg);
+}
+
+/* A film grain over everything. At 3% it is invisible as texture but stops the
+   flat surfaces reading as plain colour blocks. */
+.app::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: calc(env(safe-area-inset-top) + 10px) 20px 12px;
+  background: linear-gradient(180deg, rgba(255, 246, 250, 0.86) 52%, rgba(253, 238, 244, 0.66));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 -1px 0 rgba(120, 60, 95, 0.05);
+}
+
+/* One fixed-height row holds the eyebrow and the corner button. The button's
+   position therefore depends on nothing but the top of the screen — it does not
+   slide around when a title wraps to two lines. */
+.header__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.header__eyebrow {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+
+/* The wordmark. "Fit" takes the rose so the name reads as a brand rather than a
+   second label sitting above the greeting. */
+.wordmark {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--text);
+}
+
+.wordmark__fit {
+  color: var(--accent-strong);
+}
+
+.header__title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.header__actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+  border: 1px solid var(--glass-edge);
+  color: var(--text);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: var(--glass-spec), 0 8px 20px rgba(150, 70, 105, 0.12);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* ── Layout ────────────────────────────────────────────── */
+.main {
+  padding: 6px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.section__title {
+  margin: 0;
+  font-size: 20.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.section__action {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-strong);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* ── Cards ─────────────────────────────────────────────── */
+.card {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(255, 255, 255, 0.22) 46%,
+      rgba(255, 255, 255, 0.52) 100%
+    ),
+    var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-xl);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-spec), var(--glass-shadow);
+}
+
+.card--flat {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.card--accent,
+.card--pink,
+.card--lavender,
+.card--peach {
+  color: var(--on-pastel);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(120, 60, 95, 0.07),
+    var(--shadow-lift);
+  overflow: hidden;
+}
+
+/* Hero: soft rose petals sit under the pink wash, so the biggest card has
+   texture and depth instead of being a flat pastel rectangle. The gradient
+   layers stay translucent — the type sits on ~90% pink, not on the photo. */
+.card--accent {
+  background:
+    radial-gradient(90% 70% at 106% -12%, rgba(255, 255, 255, 0.7), transparent 58%),
+    linear-gradient(148deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 176, 205, 0.86) 44%, rgba(240, 138, 180, 0.94) 100%),
+    url('/media/petals.jpg') center / cover no-repeat;
+}
+
+.card--pink {
+  background:
+    radial-gradient(112% 84% at 106% -10%, rgba(255, 255, 255, 0.8), transparent 58%),
+    linear-gradient(150deg, #ffd9e9 0%, var(--pink-card) 100%);
+}
+
+.card--lavender {
+  background:
+    radial-gradient(112% 84% at 106% -10%, rgba(255, 255, 255, 0.8), transparent 58%),
+    linear-gradient(150deg, #ddd0ff 0%, var(--lavender-card) 100%);
+}
+
+.card--peach {
+  background:
+    radial-gradient(112% 84% at 106% -10%, rgba(255, 255, 255, 0.8), transparent 58%),
+    linear-gradient(150deg, #ffd8c9 0%, var(--peach-card) 100%);
+}
+
+.card--pink .tiny,
+.card--lavender .tiny,
+.card--peach .tiny,
+.card--accent .tiny,
+.card--pink .muted,
+.card--lavender .muted,
+.card--peach .muted,
+.card--accent .muted {
+  color: var(--on-pastel-soft);
+}
+
+.card--pink .field__label,
+.card--lavender .field__label,
+.card--peach .field__label,
+.card--accent .field__label {
+  color: var(--on-pastel-soft);
+}
+
+/* ── Pastel mini cards ─────────────────────────────────── */
+.mini {
+  border-radius: var(--r-lg);
+  padding: 15px 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--on-pastel);
+  min-height: 132px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(120, 60, 95, 0.07),
+    var(--shadow-lift);
+}
+
+.mini--pink {
+  background:
+    radial-gradient(120% 90% at 108% -12%, rgba(255, 255, 255, 0.85), transparent 56%),
+    linear-gradient(155deg, #ffd9e9 0%, var(--pink-card) 100%);
+}
+
+.mini--lavender {
+  background:
+    radial-gradient(120% 90% at 108% -12%, rgba(255, 255, 255, 0.85), transparent 56%),
+    linear-gradient(155deg, #ddd0ff 0%, var(--lavender-card) 100%);
+}
+
+.mini--accent {
+  background:
+    radial-gradient(120% 90% at 108% -12%, rgba(255, 255, 255, 0.85), transparent 56%),
+    linear-gradient(155deg, #ffd9e9 0%, var(--accent) 100%);
+}
+
+.mini--peach {
+  background:
+    radial-gradient(120% 90% at 108% -12%, rgba(255, 255, 255, 0.85), transparent 56%),
+    linear-gradient(155deg, #ffd8c9 0%, var(--peach-card) 100%);
+}
+
+.mini__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mini__label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  max-width: 9ch;
+  line-height: 1.2;
+}
+
+.mini__icon {
+  opacity: 0.45;
+  margin-top: -2px;
+}
+
+.mini__value {
+  font-size: 35px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-top: auto;
+}
+
+.mini__hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--on-pastel-soft);
+}
+
+/* ── Hero ──────────────────────────────────────────────── */
+.hero__eyebrow {
+  color: var(--accent-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.card--accent .hero__eyebrow,
+.card--pink .hero__eyebrow,
+.card--lavender .hero__eyebrow,
+.card--peach .hero__eyebrow {
+  color: var(--on-pastel);
+}
+
+.hero__title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.hero__value {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.hero__note {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.72;
+  margin: 0;
+}
+
+.hero__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hero__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* ── Thin progress bar ─────────────────────────────────── */
+.bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(14, 14, 17, 0.16);
+  overflow: hidden;
+}
+
+.bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--on-pastel);
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bar--dark {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.bar--dark .bar__fill {
+  background: linear-gradient(90deg, var(--lavender), var(--accent));
+}
+
+/* ── Week strip ────────────────────────────────────────── */
+.week-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.week-strip__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.week-strip__month {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.week-strip__nav {
+  display: flex;
+  gap: 6px;
+}
+
+.week-strip__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.day__letter {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.day__num {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.day--today .day__num {
+  background: linear-gradient(152deg, #ffcfe2 0%, var(--accent) 62%, var(--accent-deep) 100%);
+  color: var(--accent-ink);
+  box-shadow: 0 6px 14px rgba(240, 120, 170, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.day--marked .day__num {
+  background: rgba(189, 50, 112, 0.12);
+  color: var(--accent-strong);
+}
+
+.day--today.day--marked .day__num {
+  background: var(--accent);
+}
+
+/* ── Pill filters (reference: white active pill) ───────── */
+.chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 4px 4px;
+  scrollbar-width: none;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: 0 0 auto;
+  min-height: 37px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(120, 60, 95, 0.05);
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.chip[aria-pressed='true'].chip--accent {
+  background: linear-gradient(140deg, var(--accent), var(--accent-deep));
+  border-color: var(--accent-deep);
+  color: var(--accent-ink);
+  box-shadow: 0 6px 14px rgba(240, 120, 170, 0.35);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+}
+
+.segmented {
+  display: flex;
+  gap: 6px;
+}
+
+.segmented button {
+  flex: 1;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(120, 60, 95, 0.05);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+/* ── Buttons ───────────────────────────────────────────── */
+.btn {
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 15.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 22px;
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), opacity 130ms ease;
+}
+
+.btn:active {
+  transform: scale(0.972);
+}
+
+.btn--primary {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(150deg, #ffc7dd 0%, var(--accent) 58%, var(--accent-deep) 100%);
+  color: var(--accent-ink);
+  box-shadow:
+    0 8px 18px rgba(240, 120, 170, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(120, 60, 95, 0.12);
+}
+
+.btn--secondary {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.44));
+  border: 1px solid var(--glass-edge);
+  color: var(--text);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: var(--glass-spec), var(--shadow);
+}
+
+.btn--ghost {
+  background: rgba(255, 255, 255, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  color: var(--text);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.btn--danger {
+  background: rgba(185, 36, 75, 0.08);
+  border: 1px solid rgba(185, 36, 75, 0.22);
+  color: var(--danger);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--sm {
+  min-height: 42px;
+  font-size: 13.5px;
+  padding: 0 16px;
+}
+
+.btn:disabled {
+  opacity: 0.36;
+  box-shadow: none;
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-row > * {
+  flex: 1;
+}
+
+/* Two buttons share a row; keep their labels on one line instead of letting
+   "Log workout" break over two lines on a narrow phone. */
+.btn-row .btn {
+  padding: 0 12px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* ── Grouped list ──────────────────────────────────────── */
+.group {
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-spec), var(--glass-shadow);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--hair);
+  transition: background-color 120ms ease;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+button.row:active {
+  background: var(--surface-2);
+}
+
+.row__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.row__icon--pink {
+  background: rgba(255, 176, 205, 0.34);
+  color: var(--accent-strong);
+}
+
+.row__icon--accent {
+  background: rgba(255, 176, 205, 0.34);
+  color: var(--accent-strong);
+}
+
+.row__icon--lavender {
+  background: rgba(211, 187, 255, 0.38);
+  color: var(--lavender-strong);
+}
+
+.row__icon--peach {
+  background: rgba(255, 181, 156, 0.4);
+  color: var(--peach-strong);
+}
+
+.row__icon--muted {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.row__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.row__title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row__sub {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row__value {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.row__value--pink {
+  color: var(--accent-strong);
+}
+
+.row__value--lavender {
+  color: var(--lavender-strong);
+}
+
+.row__value--accent {
+  color: var(--accent-strong);
+}
+
+.row__chevron {
+  color: var(--text-3);
+  display: flex;
+}
+
+/* ── Donut ─────────────────────────────────────────────── */
+.donut {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.donut__chart {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.donut__chart svg {
+  filter: drop-shadow(0 4px 10px rgba(240, 120, 170, 0.16));
+}
+
+.donut__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.donut__value {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.donut__label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.legend__name {
+  color: var(--text-2);
+}
+
+.legend__value {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* ── Ring (sizeable, brand accent) ─────────────────────── */
+.ring {
+  display: block;
+}
+
+.ring__track {
+  stroke: var(--track);
+}
+
+.ring__value {
+  stroke: var(--accent);
+  filter: drop-shadow(0 3px 8px rgba(240, 120, 170, 0.35));
+  transition: stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ring__value--lavender {
+  stroke: var(--lavender);
+  filter: drop-shadow(0 3px 8px rgba(160, 120, 230, 0.28));
+}
+
+.ring__text {
+  font-weight: 700;
+  fill: var(--text);
+  letter-spacing: -0.04em;
+}
+
+.ring__sub {
+  fill: var(--text-3);
+  font-weight: 500;
+}
+
+/* ── Timer ─────────────────────────────────────────────── */
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+/* The line that talks to her mid-session: readable at arm's length, on a card
+   she is probably not looking at closely. */
+.live__prompt {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--accent-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 12px rgba(150, 70, 105, 0.12);
+}
+
+.timer__state {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+
+.timer__actions {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.timer__hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+  text-align: center;
+}
+
+/* ── Bars ──────────────────────────────────────────────── */
+.bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  align-items: end;
+  height: 116px;
+}
+
+.bars__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 100%;
+}
+
+.bars__track {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.bars__fill {
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), var(--lavender));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: height 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bars__label {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.bars__col--today .bars__label {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* ── Week switcher ─────────────────────────────────────── */
+.week {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.week__btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.44));
+  border: 1px solid var(--glass-edge);
+  color: var(--text);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  box-shadow: var(--glass-spec), 0 8px 18px rgba(150, 70, 105, 0.12);
+}
+
+.week__btn:disabled {
+  opacity: 0.3;
+}
+
+.week__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.week__label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.week__range {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+/* ── Forms ─────────────────────────────────────────────── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding-left: 2px;
+}
+
+.input,
+.select {
+  min-height: 50px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(120, 60, 95, 0.13);
+  background: rgba(255, 255, 255, 0.52);
+  box-shadow: inset 0 1px 2px rgba(120, 60, 95, 0.07);
+  padding: 11px 16px;
+  width: 100%;
+  font-size: 16px;
+  color: var(--text);
+  appearance: none;
+}
+
+.input:focus,
+.select:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--text-3);
+}
+
+.select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--accent-strong) 50%),
+    linear-gradient(135deg, var(--accent-strong) 50%, transparent 50%);
+  background-position: calc(100% - 19px) calc(50% + 1px), calc(100% - 14px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 40px;
+}
+
+.select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.stepper__label {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.stepper__controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  padding: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.stepper__btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--accent-strong);
+}
+
+.stepper__btn:active {
+  background: var(--surface-3);
+}
+
+.stepper__btn:disabled {
+  opacity: 0.28;
+}
+
+.stepper__value {
+  min-width: 68px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Empty ─────────────────────────────────────────────── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 26px 14px;
+}
+
+.empty__icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: var(--accent-strong);
+}
+
+.empty__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.empty__body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+  max-width: 30ch;
+}
+
+/* ── Floating pill tab bar ─────────────────────────────── */
+.tabbar {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px;
+  border-radius: 999px;
+  background:
+    radial-gradient(120% 90% at 22% 0%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.38));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  backdrop-filter: var(--glass-blur-strong);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(120, 60, 95, 0.09),
+    0 18px 38px rgba(150, 70, 105, 0.22),
+    0 2px 8px rgba(150, 70, 105, 0.08);
+}
+
+/* The bubble is the only thing that is "filled pink" in the bar. It lives
+   behind the buttons and is moved by a spring in TabBar.tsx, so it can sit
+   between two tabs while a finger drags across. */
+.tabbar__goo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Both layers are transforms only — nothing here triggers layout per frame. */
+  transform: translateZ(0);
+}
+
+/* The trail: same pink, no gloss, blurred, on its own softer spring so it
+   arrives late. This is what the eye reads as liquid rather than as a pill. */
+.tabbar__tail {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, var(--accent) 0%, var(--accent-deep) 100%);
+  filter: blur(6px);
+  opacity: 0.14;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.tabbar__bubble {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 120% at 32% 18%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 52%),
+    linear-gradient(150deg, #ffc7dd 0%, var(--accent) 58%, var(--accent-deep) 100%);
+  box-shadow:
+    0 8px 18px rgba(240, 120, 170, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(120, 60, 95, 0.12);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.tabbar__btn {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  transition: color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tabbar__btn:active {
+  transform: scale(0.92);
+}
+
+/* Dark ink wherever the bubble currently is — including mid-drag, when that is
+   not yet the selected tab. */
+.tabbar__btn[aria-current='page'],
+.tabbar__btn--hot {
+  color: var(--accent-ink);
+}
+
+/* ── Sheet ─────────────────────────────────────────────── */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  /* iOS draws the keyboard over the page; --kb carries the height it covers so
+     the sheet rides up on top of it instead of hiding behind it. */
+  bottom: var(--kb, 0px);
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(59, 31, 46, 0.38);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: fade 180ms ease;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.7));
+  border-top: 1px solid rgba(255, 255, 255, 0.95);
+  backdrop-filter: var(--glass-blur-strong);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  border-radius: 30px 30px 0 0;
+  padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: rise 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 -14px 40px rgba(150, 70, 105, 0.22);
+}
+
+.sheet__grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--hair-2);
+  margin: 2px auto 4px;
+}
+
+.sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.sheet__close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+/* ── Feedback ──────────────────────────────────────────── */
+.error {
+  border-radius: var(--r-sm);
+  padding: 11px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  background: rgba(185, 36, 75, 0.07);
+  border: 1px solid rgba(185, 36, 75, 0.2);
+  color: var(--danger);
+}
+
+.note {
+  border-radius: var(--r-sm);
+  padding: 11px 13px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: rgba(255, 176, 205, 0.22);
+  border: 1px solid rgba(233, 120, 165, 0.3);
+  color: #8a2b52;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 70;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(150deg, #ffc7dd 0%, var(--accent) 60%, var(--accent-deep) 100%);
+  color: var(--accent-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 24px rgba(240, 120, 170, 0.38), 0 16px 34px rgba(150, 70, 105, 0.18);
+  animation: riseIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: calc(100vw - 40px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Undo lives in the toast, so a delete is never final until it fades. */
+.toast__text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast__action {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(150, 70, 105, 0.18);
+}
+
+/* ── Utilities ─────────────────────────────────────────── */
+.muted {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.tiny {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 1px, invisible, unfocusable: the control that lets iOS fire its Taptic
+   Engine. It stays inside the viewport because iOS ignores off-screen ones. */
+.haptic {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Her mark's particles, at screen scale. Never in the way of a finger. */
+.celebration {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 45;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Switch ────────────────────────────────────────────── */
+.switch {
+  position: relative;
+  width: 51px;
+  height: 31px;
+  border-radius: 999px;
+  background: #e8cddd;
+  transition: background-color 200ms ease;
+  flex: 0 0 auto;
+}
+
+.switch[aria-checked='true'] {
+  background: var(--accent);
+}
+
+.switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(150, 70, 105, 0.35);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.switch[aria-checked='true'] .switch__knob {
+  transform: translateX(20px);
+}
+
+/* ── Motion ────────────────────────────────────────────── */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    transform: translate(-50%, 12px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ── Glass fallback ──────────────────────────────────────── */
+/* Without backdrop-filter the translucent fills would just look washed out, so
+   they go opaque instead. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card,
+  .group,
+  .btn--secondary,
+  .btn--ghost,
+  .chip,
+  .segmented button,
+  .icon-btn,
+  .week__btn,
+  .stepper__controls {
+    background: rgba(255, 255, 255, 0.95);
+  }
+
+  .tabbar,
+  .sheet {
+    background: rgba(255, 255, 255, 0.98);
+  }
+
+  .input,
+  .select {
+    background: #ffffff;
+  }
+}

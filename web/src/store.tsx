@@ -1,0 +1,433 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  IDLE_WORKOUT,
+  clearState,
+  emptyState,
+  loadState,
+  mergeImport,
+  newId,
+  saveState,
+} from './storage';
+import { draftToEntry, sessionFromTimer, validateDraft } from './logic';
+import { timerElapsedMs } from './logic';
+import { restSecondsLeft } from './motivation';
+import type {
+  Entry,
+  EntryDraft,
+  PersistedState,
+  Settings,
+  TimerState,
+  WorkoutMode,
+  WorkoutSession,
+} from './types';
+
+interface StoreValue {
+  entries: Entry[];
+  settings: Settings;
+  timer: TimerState;
+  workout: WorkoutSession;
+  /** Ticking clock for the live timer; only advances while the timer runs. */
+  now: number;
+  timerMs: number;
+  /** Elapsed ms of the live workout, derived from timestamps. */
+  workoutMs: number;
+  /** Whole seconds left of a rest between sets, or null. */
+  restLeft: number | null;
+  startWorkout: (activity: string) => void;
+  pauseWorkout: () => void;
+  resumeWorkout: () => void;
+  addSet: () => void;
+  skipRest: () => void;
+  discardWorkout: () => void;
+  /** Ends the session and writes the entry. Null when there is nothing to log. */
+  finishWorkout: (extra: { reps?: number; distanceKm?: number }) => Entry | null;
+  addEntry: (draft: EntryDraft, date?: Date) => string | null;
+  updateEntry: (id: string, draft: EntryDraft, date?: Date) => string | null;
+  deleteEntry: (id: string) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  setTimerSubject: (subject: string) => void;
+  startTimer: () => void;
+  pauseTimer: () => void;
+  resumeTimer: () => void;
+  discardTimer: () => void;
+  finishTimer: () => Entry | null;
+  clearAllData: () => void;
+  exportData: () => void;
+  /** Merge a parsed backup into what is here. Never replaces, never duplicates. */
+  importData: (raw: unknown) => ImportOutcome;
+  /** Put a deleted entry back — the undo behind the toast. */
+  restoreEntry: (entry: Entry) => void;
+  addSubject: (name: string) => void;
+  addActivity: (name: string, mode: WorkoutMode) => void;
+}
+
+export type ImportOutcome =
+  | { ok: true; added: number; skipped: number }
+  | { ok: false; error: string };
+
+const StoreContext = createContext<StoreValue | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<PersistedState>(() => loadState());
+  const [now, setNow] = useState(() => Date.now());
+  const finishGuard = useRef(false);
+
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  // Tick only while a session is running, and derive elapsed from timestamps so
+  // backgrounding the app or locking the phone cannot lose time.
+  useEffect(() => {
+    if (!state.timer.running) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [state.timer.running]);
+
+  // The live workout needs its own clock too — it is the one on screen while
+  // she is training, so it has to move every second, rest countdown included.
+  useEffect(() => {
+    if (!state.workout.running && state.workout.restUntil === null) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [state.workout.running, state.workout.restUntil]);
+
+  const patchTimer = useCallback((fn: (t: TimerState) => TimerState) => {
+    setState((s) => ({ ...s, timer: fn(s.timer) }));
+  }, []);
+
+  const addEntry = useCallback((draft: EntryDraft, date?: Date): string | null => {
+    const error = validateDraft(draft);
+    if (error) return error;
+    const entry = draftToEntry(draft, newId(), date ?? new Date());
+    setState((s) => ({ ...s, entries: [entry, ...s.entries] }));
+    return null;
+  }, []);
+
+  const updateEntry = useCallback((id: string, draft: EntryDraft, date?: Date): string | null => {
+    const error = validateDraft(draft);
+    if (error) return error;
+    setState((s) => ({
+      ...s,
+      entries: s.entries.map((e) =>
+        e.id === id
+          ? { ...draftToEntry(draft, e.id, date ?? new Date(e.date)) }
+          : e,
+      ),
+    }));
+    return null;
+  }, []);
+
+  const deleteEntry = useCallback((id: string) => {
+    setState((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== id) }));
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+  }, []);
+
+  const setTimerSubject = useCallback(
+    (subject: string) => patchTimer((t) => ({ ...t, subject })),
+    [patchTimer],
+  );
+
+  const startTimer = useCallback(() => {
+    const stamp = Date.now();
+    setNow(stamp);
+    patchTimer((t) => ({ ...t, running: true, startedAt: stamp }));
+  }, [patchTimer]);
+
+  const pauseTimer = useCallback(() => {
+    const stamp = Date.now();
+    patchTimer((t) =>
+      t.running && t.startedAt !== null
+        ? {
+            ...t,
+            running: false,
+            accumulatedMs: t.accumulatedMs + Math.max(0, stamp - t.startedAt),
+            startedAt: null,
+          }
+        : t,
+    );
+  }, [patchTimer]);
+
+  const resumeTimer = useCallback(() => {
+    const stamp = Date.now();
+    setNow(stamp);
+    patchTimer((t) =>
+      t.running ? t : { ...t, running: true, startedAt: stamp },
+    );
+  }, [patchTimer]);
+
+  const discardTimer = useCallback(() => {
+    patchTimer((t) => ({ ...t, running: false, startedAt: null, accumulatedMs: 0 }));
+  }, [patchTimer]);
+
+  const finishTimer = useCallback((): Entry | null => {
+    // Guard against a double tap writing two sessions before the state settles.
+    if (finishGuard.current) return null;
+    const stamp = Date.now();
+    const entry = sessionFromTimer(state.timer, stamp, newId());
+    if (!entry) return null;
+    finishGuard.current = true;
+    setState((s) => ({
+      ...s,
+      entries: [entry, ...s.entries],
+      timer: {
+        ...s.timer,
+        running: false,
+        startedAt: null,
+        accumulatedMs: 0,
+      },
+    }));
+    window.setTimeout(() => {
+      finishGuard.current = false;
+    }, 400);
+    return entry;
+  }, [state.timer]);
+
+  const restoreEntry = useCallback((entry: Entry) => {
+    setState((s) => {
+      if (s.entries.some((e) => e.id === entry.id)) return s;
+      return {
+        ...s,
+        entries: [...s.entries, entry].sort(
+          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+        ),
+      };
+    });
+  }, []);
+
+  const importData = useCallback(
+    (raw: unknown): ImportOutcome => {
+      const result = mergeImport(state, raw);
+      if (typeof result === 'string') return { ok: false, error: result };
+      setState(result.state);
+      return { ok: true, added: result.added, skipped: result.skipped };
+    },
+    [state],
+  );
+
+  const addSubject = useCallback((name: string) => {
+    const clean = name.trim().slice(0, 30);
+    if (!clean) return;
+    setState((s) =>
+      s.settings.subjects.some((n) => n.toLowerCase() === clean.toLowerCase())
+        ? s
+        : { ...s, settings: { ...s.settings, subjects: [...s.settings.subjects, clean] } },
+    );
+  }, []);
+
+  const addActivity = useCallback((name: string, mode: WorkoutMode) => {
+    const clean = name.trim().slice(0, 30);
+    if (!clean) return;
+    setState((s) =>
+      s.settings.activities.some((a) => a.name.toLowerCase() === clean.toLowerCase())
+        ? s
+        : {
+            ...s,
+            settings: {
+              ...s.settings,
+              activities: [...s.settings.activities, { name: clean, mode }],
+            },
+          },
+    );
+  }, []);
+
+  const patchWorkout = useCallback((fn: (w: WorkoutSession) => WorkoutSession) => {
+    setState((s) => ({ ...s, workout: fn(s.workout) }));
+  }, []);
+
+  const startWorkout = useCallback((activity: string) => {
+    const stamp = Date.now();
+    setNow(stamp);
+    setState((s) => ({
+      ...s,
+      workout: { ...IDLE_WORKOUT, activity, running: true, startedAt: stamp },
+    }));
+  }, []);
+
+  const pauseWorkout = useCallback(() => {
+    const stamp = Date.now();
+    patchWorkout((w) =>
+      w.running && w.startedAt !== null
+        ? {
+            ...w,
+            running: false,
+            accumulatedMs: w.accumulatedMs + Math.max(0, stamp - w.startedAt),
+            startedAt: null,
+            restUntil: null,
+          }
+        : w,
+    );
+  }, [patchWorkout]);
+
+  const resumeWorkout = useCallback(() => {
+    const stamp = Date.now();
+    setNow(stamp);
+    patchWorkout((w) => (w.running ? w : { ...w, running: true, startedAt: stamp }));
+  }, [patchWorkout]);
+
+  /** A set is done: count it and start the rest, so the next set has a target. */
+  const addSet = useCallback(() => {
+    const stamp = Date.now();
+    patchWorkout((w) => ({
+      ...w,
+      setsDone: w.setsDone + 1,
+      restUntil: w.running ? stamp + 60_000 : w.restUntil,
+    }));
+  }, [patchWorkout]);
+
+  const skipRest = useCallback(() => {
+    patchWorkout((w) => ({ ...w, restUntil: null }));
+  }, [patchWorkout]);
+
+  const discardWorkout = useCallback(() => {
+    setState((s) => ({ ...s, workout: { ...IDLE_WORKOUT } }));
+  }, []);
+
+  const finishWorkout = useCallback(
+    (extra: { reps?: number; distanceKm?: number }): Entry | null => {
+      const stamp = Date.now();
+      const elapsed = state.workout.running && state.workout.startedAt !== null
+        ? state.workout.accumulatedMs + (stamp - state.workout.startedAt)
+        : state.workout.accumulatedMs;
+      // Under a minute with no sets isn't a session, it's a mis-tap.
+      if (elapsed < 30_000 && state.workout.setsDone === 0) return null;
+
+      const minutes = Math.max(1, Math.round(elapsed / 60_000));
+      const isTimed = state.workout.setsDone === 0;
+      const entry: Entry = {
+        id: newId(),
+        kind: 'workout',
+        title: state.workout.activity,
+        date: new Date(stamp).toISOString(),
+        ...(isTimed
+          ? { minutes, distanceKm: extra.distanceKm }
+          : { sets: state.workout.setsDone, reps: extra.reps }),
+      };
+      setState((s) => ({
+        ...s,
+        entries: [entry, ...s.entries],
+        workout: { ...IDLE_WORKOUT },
+      }));
+      return entry;
+    },
+    [state.workout],
+  );
+
+  const clearAllData = useCallback(() => {
+    clearState();
+    setState(emptyState());
+  }, []);
+
+  const exportData = useCallback(() => {
+    const payload = JSON.stringify(
+      { app: 'LouiseFit', exportedAt: new Date().toISOString(), ...state },
+      null,
+      2,
+    );
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `louisefit-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    // Remember it, so Profile stops asking.
+    setState((s) => ({
+      ...s,
+      settings: { ...s.settings, lastBackupAt: new Date().toISOString() },
+    }));
+  }, [state]);
+
+  const value = useMemo<StoreValue>(
+    () => ({
+      entries: state.entries,
+      settings: state.settings,
+      timer: state.timer,
+      now,
+      timerMs: timerElapsedMs(state.timer, now),
+      workout: state.workout,
+      workoutMs: timerElapsedMs(
+        {
+          subject: state.workout.activity,
+          startedAt: state.workout.startedAt,
+          accumulatedMs: state.workout.accumulatedMs,
+          running: state.workout.running,
+        },
+        now,
+      ),
+      restLeft: restSecondsLeft(state.workout.restUntil, now),
+      startWorkout,
+      pauseWorkout,
+      resumeWorkout,
+      addSet,
+      skipRest,
+      discardWorkout,
+      finishWorkout,
+      addEntry,
+      updateEntry,
+      deleteEntry,
+      updateSettings,
+      setTimerSubject,
+      startTimer,
+      pauseTimer,
+      resumeTimer,
+      discardTimer,
+      finishTimer,
+      clearAllData,
+      exportData,
+      importData,
+      restoreEntry,
+      addSubject,
+      addActivity,
+    }),
+    [
+      state,
+      now,
+      addEntry,
+      updateEntry,
+      deleteEntry,
+      updateSettings,
+      setTimerSubject,
+      startTimer,
+      pauseTimer,
+      resumeTimer,
+      discardTimer,
+      finishTimer,
+      clearAllData,
+      exportData,
+      importData,
+      restoreEntry,
+      addSubject,
+      addActivity,
+      startWorkout,
+      pauseWorkout,
+      resumeWorkout,
+      addSet,
+      skipRest,
+      discardWorkout,
+      finishWorkout,
+    ],
+  );
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore(): StoreValue {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+}
