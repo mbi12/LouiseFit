@@ -133,11 +133,18 @@ the canvas package.
   with velocity, leans into its direction of travel, and — on release — rings with a decaying
   wobble (amplitude from the speed it was let go at, ~6 % scaleY, ~24 rad/s, halving every
   115 ms) before it settles.
-- **It resists being pulled.** There is a **9 px dead zone**: the bubble stays on its tab and
-  strains toward your finger before it lets go. Past the ends of the bar it is on a rubber
-  band — 10 / 20 / 40 / 80 px of finger past the edge buys 6.9 / 10.5 / 14.2 / 17.3 px of
-  movement, so the last stretch is almost immovable. Releasing always snaps home to the
-  nearest tab.
+- **It resists being pulled.** A **16 px dead zone** — the bubble stays on its tab until you
+  have dragged that far — then progressive give (`d − d²/(d + 520)`, slope 1 at the start and
+  falling away), so the bar always feels heavier than the finger: 16 px of drag moves it 0,
+  40 px moves it 22.9, 100 px moves it 72.3. Past either end there is a second rubber band —
+  10 / 20 / 40 / 80 px of finger past the edge buys 6.9 / 10.5 / 14.2 / 17.3 px. Releasing
+  always snaps home to the nearest tab.
+- **The resistance is visible.** Strain is measured from what the bubble is *refusing* — the
+  pull banked against the dead zone plus every pixel the resistance swallowed — not from raw
+  distance. So it swells while you fight it and stays slim while travelling: 16 px of drag
+  stretches it to 13 % (54.4 px wide) without moving it at all, 68 px gives 17 %, and a
+  full-length yank peaks at the 34 % cap (64.3 px). The body squashes to compensate, leans
+  toward the finger, and leaves the blurred trail up to 32 px behind.
 - **Haptics**, three per interaction: a light tick on touch-down, a tick for every tab rim the
   bubble crosses mid-drag (so a pull has a ratchet), and a **strong double knock** on release.
   Android gets `navigator.vibrate`; iOS has no Vibration API at all, so it uses the Taptic

@@ -29,9 +29,14 @@ const TAIL_DAMPING = 13;
 const EDGE_GIVE = 22;
 /** Pull absorbed before the bubble starts to move at all. This is the "sticky"
  *  part of the feel: it strains in place, then lets go. */
-const DEAD_ZONE = 9;
-
-const MAX_STRETCH = 0.2;
+const DEAD_ZONE = 16;
+/** Progressive give. Zero pull moves 1:1; the further it is dragged the less of
+ *  that drag it keeps, so the whole gesture has weight to it. */
+const RESIST = 520;
+/** Hard ceiling on how far out of shape it can be pulled. */
+const MAX_STRETCH = 0.34;
+/** Pixels of pull that equal one full unit of strain. */
+const STRAIN_PER_PX = 120;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
@@ -41,6 +46,12 @@ function rubber(over: number, give: number): number {
   const d = Math.abs(over);
   return sign * give * (1 - 1 / (d / give + 1));
 }
+
+/** Progressive give: slope 1 at the start, falling away as it is stretched. */
+function give(distance: number): number {
+  return distance - (distance * distance) / (distance + RESIST);
+}
+
 
 export function TabBar({
   active,
@@ -62,6 +73,9 @@ export function TabBar({
     /** The centre of the tab the bubble is resting on, or heading to. Pull is
      *  measured from here, which is what produces the visible strain. */
     anchor: BUBBLE / 2,
+    /** How far the finger is from home, in px. Strain is read from this, so the
+     *  bubble visibly stretches toward a finger it cannot yet follow. */
+    pull: 0,
     tx: BUBBLE / 2,
     tv: 0,
     wobT: 0,
@@ -99,14 +113,19 @@ export function TabBar({
     const bubble = bubbleRef.current;
     const tail = tailRef.current;
 
-    const pull = a.x - a.anchor;
+    // While a finger is down, strain is read from the finger — not from where
+    // the body has got to — so the dead zone is visible as a stretch rather
+    // than as nothing happening.
+    const pull = a.dragging ? a.pull : a.x - a.anchor;
     const speed = Math.abs(a.v);
     const wobble = a.reduced ? 0 : Math.sin(a.wobT) * a.wobAmp;
 
     if (bubble) {
-      // Strain grows with speed and with how far it is being held from home.
-      const strain = Math.min(MAX_STRETCH, speed / 7000 + Math.abs(pull) / 900);
-      const lean = clamp(-a.v * 0.0045, -4, 4);
+      // Strain grows with speed and with how far it is being pulled out of shape.
+      const strain = a.reduced
+        ? 0
+        : Math.min(MAX_STRETCH, speed / 7000 + Math.abs(pull) / STRAIN_PER_PX);
+      const lean = clamp(-a.v * 0.0045, -4, 4) + clamp(-pull * 0.045, -3, 3);
       bubble.style.transform =
         `translateX(${(a.x - BUBBLE / 2).toFixed(2)}px) ` +
         `skewX(${lean.toFixed(2)}deg) ` +
@@ -147,7 +166,10 @@ export function TabBar({
         a.v += accel * dt;
         a.x += a.v * dt;
 
-        const tAccel = (a.x - a.tx) * TAIL_STIFFNESS - a.tv * TAIL_DAMPING;
+        // Against the pull, so a stuck body leaves a strand reaching for the
+        // finger instead of just sitting there.
+        const tailTarget = a.dragging ? a.x - a.pull * 0.55 : a.x;
+        const tAccel = (tailTarget - a.tx) * TAIL_STIFFNESS - a.tv * TAIL_DAMPING;
         a.tv += tAccel * dt;
         a.tx += a.tv * dt;
 
@@ -161,7 +183,8 @@ export function TabBar({
         Math.abs(a.v) < 0.2 &&
         Math.abs(a.x - a.tx) < 0.3 &&
         Math.abs(a.tv) < 0.3 &&
-        a.wobAmp < 0.01;
+        a.wobAmp < 0.01 &&
+        !a.dragging;
 
       if (settled) {
         a.x = a.target;
@@ -241,15 +264,24 @@ export function TabBar({
     const a = anim.current;
     const finger = clamp(clientX - rect.left, 0, rect.width);
     const delta = finger - a.anchor;
-    const held = Math.sign(delta) * Math.max(0, Math.abs(delta) - DEAD_ZONE);
+    const held = Math.max(0, Math.abs(delta) - DEAD_ZONE);
+    const moved = give(held);
 
-    let want = a.anchor + held;
+    // Strain is read from what the bubble is *refusing*, not from raw distance:
+    // the part of the pull banked against the dead zone, plus every pixel of
+    // motion the resistance has swallowed. That is why it swells as you fight
+    // it, and why it stays near its own tab instead of bloating mid-crossing.
+    a.pull = Math.sign(delta) * (Math.min(Math.abs(delta), DEAD_ZONE) + (held - moved) * 0.9);
+
+    let want = a.anchor + Math.sign(delta) * moved;
     const lo = BUBBLE / 2 + 4;
     const hi = rect.width - BUBBLE / 2 - 4;
     if (want < lo) want = lo + rubber(want - lo, EDGE_GIVE);
     if (want > hi) want = hi + rubber(want - hi, EDGE_GIVE);
 
     a.target = want;
+    // The body may not be moving yet; the stretch has to keep up with the finger.
+    if (!a.running) draw();
     return a;
   };
 
@@ -286,6 +318,7 @@ export function TabBar({
     const a = anim.current;
     if (!a.dragging) return undefined;
     a.dragging = false;
+    a.pull = 0;
 
     const index = nearestIndex(a.x);
     const centre = centreOf(index);
