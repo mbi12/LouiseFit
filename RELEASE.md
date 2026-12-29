@@ -19,8 +19,10 @@ number in it was produced by a command, not estimated.
   and sessions are hidden until the log has something to put in them.
 - *The corner circle* — the top-right header button was a generic person glyph on every screen.
   It is now her own circle: her photo if she added one in Profile, her initial if she only added a
-  name, and the plain icon before either — the same photo, initial and pink as the avatar on Home
-  and in Profile.
+  name, and the plain icon before either.
+- *One avatar, not two* — the second circle that sat beside the date on Home is gone; the header
+  corner is the only picture of her on a screen. Home keeps the date, the day's line and the
+  "Add your name" prompt.
 
 ---
 
@@ -44,7 +46,7 @@ Deployment is Vercel with the project root set to `web/` and the framework prese
 environment variables, no build settings beyond the default. Icons are regenerated from the emblem
 with `node scripts/make-icons.mjs` (needs `npm i --no-save @napi-rs/canvas`).
 
-**Bundle:** 18 precache files, 561 KiB precached — 364 KiB of JS (107 gzipped), 40 KiB of CSS
+**Bundle:** 18 precache files, 560 KiB precached — 364 KiB of JS (107 gzipped), 40 KiB of CSS
 (9 gzipped), four Rubik subsets at ~18 KiB each, one 44 KiB photograph.
 
 ---

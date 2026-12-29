@@ -95,7 +95,6 @@ export function HomeScreen({
   const exam = nextExam(exams);
   const todaysSlots = todaySlots(slots, today);
   const who = settings.name.trim();
-  const initial = (who || 'L').slice(0, 1).toUpperCase();
 
   const note =
     todayStudy === 0
@@ -130,19 +129,10 @@ export function HomeScreen({
   return (
     <>
       {party && <Celebration onDone={() => setParty(false)} />}
-      {/* The greeting itself is the page title in the header; repeating it here
-          would say the same thing twice. This is the avatar she does not have a
-          photo for yet, the date, and the day's line. */}
+      {/* The greeting itself is the page title in the header, and her face is the
+          circle in the header corner — so this is only the date and the day's line.
+          A second avatar beside the date was one circle too many. */}
       <div className="home-hello">
-        <span className="home-hello__avatar" aria-hidden="true">
-          {settings.avatar ? (
-            <img src={settings.avatar} alt="" className="avatar__img" />
-          ) : who ? (
-            initial
-          ) : (
-            <Icon name="sparkle" size={18} />
-          )}
-        </span>
         <div className="home-hello__body">
           <span className="home-hello__date">{formatShortDate(today)}</span>
           {cards.motivation &&
