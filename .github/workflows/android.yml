@@ -1,0 +1,161 @@
+name: Android APK
+
+# Builds the installable Android app. No store, no Mac, no Android Studio:
+# the runner has the Android SDK, signs with the committed sideload key, and
+# leaves a ready-to-install APK on the run page and on every tagged release.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'web/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  statuses: write
+  checks: write
+
+jobs:
+  apk:
+    name: Build the APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The Android SDK straight from Google: ~200 MB, unpacked once, and no
+      # third-party action in the middle to break when it changes.
+      - name: Install the Android SDK
+        run: |
+          set -euo pipefail
+          SDK="$HOME/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -fsSLo /tmp/cmdline-tools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdline-tools.zip -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: Install the platform the app compiles against
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --list_installed
+          java -version
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Typecheck, test and build the web app
+        run: |
+          npx tsc --noEmit
+          npx vitest run
+          npm run build
+
+      - name: Copy the build into the Android project
+        run: npx cap sync android
+
+      - name: Build the signed release APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      # Proof of what came out of the build, readable from the API without
+      # downloading a 4 MB file: size, signature, schemes, entry count, checksum.
+      - name: Verify the APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          APK=$(ls android/app/build/outputs/apk/release/*.apk)
+          SIZE=$(du -h "$APK" | cut -f1)
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          DEX=$(unzip -l "$APK" | grep -c 'classes.*\.dex' || true)
+          ASSETS=$(unzip -l "$APK" | grep -c 'assets/public/' || true)
+          echo "APK: $APK"
+          echo "size: $SIZE  sha256: $SHA"
+          echo "dex files: $DEX  bundled web files: $ASSETS"
+          unzip -l "$APK" | grep -E 'AndroidManifest|resources.arsc|ic_launcher|splash' | head -20
+          echo "--- signature ---"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APKSIGNER="$BT/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | head -20
+          echo "--- end ---"
+
+          # A check run carries the whole report, so the result can be read from
+          # the API (or the PR's Checks tab) without fetching the APK.
+          REPORT=$(printf 'Built `%s` on %s.\n\n- size: %s\n- sha256: `%s`\n- dex files: %s\n- bundled web files: %s\n\n````\n%s\n````' \
+            "$(basename "$APK")" "$(uname -m)" "$SIZE" "$SHA" "$DEX" "$ASSETS" \
+            "$("$APKSIGNER" verify --verbose --print-certs "$APK" | head -20)")
+          python3 - "$REPORT" <<'EOF' > /tmp/check.json
+          import json, os, sys
+          print(json.dumps({
+              "name": "apk",
+              "head_sha": os.environ["HEAD_SHA"],
+              "status": "completed",
+              "conclusion": "success",
+              "output": {"title": "Release APK built and signed", "summary": sys.argv[1]},
+          }))
+          EOF
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/check-runs" \
+            -d @/tmp/check.json > /dev/null || echo "check run not created"
+
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -d "$(printf '{"state":"success","context":"apk","description":"%s","target_url":"https://github.com/%s/actions/runs/%s"}' \
+              "$SIZE signed, sha256 ${SHA:0:12}" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")" > /dev/null
+          echo "status posted"
+
+      - name: Name the file after the commit
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk \
+             "out/LouiseFit-${GITHUB_SHA::7}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LouiseFit-APK
+          path: web/out/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      # Tagging v1.0.1 (or running the workflow by hand) also attaches the APK
+      # to a release, which is a link she can open on the phone and tap.
+      - name: Attach the APK to the release when this is a tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: web
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1 || \
+            gh release create "${GITHUB_REF_NAME}" --title "LouiseFit ${GITHUB_REF_NAME}" --notes "Installable Android app. Download the .apk below and open it on the phone."
+          gh release upload "${GITHUB_REF_NAME}" out/*.apk --clobber

@@ -20,6 +20,10 @@ number in it was produced by a command, not estimated.
 - *The corner circle* — the top-right header button was a generic person glyph on every screen.
   It is now her own circle: her photo if she added one in Profile, her initial if she only added a
   name, and the plain icon before either.
+- *An Android app* — `web/android/` (Capacitor 7, minSdk 26, portrait, `fit.louisefit.app`) plus a
+  GitHub Actions workflow that typechecks, runs all 333 tests, builds the web app, syncs it and
+  produces a **signed, installable APK** on every push. Signed with a committed sideload key so
+  updates install over the previous copy and keep her data. No store, no account, no Mac.
 - *An iOS shell* — `web/ios/` is a Capacitor 7 project (bundle id `fit.louisefit.app`, iPhone only,
   portrait, arm64, iOS 14+) wrapping the same build, with the real icon and a launch screen in the
   app's own colours. Generated, configured and synced here; **not compiled or signed**, because
