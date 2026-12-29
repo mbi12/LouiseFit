@@ -297,7 +297,12 @@ export function StudyScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => vo
               if (!err && isCustom) addSubject(manualTitle);
               if (!err) haptic('medium');
               setError(err);
-              if (!err) notify(`Logged ${manualMinutes} min of ${manualTitle}`);
+              if (!err) {
+                notify(`Logged ${manualMinutes} min of ${manualTitle}`);
+                // Back to now, so a second entry isn't written to yesterday.
+                setManualWhen(localStamp(new Date()));
+                setManualCustom('');
+              }
             }}
           >
             Save study session

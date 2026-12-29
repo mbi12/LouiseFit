@@ -17,7 +17,7 @@ import { formatClock, formatDayLabel, formatTimeOfDay, localStamp, weekRange } f
 import { formatPace, summaryLine, workoutCount, workoutMinutes } from '../logic';
 import { activityMode, activityOptions, type Entry, type WorkoutMode } from '../types';
 import { haptic } from '../haptics';
-import { prompt, restSecondsLeft, sessionLabel } from '../motivation';
+import { prompt, sessionLabel } from '../motivation';
 
 export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => void }) {
   const {
@@ -27,6 +27,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
     addActivity,
     workout,
     workoutMs,
+    restLeft,
     startWorkout,
     pauseWorkout,
     resumeWorkout,
@@ -54,7 +55,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
   const mode = activityMode(activity, settings.activities);
   const live = workout.startedAt !== null || workout.accumulatedMs > 0 || workout.setsDone > 0;
   const liveMinutes = Math.floor(workoutMs / 60_000);
-  const restLeft = restSecondsLeft(workout.restUntil, Date.now());
+
   const week = weekRange(0);
   const weekWorkouts = workoutCount(entries, week);
   const weekMoveMin = workoutMinutes(entries, week);
@@ -91,6 +92,7 @@ export function SportsScreen({ onEditEntry }: { onEditEntry: (entry: Entry) => v
       notify(`Saved ${activity}`);
       setNotes('');
       setDistance('');
+      setWhen(localStamp(new Date()));
     }
   }
 

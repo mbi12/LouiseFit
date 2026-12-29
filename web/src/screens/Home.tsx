@@ -34,6 +34,7 @@ import {
 } from '../logic';
 import type { Entry } from '../types';
 import { Celebration } from '../components/Celebration';
+import { useAppReady } from '../ready';
 import { markCelebrated, shouldCelebrate } from '../celebration';
 
 export function HomeScreen({
@@ -82,11 +83,13 @@ export function HomeScreen({
   // Once a day, when the goal is met — including the moment she crosses it here,
   // and again when she comes back to Home having done it somewhere else.
   const [party, setParty] = useState(false);
+  const ready = useAppReady();
   useEffect(() => {
-    if (!shouldCelebrate(todayStudy, goal)) return;
+    // Behind the splash she would never see it, so it waits its turn.
+    if (!ready || !shouldCelebrate(todayStudy, goal)) return;
     markCelebrated();
     setParty(true);
-  }, [todayStudy, goal]);
+  }, [ready, todayStudy, goal]);
 
   return (
     <>

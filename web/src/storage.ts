@@ -1,3 +1,4 @@
+import { STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
 import type {
   CustomActivity,
   Entry,
@@ -104,6 +105,8 @@ function sanitizeNames(raw: unknown, base: string[]): string[] {
     if (typeof item !== 'string') continue;
     const name = item.trim().slice(0, 30);
     if (!name) continue;
+    // A name that is already in the built-in list is not a custom one.
+    if (STUDY_SUBJECTS.some((n) => n.toLowerCase() === name.toLowerCase())) continue;
     if (out.some((n) => n.toLowerCase() === name.toLowerCase())) continue;
     out.push(name);
     if (out.length >= MAX_CUSTOM) break;
@@ -119,6 +122,7 @@ function sanitizeActivities(raw: unknown, base: CustomActivity[]): CustomActivit
     const name = typeof item.name === 'string' ? item.name.trim().slice(0, 30) : '';
     if (!name) continue;
     const mode: WorkoutMode = item.mode === 'cardio' ? 'cardio' : 'strength';
+    if (WORKOUT_ACTIVITIES.some((a) => a.toLowerCase() === name.toLowerCase())) continue;
     if (out.some((a) => a.name.toLowerCase() === name.toLowerCase())) continue;
     out.push({ name, mode });
     if (out.length >= MAX_CUSTOM) break;
@@ -149,7 +153,11 @@ function sanitizeWorkout(raw: unknown, base: WorkoutSession): WorkoutSession {
     running: running && startedAt !== null,
     startedAt: running && startedAt !== null ? startedAt : null,
     setsDone: Math.max(0, Math.round(num(raw.setsDone) ?? 0)),
-    restUntil: num(raw.restUntil) ?? null,
+    // A rest that ended while the app was closed is over, not pending.
+    restUntil: (() => {
+      const until = num(raw.restUntil) ?? null;
+      return until !== null && until > Date.now() ? until : null;
+    })(),
   };
 }
 
@@ -244,9 +252,11 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
   );
 
-  // Her own additions survive; the file's fill in anything missing.
+  // Her *current* setup wins: a month-old backup must not quietly reset the goal
+  // she has since changed, or turn reminders off. The file only fills blanks and
+  // adds the names it knows that she doesn't.
   const settings: Settings = {
-    ...incoming.settings,
+    ...current.settings,
     name: current.settings.name || incoming.settings.name,
     subjects: sanitizeNames(
       [...current.settings.subjects, ...incoming.settings.subjects],

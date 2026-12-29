@@ -64,8 +64,17 @@ export function EntryEditor({ entry, onClose }: { entry: Entry; onClose: () => v
           { value: 'workout', label: 'Workout' },
         ]}
         onChange={(v) => {
-          setKind(v as EntryKind);
+          const next = v as EntryKind;
+          setKind(next);
           setError(null);
+          // Carry over sensible numbers instead of dumping her on a form that
+          // fails validation because the field it switched to was empty.
+          if (next === 'study' && !minutes) setMinutes(String(entry.minutes ?? 30));
+          if (next === 'workout' && activityMode(title, settings.activities) === 'cardio' && !minutes) {
+            setMinutes(String(entry.minutes ?? 30));
+          }
+          if (next === 'workout' && !sets) setSets('3');
+          if (next === 'workout' && !reps) setReps('12');
         }}
       />
 

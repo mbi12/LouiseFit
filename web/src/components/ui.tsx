@@ -326,12 +326,14 @@ export function ProgressRing({
 
 export function WeekBars({
   data,
+  label = 'Study minutes per day this week',
 }: {
   data: { label: string; value: number; isToday: boolean }[];
+  label?: string;
 }) {
   const max = Math.max(30, ...data.map((d) => d.value));
   return (
-    <div className="bars" role="img" aria-label="Study minutes per day this week">
+    <div className="bars" role="img" aria-label={label}>
       {data.map((d, i) => (
         <div
           key={`${d.label}-${i}`}

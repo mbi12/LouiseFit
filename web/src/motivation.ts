@@ -55,9 +55,13 @@ const LINES: Record<Moment, string[]> = {
   ],
 };
 
-/** Which beat of the session this is: a new line roughly every 75 seconds. */
+/**
+ * Which beat of the session this is: a new line roughly every 75 seconds.
+ * Deliberately monotonic — folding the rest countdown in would walk the beat
+ * backwards and flip the line back to one she has already read.
+ */
 export function beat(context: SessionContext): number {
-  return Math.floor((context.minutes * 60 + (context.restLeft ?? 0)) / 75);
+  return Math.floor((context.minutes * 60) / 75);
 }
 
 export function momentFor(context: SessionContext): Moment {

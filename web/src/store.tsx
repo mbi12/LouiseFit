@@ -29,6 +29,7 @@ import type {
   WorkoutMode,
   WorkoutSession,
 } from './types';
+import { STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
 
 interface StoreValue {
   entries: Entry[];
@@ -80,6 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedState>(() => loadState());
   const [now, setNow] = useState(() => Date.now());
   const finishGuard = useRef(false);
+  const workoutGuard = useRef(false);
 
   useEffect(() => {
     saveState(state);
@@ -97,7 +99,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // The live workout needs its own clock too — it is the one on screen while
   // she is training, so it has to move every second, rest countdown included.
   useEffect(() => {
-    if (!state.workout.running && state.workout.restUntil === null) return;
+    const resting = state.workout.restUntil !== null && state.workout.restUntil > Date.now();
+    if (!state.workout.running && !resting) return;
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(id);
@@ -222,6 +225,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const addSubject = useCallback((name: string) => {
     const clean = name.trim().slice(0, 30);
     if (!clean) return;
+    // Already in the built-in list: nothing to remember.
+    if (STUDY_SUBJECTS.some((n) => n.toLowerCase() === clean.toLowerCase())) return;
     setState((s) =>
       s.settings.subjects.some((n) => n.toLowerCase() === clean.toLowerCase())
         ? s
@@ -232,6 +237,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const addActivity = useCallback((name: string, mode: WorkoutMode) => {
     const clean = name.trim().slice(0, 30);
     if (!clean) return;
+    if (WORKOUT_ACTIVITIES.some((a) => a.toLowerCase() === clean.toLowerCase())) return;
     setState((s) =>
       s.settings.activities.some((a) => a.name.toLowerCase() === clean.toLowerCase())
         ? s
@@ -299,6 +305,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const finishWorkout = useCallback(
     (extra: { reps?: number; distanceKm?: number }): Entry | null => {
+      // Same guard as the study timer: two taps in one gesture must not write
+      // two entries.
+      if (workoutGuard.current) return null;
       const stamp = Date.now();
       const elapsed = state.workout.running && state.workout.startedAt !== null
         ? state.workout.accumulatedMs + (stamp - state.workout.startedAt)
@@ -317,11 +326,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ? { minutes, distanceKm: extra.distanceKm }
           : { sets: state.workout.setsDone, reps: extra.reps }),
       };
+      workoutGuard.current = true;
       setState((s) => ({
         ...s,
         entries: [entry, ...s.entries],
         workout: { ...IDLE_WORKOUT },
       }));
+      window.setTimeout(() => {
+        workoutGuard.current = false;
+      }, 400);
       return entry;
     },
     [state.workout],

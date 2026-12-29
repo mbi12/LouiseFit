@@ -13,6 +13,7 @@ import { ProgressScreen } from './screens/Progress';
 import { ProfileScreen } from './screens/Profile';
 import { greeting } from './date';
 import { useKeyboardInset } from './viewport';
+import { ReadyContext } from './ready';
 import type { Entry } from './types';
 
 /** The app's mark: the emblem in miniature plus the name, set once. */
@@ -121,8 +122,10 @@ export function Root() {
   return (
     <StoreProvider>
       <ToastProvider>
-        <Shell />
-        {loading && <Splash onDone={() => setLoading(false)} />}
+        <ReadyContext.Provider value={!loading}>
+          <Shell />
+          {loading && <Splash onDone={() => setLoading(false)} />}
+        </ReadyContext.Provider>
       </ToastProvider>
     </StoreProvider>
   );
