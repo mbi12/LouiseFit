@@ -1,37 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawEmblem, spawnBurst, stepParticles, type Particle } from './emblem';
-import { dayKey } from '../date';
 
-/** The full reveal, on the first open of the day. */
+/** The full reveal, on every open. Ten seconds, by design. */
 export const SPLASH_HOLD_MS = 10_000;
-/** Every later open that day: long enough to land, short enough to ignore. */
-export const SPLASH_SHORT_MS = 1_400;
 /** Fade length; keep in sync with the .splash transition in styles.css. */
 export const SPLASH_FADE_MS = 420;
 
-const SPLASH_KEY = 'louisefit:splashOn';
-
 /**
- * Ten seconds is a fine gift once, with a real count and a line to read. On the
- * fourth open of the morning it is a toll, so the full pass runs on the first
- * open of each day and a short one after that. Clock-based, so it survives
- * reloads without a timer.
+ * The same ten seconds every time it opens — no once-a-day short pass, nothing
+ * remembered between visits. A tap or Escape skips it for the impatient, and
+ * the count and the line are there so the ten seconds are read rather than
+ * endured.
  */
-export function splashHoldMs(now = new Date()): number {
-  try {
-    return localStorage.getItem(SPLASH_KEY) === dayKey(now) ? SPLASH_SHORT_MS : SPLASH_HOLD_MS;
-  } catch {
-    return SPLASH_HOLD_MS;
-  }
-}
-
-export function markSplashShown(now = new Date()): void {
-  try {
-    localStorage.setItem(SPLASH_KEY, dayKey(now));
-  } catch {
-    // Private mode: every open gets the full load. Harmless.
-  }
-}
 const PHASE_MS = 2800;
 const VESSEL = 114;
 
@@ -70,17 +50,12 @@ export function Splash({ onDone }: { onDone: () => void }) {
   const [sports, setSports] = useState(false);
   const [pct, setPct] = useState(0);
   const [note, setNote] = useState(0);
-  // Fixed for the life of this mount, so a re-render can't change the promise.
-  const holdRef = useRef(0);
-  if (holdRef.current === 0) holdRef.current = splashHoldMs();
-
   // One way out, whether the timer ran or she tapped. Guarded so a tap during
   // the fade can't call onDone twice.
   const finished = useRef(false);
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
-    markSplashShown();
     onDone();
   };
 
@@ -156,7 +131,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
     // transition, so it stays honest under prefers-reduced-motion (where the
     // global stylesheet collapses transitions to nothing) and when the tab is
     // throttled in the background.
-    const holdMs = holdRef.current;
+    const holdMs = SPLASH_HOLD_MS;
     const started = performance.now();
     const tick = window.setInterval(() => {
       const t = Math.min(1, (performance.now() - started) / holdMs);

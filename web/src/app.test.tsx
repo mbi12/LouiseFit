@@ -105,24 +105,22 @@ describe('LouiseFit app', () => {
     );
   }, 10_000);
 
-  it('keeps the full load to the first open of the day', async () => {
+  it('takes the full ten seconds on every open, not just the first', async () => {
+    // A marker left by an older build must not shorten today's load.
     localStorage.setItem('louisefit:splashOn', dayKey());
     render(<Root />);
     expect(screen.getByTestId('splash')).toBeTruthy();
-    // Already opened today: the short pass, not the full reveal.
-    await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull(), {
-      timeout: 3_000,
-    });
-  }, 8_000);
+    await new Promise((r) => setTimeout(r, 2_500));
+    // Still there: the loading screen is ten seconds on every open.
+    expect(screen.getByTestId('splash')).toBeTruthy();
+  }, 10_000);
 
-  it('counts a splash she tapped past as that day\'s reveal', async () => {
+  it('closes at once when she taps it, rather than making her wait', async () => {
     render(<Root />);
-    expect(localStorage.getItem('louisefit:splashOn')).toBeNull();
     fireEvent.click(screen.getByTestId('splash'));
     await waitFor(() => expect(screen.queryByTestId('splash')).toBeNull());
-    // Tapping is still a completed reveal: otherwise every open of the day
-    // pays for the long one again.
-    expect(localStorage.getItem('louisefit:splashOn')).toBe(dayKey());
+    // The app underneath is live, not a second loading state.
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
   });
 
   it('logs a study session and shows it on Home', async () => {
