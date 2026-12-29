@@ -90,11 +90,20 @@ describe('water', () => {
     expect(saved().checkins[0].water).toBe(1);
   });
 
-  it('never counts a negative glass', async () => {
+  it('never counts a negative glass, and says so before you tap', async () => {
     render(<Root />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /remove a glass/i }));
+    const minus = screen.getByRole('button', { name: /remove a glass/i }) as HTMLButtonElement;
+
+    // Nothing to remove yet, so the control is honestly unavailable rather than
+    // looking pressable and doing nothing.
+    expect(minus.disabled).toBe(true);
     expect(saved().checkins ?? []).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'A glass' }));
+    expect(minus.disabled).toBe(false);
+    await user.click(minus);
+    expect(minus.disabled).toBe(true);
     expect(screen.getByText(/0 of 8 glasses/i)).toBeTruthy();
   });
 });

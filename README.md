@@ -418,8 +418,11 @@ all the same artwork.
   from Progress and from Home, see the cycle day after turning it on, earn a milestone from a real
   entry, acknowledge it once, watch the badge disappear when its entry is deleted, add a photo,
   remove it, write a line from him and switch it on and off Home, and see the name prompt go away
-- `npm run build` — production build + service worker generated (16 precache entries, 577 KiB on
-  disk; 363 KiB of JS that gzips to 106, and 40 KiB of CSS that gzips to 9)
+- `npm run build` — production build + service worker generated (18 precache files, 559 KiB;
+  363 KiB of JS that gzips to 106, and 40 KiB of CSS that gzips to 9)
+- **Clean-room check** — the shipped archive extracted into an empty directory, `npm ci` (425
+  packages, 4 s), then typecheck, the full suite and the production build: all green from a fresh
+  clone, so nothing depends on a machine that already had the dependencies
 - Headless simulation of the tab-bar spring at 60 Hz and 120 Hz: overshoot and settle time agree
   to within 0.01 s, which is why the feel doesn't change between the two screen refresh rates
 - Vercel build of the same commit — succeeded (build log shows `tsc --noEmit && vite build`)

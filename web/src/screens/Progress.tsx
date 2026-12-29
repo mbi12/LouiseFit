@@ -251,6 +251,7 @@ export function ProgressScreen({ onEditEntry }: { onEditEntry: (entry: Entry) =>
                 haptic('light');
               }}
               aria-label="Remove a glass"
+              disabled={glasses === 0}
             >
               <Icon name="minus" size={16} />
             </button>
