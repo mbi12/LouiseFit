@@ -35,7 +35,6 @@ export interface PrivacyInput {
 /** Every key this app writes. Kept here so the claim can be verified in one place. */
 export const STORAGE_KEYS = [
   'louisefit:state',
-  'louisefit:splashOn',
   'louisefit:goalParty',
 ] as const;
 

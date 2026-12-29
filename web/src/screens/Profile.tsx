@@ -485,10 +485,9 @@ export function ProfileScreen() {
           <p className="tiny">
             Everything above is one entry in this browser's storage on this phone, under the key{' '}
             <strong>louisefit:state</strong>. {presentKeys(localStorage).length} of the app's{' '}
-            {STORAGE_KEYS.length} keys have anything in them right now. The other two hold a single
-            date each: when the goal celebration last fired, and whether today's loading screen has
-            been seen. Which reminders have already been shown is kept inside the main entry, not
-            on its own.
+            {STORAGE_KEYS.length} keys have anything in them right now. The other holds a single
+            date: when the goal celebration last fired. Which reminders have already been shown is
+            kept inside the main entry, not on its own.
           </p>
           <p className="tiny">
             Anyone who can unlock this phone and open this browser can read the app. It is not
