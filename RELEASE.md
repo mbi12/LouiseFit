@@ -25,7 +25,9 @@ number in it was produced by a command, not estimated.
   with a remove button on each), her study and water targets, and her weekly workout and movement
   targets. Training itself is untouched. Every answer is a real setting (prefilled, editable in Profile, skippable), the
   age is a new optional field that is shown back on Profile, and one flag
-  (`louisefit:onboarded`) means the questions are asked once — and again only after Clear all data.
+  (`louisefit:onboarded`) means the questions are asked once — and again only after Clear all data,
+  or after **Show the welcome questions again** in Profile, which forgets that flag and keeps every
+  entry.
 - *The loading screen* — ten seconds on every open, with a real **percentage beside the bar**
   (computed from the same elapsed clock, so it cannot finish early) and **one encouraging line at
   the bottom** that fades in every 1.9 s. A tap or Escape skips it. The once-a-day short pass and
@@ -42,7 +44,7 @@ number in it was produced by a command, not estimated.
 cd web
 npm install
 npm run dev        # http://localhost:5173 (hosts on 0.0.0.0)
-npm test           # 329 tests across 32 files
+npm test           # 330 tests across 32 files
 npm run build      # tsc --noEmit && vite build, plus the service worker
 npm run preview    # serve the production build on :4173
 ```
@@ -118,7 +120,7 @@ second-by-second heart-rate data ever land, that trade flips, and the schema ver
 
 ## 5. Test report
 
-`npm test` → **329 passing across 32 files.** No test is skipped, and no test was deleted to make a
+`npm test` → **330 passing across 32 files.** No test is skipped, and no test was deleted to make a
 build green; two were updated when behaviour was deliberately changed (the splash now has to be
 dismissed before reminders fire, and `Sheet` no longer re-runs its open effect).
 
@@ -174,7 +176,7 @@ check on the actual phone.
 
 **Ready for her to use daily, as an installed PWA.** It stores real data safely, survives reloads
 and restores, exports and re-imports without loss, has no network dependency, installs, works
-offline, and has 329 tests behind the parts that can be tested without a screen.
+offline, and has 330 tests behind the parts that can be tested without a screen.
 
 **Not "production-ready" in the commercial sense, and I will not call it that:** it has never been
 run on a physical device by me, it has no crash reporting (because reporting would be a network
