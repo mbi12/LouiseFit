@@ -30,7 +30,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
+        // A deploy must not leave a phone running an index.html whose scripts
+        // have already been replaced: that is a blank screen with no way out.
         cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+        navigateFallback: '/index.html',
       },
     }),
   ],

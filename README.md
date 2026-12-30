@@ -37,6 +37,14 @@ Updates land on their own. The service worker is generated with `skipWaiting` an
 every tab to close. The one thing iOS *does* cache hard is the home-screen icon: to pick up a new
 one, delete the icon and add it again.
 
+## If a phone shows a blank screen
+
+`index.html` carries a small script that runs before the app bundle: if the bundle never mounts —
+a cached copy of an old deploy, a file that failed to arrive, an error before React starts — it
+shows a panel with **Clear the old copy and reload** (deletes the caches and unregisters the service
+worker, nothing else) and **Try again**. Safari on a phone has no console, so without this a bad
+cache is a dead end. It never appears over a working app, and it never touches her entries.
+
 ## The install card
 
 The web app opens with one card above the tab bar: **Download**, and a way to say no. What that tap
