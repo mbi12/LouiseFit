@@ -2,7 +2,14 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Written into the bundle so the app can say which build it is running. When a
+// phone is stuck on an old copy there is otherwise no way to tell from here.
+const build = (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7) || 'dev';
+
 export default defineConfig({
+  define: {
+    __BUILD__: JSON.stringify(build),
+  },
   // Transpile for a Safari older than the newest: optional chaining, nullish
   // coalescing and class fields are a parse error on iOS 13, and a parse error
   // is a blank page with nothing to tap. The extra bytes are worth it.
