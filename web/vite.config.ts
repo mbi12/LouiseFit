@@ -3,6 +3,12 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // Transpile for a Safari older than the newest: optional chaining, nullish
+  // coalescing and class fields are a parse error on iOS 13, and a parse error
+  // is a blank page with nothing to tap. The extra bytes are worth it.
+  build: {
+    target: 'safari13',
+  },
   plugins: [
     react(),
     VitePWA({
@@ -36,6 +42,20 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         navigateFallback: '/index.html',
+        // Pages go to the network first and only fall back to the cached copy
+        // offline. Serving a cached index.html whose scripts a later deploy has
+        // already replaced is a blank screen, and a blank screen on a phone is
+        // not something she can fix.
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'louisefit-pages',
+              networkTimeoutSeconds: 3,
+            },
+          },
+        ],
       },
     }),
   ],
