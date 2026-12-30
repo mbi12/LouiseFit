@@ -92,8 +92,13 @@ export function nextNote({ entries, exams, now, seen }: NoteInput): PersonalNote
   if (run >= 3 && !has('streak-3')) return offer('streak-3');
 
   // "You started" comes before "ten minutes in": on the first day both are true,
-  // and the first one is the moment that actually matters.
-  if (entries.length >= 1 && !has('first-session')) return offer('first-session');
+  // and the first one is the moment that actually matters. It is only true on the
+  // day she actually began — she must not be congratulated for starting months ago.
+  const beganToday =
+    entries.length > 0 &&
+    entries.every((entry) => dayKey(new Date(entry.date)) >= dayKey(now)) &&
+    entries.some((entry) => dayKey(new Date(entry.date)) === dayKey(now));
+  if (beganToday && !has('first-session')) return offer('first-session');
   if (studyMinutes(entries, dayRange(now)) >= 10 && !has('first-ten')) return offer('first-ten');
 
   return null;
