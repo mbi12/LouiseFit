@@ -25,6 +25,147 @@
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- If the bundle never runs — a cached copy of an old deploy, a script
+         that failed to download, an error thrown before React mounts — Safari
+         otherwise shows a blank page and there is no way out of it on a phone.
+         This runs first, has no imports, and offers two real ways out. -->
+    <script>
+      (function () {
+        var shown = false;
+
+        function mounted() {
+          var root = document.getElementById('root');
+          return !!(root && root.firstChild);
+        }
+
+        function rescue(reason) {
+          if (shown || mounted()) return;
+          shown = true;
+
+          var panel = document.createElement('div');
+          panel.id = 'boot-rescue';
+          panel.setAttribute('role', 'alert');
+          panel.style.cssText = [
+            'position:fixed', 'inset:0', 'z-index:9999', 'display:flex',
+            'flex-direction:column', 'justify-content:center', 'gap:14px',
+            'padding:28px 22px', 'background:#fdeef4', 'color:#3b1f2e',
+            "font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif",
+            'text-align:left', 'box-sizing:border-box',
+          ].join(';');
+
+          var title = document.createElement('h1');
+          title.textContent = "LouiseFit didn't start";
+          title.style.cssText = 'margin:0;font-size:22px;font-weight:600;letter-spacing:-0.02em';
+
+          var why = document.createElement('p');
+          why.textContent =
+            'This phone is holding on to an old copy of the app, or a file did not arrive. ' +
+            'Clearing it fixes this, and your entries stay exactly where they are.';
+          why.style.cssText = 'margin:0;font-size:15px;line-height:1.5;color:#6b4f5e';
+
+          function button(label, primary, run) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = label;
+            b.style.cssText = [
+              'min-height:52px', 'border-radius:999px', 'border:0',
+              'font-size:15.5px', 'font-family:inherit', 'font-weight:600',
+              primary ? 'color:#4a1029' : 'color:#3b1f2e',
+              primary
+                ? 'background:linear-gradient(150deg,#ffc7dd,#ffb0cd 58%,#f79ac0)'
+                : 'background:#ffffff',
+              primary ? 'box-shadow:0 8px 18px rgba(240,120,170,0.3)' : 'box-shadow:0 6px 16px rgba(180,96,130,0.14)',
+            ].join(';');
+            b.onclick = run;
+            return b;
+          }
+
+          var clear = button('Clear the old copy and reload', true, function () {
+            clear.disabled = true;
+            clear.textContent = 'Clearing…';
+            var jobs = [];
+            try {
+              if (typeof caches !== 'undefined' && caches.keys) {
+                jobs.push(
+                  caches.keys().then(function (keys) {
+                    return Promise.all(
+                      keys.map(function (key) {
+                        return caches.delete(key);
+                      }),
+                    );
+                  }),
+                );
+              }
+            } catch (e) {
+              /* no cache storage: nothing to clear */
+            }
+            try {
+              if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                jobs.push(
+                  navigator.serviceWorker.getRegistrations().then(function (regs) {
+                    return Promise.all(
+                      regs.map(function (reg) {
+                        return reg.unregister();
+                      }),
+                    );
+                  }),
+                );
+              }
+            } catch (e) {
+              /* no service worker: nothing to unregister */
+            }
+            Promise.all(jobs)
+              .catch(function () {})
+              .then(function () {
+                location.reload();
+              });
+          });
+
+          var again = button('Try again', false, function () {
+            location.reload();
+          });
+
+          panel.appendChild(title);
+          panel.appendChild(why);
+          panel.appendChild(clear);
+          panel.appendChild(again);
+          document.body.appendChild(panel);
+
+          // Nothing here is worth hiding from me: a stuck phone is easier to
+          // fix when the reason is on the screen.
+          if (reason) console.warn('LouiseFit boot: ' + reason);
+        }
+
+        window.addEventListener('error', function (event) {
+          rescue((event && event.message) || 'script error');
+        });
+        window.addEventListener('unhandledrejection', function () {
+          rescue('unhandled rejection');
+        });
+        document.addEventListener(
+          'error',
+          function (event) {
+            if (event && event.target && event.target.tagName === 'SCRIPT') {
+              rescue('a script did not load');
+            }
+          },
+          true,
+        );
+        // The splash is up within a tick when the app is healthy, so an empty
+        // root a few seconds in means it is never going to fill.
+        setTimeout(function () {
+          rescue('the app never mounted');
+        }, 6000);
+      })();
+    </script>
+
+    <noscript>
+      <p style="padding:24px;font-family:system-ui,sans-serif;color:#3b1f2e">
+        LouiseFit needs JavaScript switched on to run.
+      </p>
+    </noscript>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
