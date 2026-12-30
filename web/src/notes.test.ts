@@ -44,6 +44,11 @@ describe('the moments that earn a note', () => {
     expect(none({ entries: [entry(0)], seen: ['first-session', 'first-ten'] })).toBeNull();
   });
 
+  it('does not congratulate her for starting when she started weeks ago', () => {
+    expect(none({ entries: [entry(20)] })).toBeNull();
+    expect(none({ entries: [entry(20), entry(19)] })).toBeNull();
+  });
+
   it('notices ten minutes on the clock', () => {
     const note = none({ entries: [entry(0, 12)], seen: ['first-session'] });
     expect(note?.id).toBe('first-ten');
