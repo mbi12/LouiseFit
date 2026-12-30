@@ -218,48 +218,6 @@ export function ProfileScreen() {
         </Card>
       </Section>
 
-      <Section title="From you">
-        <Card>
-          <div className="field">
-            <label className="field__label" htmlFor="letter">
-              A few words for her (optional)
-            </label>
-            <textarea
-              id="letter"
-              className="input"
-              rows={3}
-              maxLength={300}
-              placeholder="Something you would say, not something an app would"
-              value={settings.letter ?? ''}
-              onChange={(e) => {
-                const letter = e.target.value;
-                const wasEmpty = !(settings.letter ?? '').trim();
-                // Writing the first words turns the line on; editing it afterwards
-                // leaves her switch alone.
-                updateSettings({
-                  letter,
-                  showLetter: wasEmpty && letter.trim() ? true : settings.showLetter,
-                });
-              }}
-            />
-          </div>
-          <div className="row-between">
-            <div className="stack" style={{ gap: 1 }}>
-              <span className="stepper__label">Show it on Home</span>
-              <span className="tiny">In the line under the date, instead of the day's line</span>
-            </div>
-            <Switch
-              checked={settings.showLetter && Boolean(settings.letter?.trim())}
-              onChange={(v) => updateSettings({ showLetter: v })}
-              label="Show my message on Home"
-            />
-          </div>
-          <p className="tiny">
-            Stored on this phone with everything else. Nothing is sent anywhere, and you can clear it
-            whenever you like.
-          </p>
-        </Card>
-      </Section>
 
       <Section title="Daily goal">
         <Card>
@@ -534,7 +492,7 @@ export function ProfileScreen() {
           </p>
         </Card>
 
-        {(sensitive.photo || sensitive.letter || sensitive.cycle) && (
+        {(sensitive.photo || sensitive.cycle) && (
           <Card flat>
             <span className="field__label">Delete just this</span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
@@ -549,19 +507,6 @@ export function ProfileScreen() {
                   }}
                 >
                   Delete my photo
-                </button>
-              )}
-              {sensitive.letter && (
-                <button
-                  type="button"
-                  className="btn btn--secondary btn--sm btn--block"
-                  onClick={() => {
-                    updateSettings({ letter: undefined, showLetter: false });
-                    notify('Message deleted');
-                    haptic('medium');
-                  }}
-                >
-                  Delete the message on Home
                 </button>
               )}
               {sensitive.cycle && (

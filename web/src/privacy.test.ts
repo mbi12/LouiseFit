@@ -56,21 +56,17 @@ describe('the inventory', () => {
     expect(row(input, 'Her name')).toBe('saved');
   });
 
-  it('knows which three things can be deleted on their own', () => {
-    expect(sensitiveThings(base)).toEqual({ photo: false, letter: false, cycle: false });
+  it('knows which things can be deleted on their own', () => {
+    expect(sensitiveThings(base)).toEqual({ photo: false, cycle: false });
     const set = {
       ...base,
       settings: {
         ...DEFAULT_SETTINGS,
         avatar: 'data:image/png;base64,AAAA',
-        letter: 'For you.',
         cycle: { enabled: true, lastStart: '2026-05-01', length: 28 },
       },
     };
-    expect(sensitiveThings(set)).toEqual({ photo: true, letter: true, cycle: true });
-    expect(sensitiveThings({ ...set, settings: { ...set.settings, letter: '   ' } }).letter).toBe(
-      false,
-    );
+    expect(sensitiveThings(set)).toEqual({ photo: true, cycle: true });
   });
 });
 

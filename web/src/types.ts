@@ -332,10 +332,6 @@ export interface Settings {
   seenMilestones: string[];
   /** Her photo, shrunk and kept as a data URL so it never leaves the phone. */
   avatar?: string;
-  /** A few words of his, shown on Home if she keeps them on. */
-  letter?: string;
-  /** Whether his line is shown instead of the day's line. */
-  showLetter: boolean;
 }
 
 export interface TimerState {

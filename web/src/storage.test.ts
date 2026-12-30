@@ -571,8 +571,6 @@ describe('personalisation (v11)', () => {
     const s = put({ version: 10 });
     expect(s.version).toBe(SCHEMA_VERSION);
     expect(s.settings.avatar).toBeUndefined();
-    expect(s.settings.letter).toBeUndefined();
-    expect(s.settings.showLetter).toBe(false);
   });
 
   it('keeps a small image data URL and refuses anything else', () => {
@@ -584,14 +582,11 @@ describe('personalisation (v11)', () => {
     ).toBeUndefined();
   });
 
-  it('trims his message and keeps the switch honest', () => {
-    const s = put({ settings: { letter: '  For you.  ', showLetter: true } });
-    expect(s.settings.letter).toBe('For you.');
-    expect(s.settings.showLetter).toBe(true);
-
-    const long = put({ settings: { letter: 'x'.repeat(600) } });
-    expect(long.settings.letter).toHaveLength(300);
-    expect(put({ settings: { letter: '   ' } }).settings.letter).toBeUndefined();
-    expect(put({ settings: { showLetter: 'yes' } }).settings.showLetter).toBe(false);
+  it('drops a message left in an old file, because the note is not hers to store', () => {
+    // Files written before the note moved into the source still carry it. It is
+    // ignored on the way in, so no phone has a copy anyone could edit.
+    const s = put({ settings: { letter: 'For you.', showLetter: true } });
+    expect('letter' in s.settings).toBe(false);
+    expect('showLetter' in s.settings).toBe(false);
   });
 });
