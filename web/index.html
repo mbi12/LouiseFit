@@ -19,7 +19,12 @@
     <meta name="format-detection" content="telephone=no" />
     <!-- Nothing here follows a link off this site, and nothing should leak the URL if it did. -->
     <meta name="referrer" content="no-referrer" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+    <!-- The icon iOS puts on the home screen. The version on the query string is
+         there because Safari caches this file hard: changing the art in place
+         would keep showing the old tile on any phone that already added it. -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=2" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png?v=2" />
+    <link rel="apple-touch-icon" sizes="512x512" href="/icon-512.png?v=2" />
     <link rel="preload" as="image" href="/media/petals.jpg" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
   </head>
