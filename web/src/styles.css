@@ -3465,3 +3465,47 @@ button.section__action {
   font-size: 13.5px;
   line-height: 1.45;
 }
+
+/* ── The cloud copy ──────────────────────────────────────────────────────────
+   The recovery code is the one thing on this screen she is meant to write down,
+   so it is set like a serial number rather than like a paragraph. */
+.cloud-code {
+  margin: 0;
+  padding: 16px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px dashed var(--hair-2);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
+.cloud-code__input {
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cloud-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--danger);
+}
+
+/* The one line on the welcome card for a phone that already has a log in the
+   cloud. Quiet — it must not compete with "Skip" or the questions. */
+.onboard__signin {
+  margin: -8px 0 12px;
+  align-self: flex-start;
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.75;
+}

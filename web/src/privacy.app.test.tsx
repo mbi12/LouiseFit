@@ -31,14 +31,15 @@ async function openProfile() {
 }
 
 describe('the privacy screen', () => {
-  it('says, in plain words, that nothing is sent anywhere', async () => {
+  it('says, in plain words, that nothing is sent anywhere while the cloud copy is off', async () => {
     render(<Root />);
     await openProfile();
 
     expect(screen.getByText('Privacy')).toBeTruthy();
     expect(screen.getByText(/nothing leaves this phone/i)).toBeTruthy();
-    expect(screen.getByText(/no account, no server and no analytics/i)).toBeTruthy();
-    expect(screen.getByText(/works with the phone in flight mode/i)).toBeTruthy();
+    expect(screen.getByText(/the cloud copy is off/i)).toBeTruthy();
+    expect(screen.getByText(/no analytics, no tracking script/i)).toBeTruthy();
+    expect(screen.getByText(/works in flight mode/i)).toBeTruthy();
     // The honest part: it is not separately locked.
     expect(screen.getByText(/not separately password-protected/i)).toBeTruthy();
   });
@@ -111,5 +112,21 @@ describe('the privacy screen', () => {
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhr).not.toHaveBeenCalled();
+  });
+});
+
+describe('the privacy card once the cloud copy is on', () => {
+  it('stops claiming nothing leaves, and says what the database actually holds', async () => {
+    localStorage.setItem(
+      'louisefit:cloud',
+      JSON.stringify({ username: 'louise', auth: 'token', dataKey: 'a2V5', syncedAt: new Date().toISOString() }),
+    );
+    render(<Root />);
+    await openProfile();
+
+    expect(screen.queryByText(/^nothing leaves this phone$/i)).toBeNull();
+    expect(screen.getByText(/scrambled before it leaves/i)).toBeTruthy();
+    expect(screen.getByText(/encrypted on this phone first/i)).toBeTruthy();
+    expect(screen.getByText(/nothing is ever stored in a readable form/i)).toBeTruthy();
   });
 });
