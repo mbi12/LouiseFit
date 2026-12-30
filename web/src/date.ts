@@ -113,9 +113,32 @@ const SHORT_DATE = new Intl.DateTimeFormat(undefined, {
   month: 'short',
 });
 
-/** "Mon 29 Dec" — the compact date shown above today's focus card. */
+/** "Mon 29 Dec" — the compact form, still used where space is tight. */
 export function formatShortDate(d: Date): string {
   return SHORT_DATE.format(d);
+}
+
+const LONG_DATE = new Intl.DateTimeFormat(undefined, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+const FULL_DATE = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+/** "Tuesday, 29 December 2026" — the day line at the top of Home. */
+export function formatLongDate(d: Date): string {
+  return LONG_DATE.format(d);
+}
+
+/** "29 December 2026" — the same date without repeating the weekday. */
+export function formatFullDate(d: Date): string {
+  return FULL_DATE.format(d);
 }
 
 export function weekLabel(weekOffset: number): string {
