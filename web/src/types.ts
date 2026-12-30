@@ -330,6 +330,8 @@ export interface Settings {
   cycle: CycleInfo;
   /** Milestones she has already been told about, so it happens once. */
   seenMilestones: string[];
+  /** Notes from him she has already been shown, so none of them repeats. */
+  seenNotes: string[];
   /** Her photo, shrunk and kept as a data URL so it never leaves the phone. */
   avatar?: string;
 }

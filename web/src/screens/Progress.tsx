@@ -27,6 +27,8 @@ import { heaviestSet, totalDistance, totalSets, weeklyTrend } from '../fitness';
 import { consistency, heatmap, monthMinutes, subjectBreakdown } from '../study';
 import { formatMinutes as fmtMin } from '../date';
 import { CheckinSheet } from '../components/CheckinSheet';
+import { useToast } from '../components/Toast';
+import { shareWeekCard, weekCardData } from '../shareCard';
 import { HabitSheet } from '../components/HabitSheet';
 import { haptic } from '../haptics';
 import { MOOD_LABELS, type Habit } from '../types';
@@ -152,6 +154,25 @@ export function ProgressScreen({
   // here". They are held back until they have something real to show; the card at
   // the top says where they went.
   const hasLog = entries.length > 0;
+
+  const notify = useToast();
+  const [sharing, setSharing] = useState(false);
+  // Only this week counts: a card with seven empty bars is not worth sending.
+  const week = useMemo(() => weekCardData(entries), [entries]);
+  const hasWeek = week.activeDays > 0;
+
+  const shareWeek = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const result = await shareWeekCard(week);
+      if (result === 'shared') notify('Shared');
+      else if (result === 'saved') notify('Saved — it is in your downloads');
+      else notify('Could not make the picture');
+    } finally {
+      setSharing(false);
+    }
+  };
   const studyDays = consistency(entries, 28);
   const movements = useMemo(() => movementHistory(entries), [entries]);
   const weightTrend = useMemo(() => weeklyTrend(entries, 8, heaviestSet), [entries]);
@@ -183,6 +204,26 @@ export function ProgressScreen({
   return (
     <>
       <Section>
+        {hasWeek && (
+          <Card>
+            <div className="row-between">
+              <span className="hero__eyebrow">Your week, as a picture</span>
+              <Icon name="sparkle" size={18} />
+            </div>
+            <p className="tiny">
+              Focus, workouts and the run you are on, drawn onto one card you can send to anyone.
+            </p>
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={shareWeek}
+              disabled={sharing}
+              aria-busy={sharing}
+            >
+              {sharing ? 'Making it…' : 'Share my week'}
+            </button>
+          </Card>
+        )}
         {entries.length === 0 && (
           <Card tone="peach">
             <div className="row-between">
