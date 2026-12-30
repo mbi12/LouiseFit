@@ -88,3 +88,19 @@ describe('a note from him on Home', () => {
     expect(screen.getByText(NOTES['first-session'])).toBeTruthy();
   });
 });
+
+describe('keeping his note', () => {
+  it('offers it as a picture, and says plainly when the phone cannot make one', async () => {
+    render(<Root />);
+    await pastSplash();
+
+    const keep = screen.getByRole('button', { name: /keep this note/i });
+    expect(keep).toBeTruthy();
+
+    // jsdom has no canvas, so the honest answer is that it could not be made —
+    // never a silent nothing.
+    await userEvent.setup().click(keep);
+    expect(await screen.findByText(/could not make the picture/i)).toBeTruthy();
+    expect((screen.getByRole('button', { name: /keep this note/i }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});

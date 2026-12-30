@@ -206,8 +206,16 @@ export function drawWeekCard(
 
 export type ShareResult = 'shared' | 'saved' | 'failed';
 
-/** Draws the card, then hands it to the phone: share sheet, or a download. */
-export async function shareWeekCard(data: WeekCardData): Promise<ShareResult> {
+/**
+ * Paints a 1080×1350 card, then hands it to the phone: the share sheet where
+ * there is one, a download where there is not. One path for every card, so a
+ * new one cannot forget to work on a phone without a share sheet.
+ */
+async function shareCanvas(
+  draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void,
+  filename: string,
+  title: string,
+): Promise<ShareResult> {
   if (typeof document === 'undefined') return 'failed';
 
   const canvas = document.createElement('canvas');
@@ -215,21 +223,21 @@ export async function shareWeekCard(data: WeekCardData): Promise<ShareResult> {
   canvas.height = 1350;
   const ctx = canvas.getContext('2d');
   if (!ctx) return 'failed';
-  drawWeekCard(ctx, canvas.width, canvas.height, data);
+  draw(ctx, canvas.width, canvas.height);
 
   const blob = await new Promise<Blob | null>((resolve) => {
     canvas.toBlob((b) => resolve(b), 'image/png');
   });
   if (!blob) return 'failed';
 
-  const file = new File([blob], 'louisefit-week.png', { type: 'image/png' });
+  const file = new File([blob], filename, { type: 'image/png' });
   const nav = navigator as Navigator & {
     canShare?: (data: { files?: File[] }) => boolean;
   };
 
   if (nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: 'My week' });
+      await nav.share({ files: [file], title });
       return 'shared';
     } catch {
       // She closed the sheet, or it refused: fall through to the file.
@@ -240,7 +248,7 @@ export async function shareWeekCard(data: WeekCardData): Promise<ShareResult> {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'louisefit-week.png';
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -249,4 +257,86 @@ export async function shareWeekCard(data: WeekCardData): Promise<ShareResult> {
   } catch {
     return 'failed';
   }
+}
+
+/** This week, through the phone's own share sheet, or into her downloads. */
+export async function shareWeekCard(data: WeekCardData): Promise<ShareResult> {
+  return shareCanvas(
+    (ctx, width, height) => drawWeekCard(ctx, width, height, data),
+    'louisefit-week.png',
+    'My week',
+  );
+}
+
+/**
+ * His note, as a picture she can keep. It is not a share of the app — it is the
+ * thing he actually wrote, in the same hand as the week card.
+ */
+export function drawLetterCard(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  lines: string[],
+): void {
+  const font = (weight: number, size: number) =>
+    `${weight} ${size}px 'Rubik', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif`;
+
+  const bg = ctx.createLinearGradient(0, 0, width, height);
+  bg.addColorStop(0, '#fff6fa');
+  bg.addColorStop(0.55, '#fdeef4');
+  bg.addColorStop(1, '#f6d8e6');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(180, 96, 130, 0.22)';
+  ctx.shadowBlur = 60;
+  ctx.shadowOffsetY = 18;
+  ctx.fillStyle = '#ffffff';
+  roundRect(ctx, 70, 70, width - 140, height - 140, 64);
+  ctx.fill();
+  ctx.restore();
+
+  // The mark at the top, then his words, large, one line at a time.
+  ctx.save();
+  ctx.translate(126, 150);
+  drawEmblem(ctx, 84, 0, 0.4, [], true);
+  ctx.restore();
+  ctx.fillStyle = INK;
+  ctx.font = font(700, 44);
+  ctx.textBaseline = 'middle';
+  ctx.fillText('LouiseFit', 232, 192);
+
+  let y = 430;
+  lines.forEach((line, index) => {
+    const size = index === 0 ? 84 : 46;
+    ctx.fillStyle = index === 0 ? INK : '#5c3a4c';
+    ctx.font = font(index === 0 ? 700 : 500, size);
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(line, 126, y);
+    y += index === 0 ? 130 : 78;
+  });
+
+  // A rule, so it reads as a note rather than a caption.
+  ctx.strokeStyle = 'rgba(189, 50, 112, 0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(126, y + 6);
+  ctx.lineTo(126 + 120, y + 6);
+  ctx.stroke();
+
+  ctx.fillStyle = ROSE;
+  ctx.font = font(600, 26);
+  ctx.textAlign = 'right';
+  ctx.fillText('louisefit.vercel.app', width - 126, height - 120);
+  ctx.textAlign = 'left';
+}
+
+/** His note, through the phone's own share sheet, or into her downloads. */
+export async function shareLetter(lines: string[]): Promise<ShareResult> {
+  return shareCanvas(
+    (ctx, width, height) => drawLetterCard(ctx, width, height, lines),
+    'louisefit-note.png',
+    'A note for you',
+  );
 }

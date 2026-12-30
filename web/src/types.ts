@@ -332,6 +332,8 @@ export interface Settings {
   seenMilestones: string[];
   /** Notes from him she has already been shown, so none of them repeats. */
   seenNotes: string[];
+  /** Night palette: plum ground, same pink. Off until she asks for it. */
+  night: boolean;
   /** Her photo, shrunk and kept as a data URL so it never leaves the phone. */
   avatar?: string;
 }

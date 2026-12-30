@@ -18,6 +18,7 @@ import { ProfileScreen } from './screens/Profile';
 import { greeting } from './date';
 import { useKeyboardInset } from './viewport';
 import { ReadyContext } from './ready';
+import { applyTheme } from './theme';
 import type { Entry } from './types';
 
 /** The app's mark: the emblem in miniature plus the name, set once. */
@@ -98,6 +99,15 @@ function Header({
 
 function Shell() {
   useKeyboardInset();
+  const { settings } = useStore();
+
+  // One place decides the palette. The boot script in index.html has already
+  // set it from the saved choice before the first paint; this keeps it true
+  // when she flips the switch.
+  useEffect(() => {
+    applyTheme(settings.night);
+  }, [settings.night]);
+
   const [tab, setTab] = useState<TabKey>('home');
   // Profile is pushed over whatever section she was in, so Back returns there.
   const [returnTo, setReturnTo] = useState<TabKey>('home');
