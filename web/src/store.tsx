@@ -49,6 +49,7 @@ import type {
 import { DEFAULT_SUBJECT_INFO, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './types';
 import { pruneFired } from './reminders';
 import { dayKey } from './date';
+import type { ShareResult } from './shareCard';
 
 /** What a check-in form can write. The date and id are derived, never typed. */
 export interface CheckinPatch {
@@ -154,7 +155,9 @@ interface StoreValue {
   discardTimer: () => void;
   finishTimer: () => Entry | null;
   clearAllData: () => void;
-  exportData: () => void;
+  exportData: () => Promise<ShareResult>;
+  /** True when the phone refused the last write — she must know, not discover it. */
+  storageFailed: boolean;
   /** Merge a parsed backup into what is here. Never replaces, never duplicates. */
   importData: (raw: unknown) => ImportOutcome;
   /** Put a deleted entry back — the undo behind the toast. */
@@ -197,8 +200,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const finishGuard = useRef(false);
   const workoutGuard = useRef(false);
 
+  // Say it once if the phone refuses the write: an entry that was never saved is
+  // worse than an app that stops and tells her.
+  const [storageFailed, setStorageFailed] = useState(false);
   useEffect(() => {
-    saveState(state);
+    if (saveState(state)) return;
+    setStorageFailed(true);
   }, [state]);
 
   // Tick only while a session is running, and derive elapsed from timestamps so
@@ -1038,24 +1045,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState(emptyState());
   }, []);
 
-  const exportData = useCallback(() => {
-    const payload = JSON.stringify(
-      { app: 'LouiseFit', exportedAt: new Date().toISOString(), ...state },
-      null,
-      2,
-    );
+  const exportData = useCallback(async (): Promise<ShareResult> => {
+    const at = new Date().toISOString();
+    const payload = JSON.stringify({ app: 'LouiseFit', exportedAt: at, ...state }, null, 2);
+    const name = `louisefit-${at.slice(0, 10)}.json`;
     const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `louisefit-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    // Remember it, so Profile stops asking.
-    setState((s) => ({
-      ...s,
-      settings: { ...s.settings, lastBackupAt: new Date().toISOString() },
-    }));
+
+    // The share sheet first. On an iPhone that is the only route that puts the
+    // file somewhere her phone does not own — Files, iCloud, a chat with
+    // herself — which is the one thing a cleared Safari cannot take back.
+    let result: ShareResult = 'failed';
+    const nav = navigator as Navigator & {
+      canShare?: (data: { files?: File[] }) => boolean;
+    };
+    try {
+      const file = new File([blob], name, { type: 'application/json' });
+      if (nav.canShare?.({ files: [file] })) {
+        await nav.share({ files: [file], title: 'LouiseFit backup' });
+        result = 'shared';
+      }
+    } catch {
+      // She closed the sheet, or the phone refused: fall through to a download.
+    }
+
+    if (result !== 'shared') {
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(url);
+        result = 'saved';
+      } catch {
+        result = 'failed';
+      }
+    }
+
+    // Only a copy that actually left counts as a backup.
+    if (result !== 'failed') {
+      setState((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: at } }));
+    }
+    return result;
   }, [state]);
 
   const value = useMemo<StoreValue>(
@@ -1133,6 +1164,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       finishTimer,
       clearAllData,
       exportData,
+      storageFailed,
       importData,
       restoreEntry,
       addSubject,
@@ -1154,6 +1186,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [
       state,
       now,
+      storageFailed,
       addEntry,
       updateEntry,
       deleteEntry,
@@ -1166,6 +1199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       finishTimer,
       clearAllData,
       exportData,
+      storageFailed,
       importData,
       restoreEntry,
       addSubject,

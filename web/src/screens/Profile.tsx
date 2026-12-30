@@ -5,7 +5,7 @@ import { Card, Group, Row, Section, Stepper, Switch } from '../components/ui';
 import { DASHBOARD_CARDS } from '../types';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { greeting } from '../date';
+import { formatFullDate, greeting } from '../date';
 import { backupIsDue } from '../backup';
 import { haptic } from '../haptics';
 import { readPhoto } from '../avatar';
@@ -582,13 +582,19 @@ export function ProfileScreen() {
             title="Export JSON"
             sub={
               settings.lastBackupAt
-                ? `Last backup ${new Date(settings.lastBackupAt).toLocaleDateString()}`
+                ? `Last backup ${formatFullDate(new Date(settings.lastBackupAt))}`
                 : 'Save a copy of everything'
             }
             chevron
-            onClick={() => {
-              exportData();
-              notify('Backup downloaded');
+            onClick={async () => {
+              const result = await exportData();
+              notify(
+                result === 'shared'
+                  ? 'Copy sent — keep it in Files or a chat'
+                  : result === 'saved'
+                    ? 'Backup saved to your downloads'
+                    : 'Could not make the backup',
+              );
             }}
           />
           <Row

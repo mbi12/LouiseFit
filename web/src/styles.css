@@ -3452,3 +3452,16 @@ button.section__action {
     radial-gradient(circle at 26% 50%, rgba(169, 125, 255, 0.16), transparent 48%),
     radial-gradient(circle at 74% 48%, rgba(217, 74, 140, 0.14), transparent 50%);
 }
+
+/* Out of room: the phone is refusing writes. It sits under the header, in the
+   same warm tone as the rest, and it does not disappear on its own. */
+.storage-warning {
+  margin: 0 20px 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--peach-card);
+  color: var(--on-pastel);
+  border: 1px solid var(--hair-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}

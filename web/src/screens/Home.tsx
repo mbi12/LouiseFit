@@ -17,6 +17,7 @@ import { dayKey, dayRange, formatDayLabel, formatFullDate, formatLongDate, forma
 import { LETTER } from '../letter';
 import { FromHim } from '../components/FromHim';
 import { WelcomeBack } from '../components/WelcomeBack';
+import { SaveCopy } from '../components/SaveCopy';
 import {
   dayBuckets,
   goalFraction,
@@ -184,6 +185,7 @@ export function HomeScreen({
       </div>
       <WelcomeBack onStart={() => onNavigate('study')} />
       <FromHim />
+      <SaveCopy />
 
       <Section>
         <Card tone="accent">
