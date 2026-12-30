@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { readNotes, noteHeading } from '../notes';
 import { useStore } from '../store';
 import { Card, Group, Row, Section, Stepper, Switch } from '../components/ui';
 import { DASHBOARD_CARDS } from '../types';
@@ -623,6 +624,19 @@ export function ProfileScreen() {
           </Card>
         )}
       </Section>
+
+      {settings.seenNotes.length > 0 && (
+        <Section title="Notes for you">
+          <Card>
+            {readNotes(settings.seenNotes).map((note) => (
+              <div key={note.id} className="stack" style={{ gap: 2 }}>
+                <span className="tiny">{noteHeading(note.id)}</span>
+                <p className="from-him__text">{note.text}</p>
+              </div>
+            ))}
+          </Card>
+        </Section>
+      )}
 
       <Section title="Install">
         <Card>

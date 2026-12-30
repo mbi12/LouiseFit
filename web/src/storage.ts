@@ -61,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   waterGoal: 8,
   cycle: { ...DEFAULT_CYCLE },
   seenMilestones: [],
+  seenNotes: [],
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -179,6 +180,7 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
         : base.waterGoal,
     cycle: sanitizeCycle(raw.cycle, base.cycle),
     seenMilestones: sanitizeKeys(raw.seenMilestones, base.seenMilestones),
+    seenNotes: sanitizeKeys(raw.seenNotes, base.seenNotes).slice(0, NOTES_LIMIT),
     avatar: sanitizeAvatar(raw.avatar),
     favouriteExercises: sanitizeFavourites(raw.favouriteExercises, base.favouriteExercises),
     exercises: sanitizeExercises(raw.exercises, base.exercises),
@@ -485,6 +487,8 @@ function sanitizeAvatar(raw: unknown): string | undefined {
 }
 
 /** Plain list of ids or keys: trimmed, de-duplicated, capped. */
+const NOTES_LIMIT = 20;
+
 function sanitizeKeys(raw: unknown, base: string[]): string[] {
   if (!Array.isArray(raw)) return base;
   const out: string[] = [];

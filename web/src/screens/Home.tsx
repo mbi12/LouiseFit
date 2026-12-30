@@ -15,6 +15,7 @@ import { Icon } from '../components/Icon';
 import type { TabKey } from '../components/TabBar';
 import { dayKey, dayRange, formatDayLabel, formatFullDate, formatLongDate, formatMinutes, formatTimeOfDay, startOfWeek, weekdayShort, weekRange } from '../date';
 import { LETTER } from '../letter';
+import { FromHim } from '../components/FromHim';
 import {
   dayBuckets,
   goalFraction,
@@ -152,6 +153,8 @@ export function HomeScreen({
           )}
         </div>
       </div>
+      <FromHim />
+
       <Section>
         <Card tone="accent">
           <div className="row-between">

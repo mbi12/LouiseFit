@@ -131,6 +131,7 @@ interface StoreValue {
   setCycle: (patch: Partial<CycleInfo>) => void;
   /** Acknowledge milestones so the app says it once and moves on. */
   markMilestonesSeen: (ids: string[]) => void;
+  markNotesSeen: (ids: string[]) => void;
   /** `targetSets` drives the set chips; `restSeconds` the rest between them. */
   startWorkout: (activity: string, targetSets?: number, restSeconds?: number) => void;
   /** Starts a saved routine as a live session, target sets included. */
@@ -1021,6 +1022,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const markNotesSeen = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    setState((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        seenNotes: [...new Set([...s.settings.seenNotes, ...ids])].slice(0, 20),
+      },
+    }));
+  }, []);
+
   const clearAllData = useCallback(() => {
     clearState();
     setState(emptyState());
@@ -1100,6 +1112,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toggleHabit,
       setCycle,
       markMilestonesSeen,
+      markNotesSeen,
       startWorkout,
       startRoutine,
       pauseWorkout,
@@ -1199,6 +1212,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toggleHabit,
       setCycle,
       markMilestonesSeen,
+      markNotesSeen,
       saveReminder,
       deleteReminder,
       toggleReminder,

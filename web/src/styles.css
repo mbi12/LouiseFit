@@ -3269,3 +3269,12 @@ button.section__action {
     animation: none;
   }
 }
+
+/* A note from him: the words are the point, so nothing competes with them. */
+.from-him__text {
+  margin: 8px 0 12px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-line;
+}
