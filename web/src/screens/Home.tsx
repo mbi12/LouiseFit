@@ -13,7 +13,7 @@ import {
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { TabKey } from '../components/TabBar';
-import { dayKey, dayRange, formatDayLabel, formatMinutes, formatShortDate, formatTimeOfDay, startOfWeek, weekdayShort, weekRange } from '../date';
+import { dayKey, dayRange, formatDayLabel, formatFullDate, formatLongDate, formatMinutes, formatTimeOfDay, startOfWeek, weekdayShort, weekRange } from '../date';
 import {
   dayBuckets,
   goalFraction,
@@ -134,7 +134,7 @@ export function HomeScreen({
           A second avatar beside the date was one circle too many. */}
       <div className="home-hello">
         <div className="home-hello__body">
-          <span className="home-hello__date">{formatShortDate(today)}</span>
+          <span className="home-hello__date">{formatLongDate(today)}</span>
           {cards.motivation &&
             (settings.letter?.trim() && settings.showLetter ? (
               <p className="home-hello__line home-hello__line--letter">{settings.letter.trim()}</p>
@@ -156,7 +156,7 @@ export function HomeScreen({
         <Card tone="accent">
           <div className="row-between">
             <span className="hero__eyebrow">
-              {formatShortDate(today)} &middot; Today&rsquo;s focus
+              {formatFullDate(today)} &middot; Today&rsquo;s focus
             </span>
             <Icon name="bolt" size={20} strokeWidth={2} />
           </div>
