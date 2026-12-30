@@ -691,7 +691,8 @@ export function ProfileScreen() {
             </div>
           </div>
           <p className="tiny">
-            LouiseFit 1.0 · {entries.length} entries · works offline once installed
+            LouiseFit 1.0 · build {__BUILD__} · {entries.length} entries · works offline once
+            installed
           </p>
         </Card>
       </Section>
