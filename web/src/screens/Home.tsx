@@ -16,6 +16,7 @@ import type { TabKey } from '../components/TabBar';
 import { dayKey, dayRange, formatDayLabel, formatFullDate, formatLongDate, formatMinutes, formatTimeOfDay, startOfWeek, weekdayShort, weekRange } from '../date';
 import { LETTER } from '../letter';
 import { FromHim } from '../components/FromHim';
+import { WelcomeBack } from '../components/WelcomeBack';
 import {
   dayBuckets,
   goalFraction,
@@ -42,6 +43,8 @@ import {
   waterToday,
 } from '../wellness';
 import { QuickAdd } from '../components/QuickAdd';
+import { useToast } from '../components/Toast';
+import { shareLetter } from '../shareCard';
 
 export function HomeScreen({
   onNavigate,
@@ -63,6 +66,23 @@ export function HomeScreen({
   } = useStore();
   const cards = settings.dashboard;
   const today = new Date();
+
+  // His note, as a picture: the share sheet if the phone has one, a download if
+  // it does not, and an honest line if neither worked.
+  const notify = useToast();
+  const [keepingNote, setKeepingNote] = useState(false);
+  const keepNote = async () => {
+    if (keepingNote) return;
+    setKeepingNote(true);
+    try {
+      const result = await shareLetter(LETTER.split('\n'));
+      if (result === 'shared') notify('Shared');
+      else if (result === 'saved') notify('Saved — it is in your downloads');
+      else notify('Could not make the picture');
+    } finally {
+      setKeepingNote(false);
+    }
+  };
   const todayRange = dayRange(today);
   const week = weekRange(0, today);
 
@@ -141,6 +161,15 @@ export function HomeScreen({
               nothing to edit and nothing to clear. The day's line keeps its own
               toggle and sits under it. */}
           <p className="home-hello__line home-hello__line--letter">{LETTER}</p>
+          <button
+            type="button"
+            className="home-hello__add"
+            onClick={keepNote}
+            disabled={keepingNote}
+            aria-busy={keepingNote}
+          >
+            {keepingNote ? 'Making it…' : 'Keep this note'}
+          </button>
           {cards.motivation && <p className="home-hello__line">{dailyLine(today)}</p>}
           {!who && (
             <button
@@ -153,6 +182,7 @@ export function HomeScreen({
           )}
         </div>
       </div>
+      <WelcomeBack onStart={() => onNavigate('study')} />
       <FromHim />
 
       <Section>

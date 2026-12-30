@@ -159,3 +159,28 @@ describe('settings still do what they say', () => {
     expect(saved().settings.waterGoal).toBe(7);
   });
 });
+
+describe('night mode', () => {
+  it('turns the palette over, remembers it, and comes back in the same clothes', async () => {
+    render(<Root />);
+    const user = await openProfile();
+
+    const toggle = screen.getByRole('switch', { name: /night mode/i });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(document.documentElement.dataset.theme).toBe('light');
+
+    await user.click(toggle);
+
+    expect(saved().settings.night).toBe(true);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    // Closing and reopening the app: still night, because it was saved.
+    cleanup();
+    render(<Root />);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    const again = await openProfile();
+    await again.click(screen.getByRole('switch', { name: /night mode/i }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(saved().settings.night).toBe(false);
+  });
+});

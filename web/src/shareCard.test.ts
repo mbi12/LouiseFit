@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawWeekCard, weekCardData } from './shareCard';
+import { drawLetterCard, drawWeekCard, weekCardData } from './shareCard';
 import type { Entry } from './types';
 
 /**
@@ -146,5 +146,34 @@ describe('what the picture says', () => {
     const labels = empty.calls.filter((c) => c.op === 'fillText').map((c) => c.args[0]);
     expect(labels).toContain('0 min');
     expect(labels).not.toContain('NaN');
+  });
+});
+
+describe('his note, as a picture', () => {
+  const lines = ['Hey Louise', 'I love you so much', 'Nd I hope u will love this app I made for you'];
+
+  it('puts every line he wrote on it, in order, and never a line that is not his', () => {
+    const ctx = stubContext();
+    drawLetterCard(ctx, 1080, 1350, lines);
+
+    const drawn = ctx.calls.filter((c) => c.op === 'fillText').map((c) => c.args[0]) as string[];
+    const his = drawn.filter((t) => lines.includes(t));
+    expect(his).toEqual(lines);
+    expect(drawn).toContain('LouiseFit');
+    expect(drawn).toContain('louisefit.vercel.app');
+  });
+
+  it('fits inside the sheet, whatever the words', () => {
+    const ctx = stubContext();
+    drawLetterCard(ctx, 1080, 1350, ['a very long first line indeed', ...Array(6).fill('and another')]);
+
+    for (const call of ctx.calls.filter((c) => c.op === 'fillRect')) {
+      const [x, y, w, h] = call.args as number[];
+      expect(x >= 0 && y >= 0 && x + w <= 1080 && y + h <= 1350).toBe(true);
+    }
+    const ys = ctx.calls
+      .filter((c) => c.op === 'fillText' && lines.includes(c.args[0] as string))
+      .map((c) => c.args[2] as number);
+    for (const y of ys) expect(y).toBeLessThan(1350 - 140);
   });
 });

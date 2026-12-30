@@ -15,6 +15,19 @@ function token(name: string): string {
   return match[1].trim();
 }
 
+/**
+ * The same token, read from the night palette. Night mode is a second set of
+ * values for the same names, so it gets the same scrutiny — a dark theme that
+ * is pretty and unreadable is worse than no dark theme.
+ */
+function darkToken(name: string): string {
+  const block = css.match(/\[data-theme='dark'\] \{([\s\S]*?)\n\}/);
+  if (!block) throw new Error('no night palette');
+  const match = block[1].match(new RegExp(`--${name}:\\s*([^;]+);`));
+  if (!match) throw new Error(`no night token --${name}`);
+  return match[1].trim();
+}
+
 function parse(color: string): { r: number; g: number; b: number; a: number } {
   const hex = color.match(/^#([0-9a-f]{6})$/i);
   if (hex) {
@@ -102,5 +115,43 @@ describe('accents used as text', () => {
     for (const name of ['lavender-strong', 'peach-strong', 'danger']) {
       expect(contrast(token(name), token('surface'))).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe('the night palette', () => {
+  const dark = (name: string) => darkToken(name);
+
+  it.each(surfaces)('body text still reads on the dark --%s', (surface) => {
+    expect(contrast(dark('text'), dark(surface))).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(surfaces)('secondary and quiet text still pass AA on the dark --%s', (surface) => {
+    expect(contrast(dark('text-2'), dark(surface))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark('text-3'), dark(surface))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(pastels)('light type reads on the deep --%s', (card) => {
+    expect(contrast(dark('on-pastel'), dark(card))).toBeGreaterThanOrEqual(7);
+    expect(contrast(dark('on-pastel-soft'), dark(card))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the pink survives the swap: ink on accent, and the rose as text', () => {
+    expect(contrast(dark('accent-ink'), dark('accent'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark('accent-strong'), dark('surface'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark('accent-strong'), dark('bg'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the lavender, peach and danger tones are lifted for the dark ground', () => {
+    for (const name of ['lavender-strong', 'peach-strong', 'danger']) {
+      expect(contrast(dark(name), dark('surface'))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(dark(name), dark('bg'))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('is genuinely darker than the day palette, not just a different hue', () => {
+    const night = parse(dark('bg'));
+    const day = parse(token('bg'));
+    const sum = (c: { r: number; g: number; b: number }) => c.r + c.g + c.b;
+    expect(sum(night)).toBeLessThan(sum(day) / 3);
   });
 });

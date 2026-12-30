@@ -12,7 +12,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const html = readFileSync('index.html', 'utf8');
-const inline = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
+// index.html runs more than one inline script (the palette is applied before
+// paint too), so pick the rescue one by what it does, not by being first.
+const inline =
+  Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g))
+    .map((m) => m[1])
+    .find((body) => body.includes('boot-rescue')) ?? '';
 
 function boot(overrides: {
   cacheKeys?: string[];

@@ -23,6 +23,7 @@ export type IconName =
   | 'target'
   | 'timer'
   | 'calendar'
+  | 'moon'
   | 'sparkle'
   | 'info'
   | 'flag'
@@ -113,6 +114,7 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M8.2 3.6v4M15.8 3.6v4M4 11h16" />
     </>
   ),
+  moon: <path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z" />,
   sparkle: <path d="M12 3.8l1.7 4.5 4.5 1.7-4.5 1.7L12 16.2l-1.7-4.5-4.5-1.7 4.5-1.7z" />,
   info: (
     <>

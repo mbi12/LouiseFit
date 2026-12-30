@@ -39,14 +39,23 @@ function seedEntry(daysAgo: number, minutes: number) {
   const date = new Date();
   date.setDate(date.getDate() - daysAgo);
   date.setHours(9, 0, 0, 0);
+  const existing = JSON.parse(localStorage.getItem('louisefit:state') ?? '{"entries":[]}');
   localStorage.setItem(
     'louisefit:state',
     JSON.stringify({
       version: 12,
-      entries: [
-        { id: 'e1', kind: 'study', title: 'Mathematics', date: date.toISOString(), minutes },
-      ],
       settings: {},
+      ...existing,
+      entries: [
+        ...(existing.entries ?? []),
+        {
+          id: `e${daysAgo}`,
+          kind: 'study',
+          title: 'Mathematics',
+          date: date.toISOString(),
+          minutes,
+        },
+      ],
     }),
   );
 }
@@ -80,5 +89,28 @@ describe('the week as a picture', () => {
     // And the button comes back, ready to try again.
     const again = screen.getByRole('button', { name: /share my week/i });
     expect((again as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe('since day one', () => {
+  it('is not shown on a fresh phone', async () => {
+    await openProgress();
+    expect(screen.queryByText(/since you started/i)).toBeNull();
+  });
+
+  it('counts her weeks and names her biggest one, once there is a history', async () => {
+    seedEntry(20, 40);
+    seedEntry(0, 90);
+    await openProgress();
+
+    expect(screen.getByText(/every week since you started/i)).toBeTruthy();
+    expect(screen.getByText(/you started on/i)).toBeTruthy();
+    expect(screen.getByText(/biggest week so far/i)).toBeTruthy();
+
+    const chart = screen.getByRole('img', { name: /study minutes for each week/i });
+    // One bar per week, and never more than the readable limit.
+    const bars = chart.querySelectorAll('.since__bar');
+    expect(bars.length).toBeGreaterThan(1);
+    expect(bars.length).toBeLessThanOrEqual(26);
   });
 });

@@ -4,6 +4,11 @@
    Brand hues: pink #FFB0CD (accent) · lavender #D3BBFF · peach #FFB59C
    Canvas #FDEEF4 · cards #FFFFFF · ink #3B1F2E */
 :root {
+  /* `--paper` is the white that every translucent fill, border and inset is
+     built from, as raw channels so an alpha can sit on it. Night mode swaps it
+     for a plum that is a shade lighter than the page — the same "raised"
+     surfaces, without a white card burning a hole in a dark room. */
+  --paper: 255, 255, 255;
   --bg: #fdeef4;
   --surface: #ffffff;
   --surface-2: #fdf3f8;
@@ -45,10 +50,10 @@
   --glass-blur: blur(22px) saturate(170%);
   --glass-blur-soft: blur(14px) saturate(150%);
   --glass-blur-strong: blur(30px) saturate(190%);
-  --glass-fill: rgba(255, 255, 255, 0.42);
-  --glass-edge: rgba(255, 255, 255, 0.92);
+  --glass-fill: rgba(var(--paper), 0.42);
+  --glass-edge: rgba(var(--paper), 0.92);
   --glass-rim: rgba(120, 60, 95, 0.08);
-  --glass-spec: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(120, 60, 95, 0.06);
+  --glass-spec: inset 0 1px 0 rgba(var(--paper), 0.95), inset 0 -1px 0 rgba(120, 60, 95, 0.06);
   --glass-shadow: 0 14px 32px rgba(150, 70, 105, 0.16), 0 2px 6px rgba(150, 70, 105, 0.05);
 
   --r-xl: 26px;
@@ -66,7 +71,7 @@
 }
 
 html {
-  background: #fdeef4;
+  background: var(--bg);
   -webkit-text-size-adjust: 100%;
   /* A double tap is a tap, not a zoom. */
   touch-action: manipulation;
@@ -231,10 +236,10 @@ button {
   width: 176px;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.66);
+  background: rgba(var(--paper), 0.66);
   box-shadow:
     inset 0 1px 2px rgba(112, 67, 194, 0.16),
-    0 1px 0 rgba(255, 255, 255, 0.85);
+    0 1px 0 rgba(var(--paper), 0.85);
   overflow: hidden;
   opacity: 0;
   animation: tagIn 800ms cubic-bezier(0.16, 1, 0.3, 1) 520ms forwards;
@@ -246,7 +251,7 @@ button {
   border-radius: 999px;
   background: linear-gradient(90deg, #c23b7d 0%, #a21f64 55%, #7043c2 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 1px 0 rgba(var(--paper), 0.45),
     0 1px 6px rgba(162, 31, 100, 0.3);
   transition: width 120ms linear;
   animation: barBreathe 1.9s ease-in-out infinite;
@@ -271,15 +276,15 @@ button {
   overflow: hidden;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.9) 0%,
+    rgba(var(--paper), 0.9) 0%,
     rgba(255, 224, 241, 0.52) 52%,
     rgba(234, 216, 255, 0.68) 100%
   );
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  border: 1.5px solid rgba(var(--paper), 0.92);
   box-shadow:
     0 22px 42px -12px rgba(162, 31, 100, 0.22),
     0 6px 16px -2px rgba(112, 67, 194, 0.14),
-    inset 0 2px 3px rgba(255, 255, 255, 0.98),
+    inset 0 2px 3px rgba(var(--paper), 0.98),
     inset 0 -3px 8px rgba(162, 31, 100, 0.08);
 }
 
@@ -293,12 +298,12 @@ button {
   border-radius: inherit;
   pointer-events: none;
   background:
-    radial-gradient(100px circle at 28% 24%, rgba(255, 255, 255, 0.72), transparent 58%),
+    radial-gradient(100px circle at 28% 24%, rgba(var(--paper), 0.72), transparent 58%),
     linear-gradient(
       140deg,
-      rgba(255, 255, 255, 0.52) 0%,
-      rgba(255, 255, 255, 0) 38%,
-      rgba(255, 255, 255, 0.2) 100%
+      rgba(var(--paper), 0.52) 0%,
+      rgba(var(--paper), 0) 38%,
+      rgba(var(--paper), 0.2) 100%
     );
 }
 
@@ -340,11 +345,11 @@ button {
   width: fit-content;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(var(--paper), 0.62);
+  border: 1px solid rgba(var(--paper), 0.9);
   box-shadow:
     0 4px 12px rgba(112, 67, 194, 0.06),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    inset 0 1px 1px rgba(var(--paper), 0.9);
   opacity: 0;
   animation: tagIn 800ms cubic-bezier(0.16, 1, 0.3, 1) 420ms forwards;
 }
@@ -463,7 +468,7 @@ button {
   gap: 4px;
   padding: calc(env(safe-area-inset-top) + 10px) 20px 12px;
   background: linear-gradient(180deg, rgba(255, 246, 250, 0.86) 52%, rgba(253, 238, 244, 0.66));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+  border-bottom: 1px solid rgba(var(--paper), 0.7);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: inset 0 -1px 0 rgba(120, 60, 95, 0.05);
@@ -525,7 +530,7 @@ button {
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+  background: linear-gradient(160deg, rgba(var(--paper), 0.72), rgba(var(--paper), 0.42));
   border: 1px solid var(--glass-edge);
   color: var(--text);
   backdrop-filter: var(--glass-blur-soft);
@@ -576,12 +581,12 @@ button {
   gap: 12px;
   padding: 20px 20px 18px;
   border-radius: 26px;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(var(--paper), 0.9);
   border: 1px solid var(--glass-edge);
   box-shadow:
     0 26px 60px -22px rgba(162, 31, 100, 0.28),
     0 8px 24px -10px rgba(112, 67, 194, 0.18),
-    inset 0 2px 3px rgba(255, 255, 255, 0.95);
+    inset 0 2px 3px rgba(var(--paper), 0.95);
   animation: rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -656,7 +661,7 @@ button {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(var(--paper), 0.7);
   color: var(--accent-ink);
 }
 
@@ -721,9 +726,9 @@ button {
   background:
     linear-gradient(
       135deg,
-      rgba(255, 255, 255, 0.85) 0%,
-      rgba(255, 255, 255, 0.22) 46%,
-      rgba(255, 255, 255, 0.52) 100%
+      rgba(var(--paper), 0.85) 0%,
+      rgba(var(--paper), 0.22) 46%,
+      rgba(var(--paper), 0.52) 100%
     ),
     var(--glass-fill);
   border: 1px solid var(--glass-edge);
@@ -738,7 +743,7 @@ button {
 }
 
 .card--flat {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.9);
 }
 
 .card--accent,
@@ -746,9 +751,9 @@ button {
 .card--lavender,
 .card--peach {
   color: var(--on-pastel);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(var(--paper), 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 1px 0 rgba(var(--paper), 0.75),
     inset 0 -1px 0 rgba(120, 60, 95, 0.07),
     var(--shadow-lift);
   overflow: hidden;
@@ -759,26 +764,26 @@ button {
    layers stay translucent — the type sits on ~90% pink, not on the photo. */
 .card--accent {
   background:
-    radial-gradient(90% 70% at 106% -12%, rgba(255, 255, 255, 0.7), transparent 58%),
-    linear-gradient(148deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 176, 205, 0.86) 44%, rgba(240, 138, 180, 0.94) 100%),
+    radial-gradient(90% 70% at 106% -12%, rgba(var(--paper), 0.7), transparent 58%),
+    linear-gradient(148deg, rgba(var(--paper), 0.5) 0%, rgba(255, 176, 205, 0.86) 44%, rgba(240, 138, 180, 0.94) 100%),
     url('/media/petals.jpg') center / cover no-repeat;
 }
 
 .card--pink {
   background:
-    radial-gradient(112% 84% at 106% -10%, rgba(255, 255, 255, 0.8), transparent 58%),
+    radial-gradient(112% 84% at 106% -10%, rgba(var(--paper), 0.8), transparent 58%),
     linear-gradient(150deg, #ffd9e9 0%, var(--pink-card) 100%);
 }
 
 .card--lavender {
   background:
-    radial-gradient(112% 84% at 106% -10%, rgba(255, 255, 255, 0.8), transparent 58%),
+    radial-gradient(112% 84% at 106% -10%, rgba(var(--paper), 0.8), transparent 58%),
     linear-gradient(150deg, #ddd0ff 0%, var(--lavender-card) 100%);
 }
 
 .card--peach {
   background:
-    radial-gradient(112% 84% at 106% -10%, rgba(255, 255, 255, 0.8), transparent 58%),
+    radial-gradient(112% 84% at 106% -10%, rgba(var(--paper), 0.8), transparent 58%),
     linear-gradient(150deg, #ffd8c9 0%, var(--peach-card) 100%);
 }
 
@@ -809,34 +814,34 @@ button {
   gap: 10px;
   color: var(--on-pastel);
   min-height: 132px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(var(--paper), 0.5);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 1px 0 rgba(var(--paper), 0.75),
     inset 0 -1px 0 rgba(120, 60, 95, 0.07),
     var(--shadow-lift);
 }
 
 .mini--pink {
   background:
-    radial-gradient(120% 90% at 108% -12%, rgba(255, 255, 255, 0.85), transparent 56%),
+    radial-gradient(120% 90% at 108% -12%, rgba(var(--paper), 0.85), transparent 56%),
     linear-gradient(155deg, #ffd9e9 0%, var(--pink-card) 100%);
 }
 
 .mini--lavender {
   background:
-    radial-gradient(120% 90% at 108% -12%, rgba(255, 255, 255, 0.85), transparent 56%),
+    radial-gradient(120% 90% at 108% -12%, rgba(var(--paper), 0.85), transparent 56%),
     linear-gradient(155deg, #ddd0ff 0%, var(--lavender-card) 100%);
 }
 
 .mini--accent {
   background:
-    radial-gradient(120% 90% at 108% -12%, rgba(255, 255, 255, 0.85), transparent 56%),
+    radial-gradient(120% 90% at 108% -12%, rgba(var(--paper), 0.85), transparent 56%),
     linear-gradient(155deg, #ffd9e9 0%, var(--accent) 100%);
 }
 
 .mini--peach {
   background:
-    radial-gradient(120% 90% at 108% -12%, rgba(255, 255, 255, 0.85), transparent 56%),
+    radial-gradient(120% 90% at 108% -12%, rgba(var(--paper), 0.85), transparent 56%),
     linear-gradient(155deg, #ffd8c9 0%, var(--peach-card) 100%);
 }
 
@@ -943,7 +948,7 @@ button {
 }
 
 .bar--dark {
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--paper), 0.55);
 }
 
 .bar--dark .bar__fill {
@@ -1009,7 +1014,7 @@ button {
 .day--today .day__num {
   background: linear-gradient(152deg, #ffcfe2 0%, var(--accent) 62%, var(--accent-deep) 100%);
   color: var(--accent-ink);
-  box-shadow: 0 6px 14px rgba(240, 120, 170, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  box-shadow: 0 6px 14px rgba(240, 120, 170, 0.42), inset 0 1px 0 rgba(var(--paper), 0.6);
 }
 
 .day--marked .day__num {
@@ -1039,10 +1044,10 @@ button {
   min-height: 37px;
   padding: 0 16px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(var(--paper), 0.55);
+  border: 1px solid rgba(var(--paper), 0.9);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 rgba(var(--paper), 0.95),
     inset 0 -1px 0 rgba(120, 60, 95, 0.05);
   color: var(--text-2);
   font-size: 13.5px;
@@ -1082,10 +1087,10 @@ button {
   flex: 1;
   min-height: 38px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(var(--paper), 0.9);
+  background: rgba(var(--paper), 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 rgba(var(--paper), 0.95),
     inset 0 -1px 0 rgba(120, 60, 95, 0.05);
   font-size: 13.5px;
   font-weight: 500;
@@ -1120,17 +1125,17 @@ button {
 
 .btn--primary {
   background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(160deg, rgba(var(--paper), 0.5) 0%, rgba(var(--paper), 0) 44%),
     linear-gradient(150deg, #ffc7dd 0%, var(--accent) 58%, var(--accent-deep) 100%);
   color: var(--accent-ink);
   box-shadow:
     0 8px 18px rgba(240, 120, 170, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 1px 0 rgba(var(--paper), 0.65),
     inset 0 -1px 0 rgba(120, 60, 95, 0.12);
 }
 
 .btn--secondary {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.44));
+  background: linear-gradient(160deg, rgba(var(--paper), 0.82), rgba(var(--paper), 0.44));
   border: 1px solid var(--glass-edge);
   color: var(--text);
   backdrop-filter: var(--glass-blur-soft);
@@ -1139,12 +1144,12 @@ button {
 }
 
 .btn--ghost {
-  background: rgba(255, 255, 255, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(var(--paper), 0.34);
+  border: 1px solid rgba(var(--paper), 0.8);
   color: var(--text);
   backdrop-filter: var(--glass-blur-soft);
   -webkit-backdrop-filter: var(--glass-blur-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.8);
 }
 
 .btn--danger {
@@ -1187,7 +1192,7 @@ button {
 
 /* ── Grouped list ──────────────────────────────────────── */
 .group {
-  background: rgba(255, 255, 255, 0.52);
+  background: rgba(var(--paper), 0.52);
   border: 1px solid var(--glass-edge);
   border-radius: var(--r-lg);
   overflow: hidden;
@@ -1420,14 +1425,14 @@ button.row:active {
   margin: 0;
   padding: 12px 16px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.68);
+  background: rgba(var(--paper), 0.68);
   color: var(--accent-ink);
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.35;
   text-align: center;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 1px 0 rgba(var(--paper), 0.9),
     0 4px 12px rgba(150, 70, 105, 0.12);
 }
 
@@ -1485,7 +1490,7 @@ button.row:active {
   width: 100%;
   border-radius: 999px;
   background: linear-gradient(180deg, var(--accent), var(--lavender));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.5);
   transition: height 460ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1514,7 +1519,7 @@ button.row:active {
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.44));
+  background: linear-gradient(160deg, rgba(var(--paper), 0.78), rgba(var(--paper), 0.44));
   border: 1px solid var(--glass-edge);
   color: var(--text);
   backdrop-filter: var(--glass-blur-soft);
@@ -1563,7 +1568,7 @@ button.row:active {
   min-height: 50px;
   border-radius: var(--r-md);
   border: 1px solid rgba(120, 60, 95, 0.13);
-  background: rgba(255, 255, 255, 0.52);
+  background: rgba(var(--paper), 0.52);
   box-shadow: inset 0 1px 2px rgba(120, 60, 95, 0.07);
   padding: 11px 16px;
   width: 100%;
@@ -1613,11 +1618,11 @@ button.row:active {
   display: flex;
   align-items: center;
   gap: 2px;
-  background: rgba(255, 255, 255, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(var(--paper), 0.5);
+  border: 1px solid rgba(var(--paper), 0.9);
   border-radius: 999px;
   padding: 3px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.9);
 }
 
 .stepper__btn {
@@ -1661,9 +1666,9 @@ button.row:active {
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: rgba(var(--paper), 0.6);
+  border: 1px solid rgba(var(--paper), 0.9);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.9);
   color: var(--accent-strong);
 }
 
@@ -1697,13 +1702,13 @@ button.row:active {
   padding: 7px;
   border-radius: 999px;
   background:
-    radial-gradient(120% 90% at 22% 0%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0) 58%),
-    linear-gradient(165deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.38));
-  border: 1px solid rgba(255, 255, 255, 0.95);
+    radial-gradient(120% 90% at 22% 0%, rgba(var(--paper), 0.78), rgba(var(--paper), 0) 58%),
+    linear-gradient(165deg, rgba(var(--paper), 0.62), rgba(var(--paper), 0.38));
+  border: 1px solid rgba(var(--paper), 0.95);
   backdrop-filter: var(--glass-blur-strong);
   -webkit-backdrop-filter: var(--glass-blur-strong);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 1px 0 rgba(var(--paper), 1),
     inset 0 -1px 0 rgba(120, 60, 95, 0.09),
     0 18px 38px rgba(150, 70, 105, 0.22),
     0 2px 8px rgba(150, 70, 105, 0.08);
@@ -1746,11 +1751,11 @@ button.row:active {
   border-radius: 999px;
   pointer-events: none;
   background:
-    radial-gradient(120% 120% at 32% 18%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 52%),
+    radial-gradient(120% 120% at 32% 18%, rgba(var(--paper), 0.62), rgba(var(--paper), 0) 52%),
     linear-gradient(150deg, #ffc7dd 0%, var(--accent) 58%, var(--accent-deep) 100%);
   box-shadow:
     0 8px 18px rgba(240, 120, 170, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 1px 0 rgba(var(--paper), 0.65),
     inset 0 -1px 0 rgba(120, 60, 95, 0.12);
   transform-origin: 50% 50%;
   will-change: transform;
@@ -1804,9 +1809,9 @@ button.row:active {
   max-height: calc(90dvh - var(--kb, 0px));
   overflow-y: auto;
   background:
-    radial-gradient(90% 60% at 50% 0%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0) 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.7));
-  border-top: 1px solid rgba(255, 255, 255, 0.95);
+    radial-gradient(90% 60% at 50% 0%, rgba(var(--paper), 0.8), rgba(var(--paper), 0) 60%),
+    linear-gradient(180deg, rgba(var(--paper), 0.86), rgba(var(--paper), 0.7));
+  border-top: 1px solid rgba(var(--paper), 0.95);
   backdrop-filter: var(--glass-blur-strong);
   -webkit-backdrop-filter: var(--glass-blur-strong);
   border-radius: 30px 30px 0 0;
@@ -1815,7 +1820,7 @@ button.row:active {
   flex-direction: column;
   gap: 16px;
   animation: rise 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 -14px 40px rgba(150, 70, 105, 0.22);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 1), 0 -14px 40px rgba(150, 70, 105, 0.22);
 }
 
 .sheet__grabber {
@@ -1890,12 +1895,12 @@ button.row:active {
   padding: 12px 20px;
   border-radius: 999px;
   background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(160deg, rgba(var(--paper), 0.5) 0%, rgba(var(--paper), 0) 50%),
     linear-gradient(150deg, #ffc7dd 0%, var(--accent) 60%, var(--accent-deep) 100%);
   color: var(--accent-ink);
   font-size: 13.5px;
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 24px rgba(240, 120, 170, 0.38), 0 16px 34px rgba(150, 70, 105, 0.18);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.6), 0 10px 24px rgba(240, 120, 170, 0.38), 0 16px 34px rgba(150, 70, 105, 0.18);
   animation: riseIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
   max-width: calc(100vw - 40px);
   display: flex;
@@ -1914,12 +1919,12 @@ button.row:active {
   flex: none;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(var(--paper), 0.72);
   color: var(--accent-ink);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(150, 70, 105, 0.18);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.9), 0 2px 6px rgba(150, 70, 105, 0.18);
 }
 
 /* ── Utilities ─────────────────────────────────────────── */
@@ -2070,17 +2075,17 @@ button.row:active {
   .icon-btn,
   .week__btn,
   .stepper__controls {
-    background: rgba(255, 255, 255, 0.95);
+    background: rgba(var(--paper), 0.95);
   }
 
   .tabbar,
   .sheet {
-    background: rgba(255, 255, 255, 0.98);
+    background: rgba(var(--paper), 0.98);
   }
 
   .input,
   .select {
-    background: #ffffff;
+    background: var(--surface);
   }
 }
 
@@ -2121,7 +2126,7 @@ button.section__action {
 
 .routine-item {
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--paper), 0.55);
   border: 1px solid rgba(120, 60, 95, 0.1);
   padding: 10px 12px;
 }
@@ -2250,7 +2255,7 @@ button.section__action {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(var(--paper), 0.5);
 }
 
 .cal__cell--out {
@@ -2363,7 +2368,7 @@ button.section__action {
 
 .lib-item {
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--paper), 0.55);
   border: 1px solid rgba(120, 60, 95, 0.1);
   overflow: hidden;
 }
@@ -2521,7 +2526,7 @@ button.section__action {
   margin: 10px 0 4px;
   padding: 10px 12px;
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(var(--paper), 0.5);
   border: 1px solid rgba(120, 60, 95, 0.1);
 }
 
@@ -2573,7 +2578,7 @@ button.section__action {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--paper), 0.55);
   border: 1px solid rgba(120, 60, 95, 0.1);
   border-radius: var(--r-md);
   overflow: hidden;
@@ -2587,7 +2592,7 @@ button.section__action {
   flex: none;
   width: 44px;
   border: 0;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(var(--paper), 0.6);
   border-right: 1px solid var(--hair);
   color: var(--accent-strong);
   display: grid;
@@ -2635,7 +2640,7 @@ button.section__action {
   padding: 12px 14px;
   border-radius: var(--r-md);
   border: 1px solid rgba(120, 60, 95, 0.1);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--paper), 0.55);
   cursor: pointer;
 }
 
@@ -2725,7 +2730,7 @@ button.section__action {
   height: 26px;
   border-radius: 4px 4px 7px 7px;
   border: 1.5px solid rgba(120, 60, 95, 0.22);
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(var(--paper), 0.45);
 }
 
 .water__glass--full {
@@ -2778,7 +2783,7 @@ button.section__action {
 .habit {
   border-radius: var(--r-md);
   border: 1px solid rgba(120, 60, 95, 0.1);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--paper), 0.55);
   padding: 10px 12px;
 }
 
@@ -2821,7 +2826,7 @@ button.section__action {
   height: 38px;
   border-radius: 999px;
   border: 1px solid rgba(120, 60, 95, 0.16);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(var(--paper), 0.7);
   color: var(--accent-strong);
   display: grid;
   place-items: center;
@@ -2845,7 +2850,7 @@ button.section__action {
   height: 28px;
   border-radius: 8px;
   border: 1px solid rgba(120, 60, 95, 0.1);
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(var(--paper), 0.5);
   font-size: 11px;
   color: var(--text-3);
   cursor: pointer;
@@ -3032,7 +3037,7 @@ button.section__action {
   gap: 10px;
   padding: 10px 10px 10px 11px;
   border-radius: var(--r-lg);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.7));
+  background: linear-gradient(160deg, rgba(var(--paper), 0.92), rgba(var(--paper), 0.7));
   border: 1px solid var(--glass-edge);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -3049,7 +3054,7 @@ button.section__action {
   place-items: center;
   background: linear-gradient(150deg, #ffc7dd, var(--accent) 60%, var(--accent-deep));
   color: var(--accent-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.7);
 }
 
 .install__copy {
@@ -3082,11 +3087,11 @@ button.section__action {
   font-weight: 600;
   color: var(--accent-ink);
   background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(160deg, rgba(var(--paper), 0.5) 0%, rgba(var(--paper), 0) 44%),
     linear-gradient(150deg, #ffc7dd 0%, var(--accent) 58%, var(--accent-deep) 100%);
   box-shadow:
     0 8px 16px rgba(240, 120, 170, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    inset 0 1px 0 rgba(var(--paper), 0.65);
   transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -3226,7 +3231,7 @@ button.section__action {
 .install__tool--share {
   color: var(--accent-ink);
   background: linear-gradient(150deg, #ffc7dd, var(--accent) 70%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 1px 0 rgba(var(--paper), 0.7);
 }
 
 /* The ring that draws the eye to it. */
@@ -3277,4 +3282,173 @@ button.section__action {
   line-height: 1.55;
   color: var(--text);
   white-space: pre-line;
+}
+
+/* ── Night ──────────────────────────────────────────────────────────────────
+   Night mode is a second palette, not a filter: the same layout, the same pink
+   brand, read on a plum ground so a session at midnight is not a lamp in her
+   face. Every surface here is a token the rest of the sheet already uses, so
+   nothing drifts out of sync. contrast.test.ts checks these pairs too. */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* A plum just above the page, so fills still read as raised. */
+  --paper: 63, 50, 67;
+
+  --bg: #171219;
+  --surface: #221a26;
+  --surface-2: #2a2130;
+  --surface-3: #332736;
+
+  /* The brand accent is unchanged — it is already light enough to sit on a
+     dark ground, and pink at night is the point. The ink stays dark, because
+     it reads on the pink, not on the page. */
+  --accent: #ffb0cd;
+  --accent-deep: #f79ac0;
+  --accent-ink: #3a0d20;
+  --accent-strong: #ffa8cf;
+  --pink: #ffb0cd;
+  --pink-card: #4a2637;
+  --lavender: #d3bbff;
+  --lavender-card: #3b2f56;
+  --lavender-strong: #c6abff;
+  --peach: #ffb59c;
+  --peach-card: #4a2c25;
+  --peach-strong: #ffb094;
+
+  --text: #f6ebf1;
+  --text-2: #d8c6d0;
+  --text-3: #bfacb8;
+  --on-pastel: #fdeef5;
+  --on-pastel-soft: rgba(253, 238, 245, 0.78);
+
+  --danger: #ff9db1;
+  --hair: rgba(246, 235, 241, 0.1);
+  --hair-2: rgba(246, 235, 241, 0.18);
+  --track: rgba(246, 235, 241, 0.13);
+  --shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  --shadow-lift: 0 14px 30px rgba(0, 0, 0, 0.5);
+
+  --glass-fill: rgba(255, 255, 255, 0.06);
+  --glass-edge: rgba(255, 255, 255, 0.13);
+  --glass-rim: rgba(0, 0, 0, 0.35);
+  --glass-spec: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  --glass-shadow: 0 14px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* The canvas gradient: the same three washes, at a tenth of the light. */
+[data-theme='dark'] .app {
+  background:
+    radial-gradient(78% 34% at 8% -6%, rgba(255, 176, 205, 0.16), transparent 62%),
+    radial-gradient(66% 30% at 98% 2%, rgba(211, 187, 255, 0.12), transparent 64%),
+    radial-gradient(90% 34% at 50% 106%, rgba(255, 181, 156, 0.08), transparent 62%),
+    var(--bg);
+}
+
+[data-theme='dark'] .header {
+  background: linear-gradient(180deg, rgba(23, 18, 25, 0.88) 52%, rgba(23, 18, 25, 0.68));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='dark'] .card {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.01) 46%,
+      rgba(255, 255, 255, 0.03) 100%
+    ),
+    var(--glass-fill);
+}
+
+[data-theme='dark'] .card--flat {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* The pastels go deep: a lit plum rather than a lit page. The petals photo is
+   left off — a bright photograph behind midnight type is a mistake. */
+[data-theme='dark'] .card--accent {
+  background:
+    radial-gradient(90% 70% at 106% -12%, rgba(255, 176, 205, 0.3), transparent 58%),
+    linear-gradient(148deg, #4d2b3c 0%, #43253a 46%, #3a2133 100%);
+}
+
+[data-theme='dark'] .card--pink {
+  background:
+    radial-gradient(112% 84% at 106% -10%, rgba(255, 176, 205, 0.16), transparent 58%),
+    linear-gradient(150deg, #3f2333 0%, var(--pink-card) 100%);
+}
+
+[data-theme='dark'] .card--lavender {
+  background:
+    radial-gradient(112% 84% at 106% -10%, rgba(211, 187, 255, 0.16), transparent 58%),
+    linear-gradient(150deg, #322a4a 0%, var(--lavender-card) 100%);
+}
+
+[data-theme='dark'] .card--peach {
+  background:
+    radial-gradient(112% 84% at 106% -10%, rgba(255, 181, 156, 0.16), transparent 58%),
+    linear-gradient(150deg, #3f2620 0%, var(--peach-card) 100%);
+}
+
+[data-theme='dark'] .tabbar {
+  background:
+    radial-gradient(120% 90% at 22% 0%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(165deg, rgba(58, 46, 62, 0.9), rgba(38, 30, 42, 0.86));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+[data-theme='dark'] .sheet {
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #2a2130, #221a26);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* The knob is the one thing that stays white: it is the switch saying "on". */
+[data-theme='dark'] .switch__knob {
+  background: #fdeef5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Night switches the selection ring so a focused field is visible on plum. */
+[data-theme='dark'] .input:focus-visible,
+[data-theme='dark'] .select:focus-visible {
+  border-color: var(--accent);
+}
+
+/* ── Since day one ───────────────────────────────────────────────────────────
+   Up to twenty-six thin bars, one per week, oldest on the left. It is a
+   rhythm, not a scoreboard: a quiet week is a short bar, not a red one. */
+.since__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 72px;
+  padding-top: 4px;
+}
+
+.since__bar {
+  flex: 1 1 0;
+  min-width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--pink), var(--accent-deep));
+  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.since__bar--quiet {
+  background: var(--track);
+}
+
+/* The loader is the first thing at midnight, so it goes dark with the app: a
+   three-second white flash would undo everything the palette just did. */
+[data-theme='dark'] .splash {
+  background: radial-gradient(95% 95% at 16% 12%, #241c28 0%, #1c1620 46%, #171320 100%);
+}
+
+[data-theme='dark'] .splash__glow {
+  background:
+    radial-gradient(circle at 26% 50%, rgba(169, 125, 255, 0.16), transparent 48%),
+    radial-gradient(circle at 74% 48%, rgba(217, 74, 140, 0.14), transparent 50%);
 }

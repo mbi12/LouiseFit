@@ -25,6 +25,7 @@ import type { Entry } from '../types';
 import { monthGrid, movementHistory, recordsFor } from '../training';
 import { heaviestSet, totalDistance, totalSets, weeklyTrend } from '../fitness';
 import { consistency, heatmap, monthMinutes, subjectBreakdown } from '../study';
+import { longLook } from '../longLook';
 import { formatMinutes as fmtMin } from '../date';
 import { CheckinSheet } from '../components/CheckinSheet';
 import { useToast } from '../components/Toast';
@@ -132,6 +133,7 @@ export function ProgressScreen({
   const bestMonth = bestStudyMonth(months);
   const totals = useMemo(() => allTime(entries), [entries]);
   const bestRun = useMemo(() => bestRunOfDays(entries), [entries]);
+  const since = useMemo(() => longLook(entries, today), [entries, today]);
   const myMilestones = useMemo(
     () =>
       milestonesFor({
@@ -149,6 +151,7 @@ export function ProgressScreen({
   const soon = nextUp(myMilestones, 3);
   const fresh = unseen(myMilestones, settings.seenMilestones);
   const chartPeak = monthPeak(months);
+  const sincePeak = Math.max(1, ...(since?.weeks.map((w) => w.minutes) ?? [0]));
   const monthStudy = monthMinutes(entries);
   // Before anything is logged, six of these sections could only say "nothing yet
   // here". They are held back until they have something real to show; the card at
@@ -890,6 +893,35 @@ export function ProgressScreen({
       </Section>
 
       <Section title="Long view">
+        {since && (
+          <Card flat>
+            <div className="row-between">
+              <span className="field__label">Every week since you started</span>
+              <span className="tiny">{since.weeks.length} {since.weeks.length === 1 ? 'week' : 'weeks'}</span>
+            </div>
+            <div
+              className="since__bars"
+              role="img"
+              aria-label={`Study minutes for each week since ${since.firstLabel}`}
+            >
+              {since.weeks.map((week) => (
+                <span
+                  key={week.start}
+                  className={`since__bar${week.minutes > 0 ? '' : ' since__bar--quiet'}`}
+                  style={{ height: `${Math.max(6, barPercent(week.minutes, sincePeak))}%` }}
+                  title={`Week of ${week.label}: ${week.minutes > 0 ? formatMinutes(week.minutes) : 'nothing logged'}`}
+                />
+              ))}
+            </div>
+            <p className="tiny">
+              You started on {since.firstLabel} — {since.days} {since.days === 1 ? 'day' : 'days'} ago.{' '}
+              {since.best
+                ? `Your biggest week so far was the week of ${since.best.label}, at ${formatMinutes(since.best.minutes)}.`
+                : 'No week has any study in it yet.'}
+            </p>
+          </Card>
+        )}
+
         <Card flat>
           <div className="row-between">
             <span className="field__label">Last six months</span>

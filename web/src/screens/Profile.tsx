@@ -412,6 +412,31 @@ export function ProfileScreen() {
         </Card>
       </Section>
 
+      <Section title="Look">
+        <Card flat>
+          <Row
+            icon="moon"
+            tone="lavender"
+            title="Night mode"
+            sub={
+              settings.night
+                ? 'Plum ground, same pink — easier at midnight'
+                : 'For studying in the dark, when white is too bright'
+            }
+            accessory={
+              <Switch
+                checked={settings.night}
+                onChange={(v) => {
+                  updateSettings({ night: v });
+                  haptic('light');
+                }}
+                label="Night mode"
+              />
+            }
+          />
+        </Card>
+      </Section>
+
       <Section title="Reminders">
         <Card flat>
           <Row

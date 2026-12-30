@@ -62,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cycle: { ...DEFAULT_CYCLE },
   seenMilestones: [],
   seenNotes: [],
+  night: false,
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -181,6 +182,7 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
     cycle: sanitizeCycle(raw.cycle, base.cycle),
     seenMilestones: sanitizeKeys(raw.seenMilestones, base.seenMilestones),
     seenNotes: sanitizeKeys(raw.seenNotes, base.seenNotes).slice(0, NOTES_LIMIT),
+    night: raw.night === true,
     avatar: sanitizeAvatar(raw.avatar),
     favouriteExercises: sanitizeFavourites(raw.favouriteExercises, base.favouriteExercises),
     exercises: sanitizeExercises(raw.exercises, base.exercises),
