@@ -57,29 +57,23 @@ describe('her name', () => {
   });
 });
 
-describe('his line', () => {
-  it('replaces the day line on Home and can be switched off again', async () => {
+describe('the note on Home', () => {
+  it('is his words, written into the app, with no field anywhere to change them', async () => {
     render(<Root />);
-    const user = await openProfile();
 
-    const box = screen.getByLabelText(/a few words for her/i);
-    await user.type(box, 'You are doing better than you think.');
-    expect(saved().settings).toMatchObject({
-      letter: 'You are doing better than you think.',
-      showLetter: true,
-    });
+    // On Home, exactly as he wrote it: four lines, emoji included.
+    const line = document.querySelector('.home-hello__line--letter');
+    expect(line?.textContent).toContain('Hey Louise');
+    expect(line?.textContent).toContain('I love you so much 🥺🫰😌');
+    expect(line?.textContent).toContain('Nd I hope u will love this app I made for you');
+    expect(line?.textContent).toContain('🥺🥺🥺');
 
-    await user.click(screen.getByRole('button', { name: /^back$/i }));
-    expect(screen.getByText('You are doing better than you think.')).toBeTruthy();
-
+    // And nothing in Profile can touch it: no box, no switch, no delete.
     await openProfile();
-    await user.click(screen.getByRole('switch', { name: /show my message on home/i }));
-    await user.click(screen.getByRole('button', { name: /^back$/i }));
-
-    expect(screen.queryByText('You are doing better than you think.')).toBeNull();
-    expect(saved().settings.showLetter).toBe(false);
-    // The day line comes back rather than leaving a gap.
-    expect(document.querySelector('.home-hello__line')).toBeTruthy();
+    expect(screen.queryByLabelText(/a few words for her/i)).toBeNull();
+    expect(screen.queryByRole('switch', { name: /show my message/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /delete the message/i })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /from you/i })).toBeNull();
   });
 });
 

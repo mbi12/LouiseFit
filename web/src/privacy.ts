@@ -72,7 +72,6 @@ export function privacyInventory(state: PrivacyInput): InventoryRow[] {
     { label: 'Saved routines', value: plural(settings.routines.length, 'routine') },
     { label: 'Her name', value: settings.name.trim() ? 'saved' : 'not entered' },
     { label: 'Her photo', value: settings.avatar ? 'saved' : 'none' },
-    { label: 'Your message', value: settings.letter?.trim() ? 'saved' : 'none' },
     {
       label: 'Cycle dates',
       value: settings.cycle.lastStart ? 'saved' : 'none',
@@ -84,15 +83,13 @@ export function privacyInventory(state: PrivacyInput): InventoryRow[] {
 
 export interface Sensitive {
   photo: boolean;
-  letter: boolean;
   cycle: boolean;
 }
 
-/** The three things most worth being able to delete on their own. */
+/** The things most worth being able to delete on their own. */
 export function sensitiveThings(state: PrivacyInput): Sensitive {
   return {
     photo: Boolean(state.settings.avatar),
-    letter: Boolean(state.settings.letter?.trim()),
     cycle: Boolean(state.settings.cycle.lastStart),
   };
 }

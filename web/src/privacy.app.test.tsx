@@ -77,8 +77,6 @@ describe('the privacy screen', () => {
         settings: {
           name: 'Louise',
           avatar: 'data:image/png;base64,iVBORw0KGgo=',
-          letter: 'For you.',
-          showLetter: true,
           cycle: { enabled: true, lastStart: '2026-05-01', length: 28 },
         },
       }),
@@ -88,11 +86,6 @@ describe('the privacy screen', () => {
 
     await user.click(screen.getByRole('button', { name: /delete my photo/i }));
     expect(saved().settings.avatar).toBeUndefined();
-    expect(saved().settings.letter).toBe('For you.'); // untouched
-
-    await user.click(screen.getByRole('button', { name: /delete the message on home/i }));
-    expect(saved().settings.letter).toBeUndefined();
-    expect(saved().settings.showLetter).toBe(false);
 
     await user.click(screen.getByRole('button', { name: /delete my cycle dates/i }));
     expect(saved().settings.cycle).toMatchObject({ enabled: false, length: 28 });

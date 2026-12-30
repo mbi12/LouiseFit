@@ -61,7 +61,6 @@ export const DEFAULT_SETTINGS: Settings = {
   waterGoal: 8,
   cycle: { ...DEFAULT_CYCLE },
   seenMilestones: [],
-  showLetter: false,
 };
 
 export const IDLE_WORKOUT: WorkoutSession = {
@@ -181,11 +180,6 @@ function sanitizeSettings(raw: unknown, base: Settings): Settings {
     cycle: sanitizeCycle(raw.cycle, base.cycle),
     seenMilestones: sanitizeKeys(raw.seenMilestones, base.seenMilestones),
     avatar: sanitizeAvatar(raw.avatar),
-    letter:
-      typeof raw.letter === 'string' && raw.letter.trim()
-        ? raw.letter.trim().slice(0, 300)
-        : undefined,
-    showLetter: typeof raw.showLetter === 'boolean' ? raw.showLetter : base.showLetter,
     favouriteExercises: sanitizeFavourites(raw.favouriteExercises, base.favouriteExercises),
     exercises: sanitizeExercises(raw.exercises, base.exercises),
     bodyWeightKg: weight(raw.bodyWeightKg) ?? base.bodyWeightKg,

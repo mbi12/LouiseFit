@@ -14,6 +14,7 @@ import {
 import { Icon } from '../components/Icon';
 import type { TabKey } from '../components/TabBar';
 import { dayKey, dayRange, formatDayLabel, formatFullDate, formatLongDate, formatMinutes, formatTimeOfDay, startOfWeek, weekdayShort, weekRange } from '../date';
+import { LETTER } from '../letter';
 import {
   dayBuckets,
   goalFraction,
@@ -135,12 +136,11 @@ export function HomeScreen({
       <div className="home-hello">
         <div className="home-hello__body">
           <span className="home-hello__date">{formatLongDate(today)}</span>
-          {cards.motivation &&
-            (settings.letter?.trim() && settings.showLetter ? (
-              <p className="home-hello__line home-hello__line--letter">{settings.letter.trim()}</p>
-            ) : (
-              <p className="home-hello__line">{dailyLine(today)}</p>
-            ))}
+          {/* His note, written into the app rather than stored in it: there is
+              nothing to edit and nothing to clear. The day's line keeps its own
+              toggle and sits under it. */}
+          <p className="home-hello__line home-hello__line--letter">{LETTER}</p>
+          {cards.motivation && <p className="home-hello__line">{dailyLine(today)}</p>}
           {!who && (
             <button
               type="button"

@@ -2950,8 +2950,12 @@ button.section__action {
   display: block;
 }
 
+/* His note, kept as she wrote it: the line breaks are part of it. */
 .home-hello__line--letter {
+  white-space: pre-line;
   font-weight: 600;
+  font-size: 15px;
+  line-height: 1.5;
   color: var(--text);
 }
 
