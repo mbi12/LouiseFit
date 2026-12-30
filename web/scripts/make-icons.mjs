@@ -34,6 +34,38 @@ await esbuild.build({
 
 const { drawEmblem } = await import(bundlePath);
 
+/** The home-screen tile: pink field, light from the top left, emblem blown up. */
+function renderTile(size, detail = size >= 180) {
+  const canvas = createCanvas(size, size);
+  const ctx = canvas.getContext('2d');
+
+  // A pink field, not a near-white one. A pale tile disappears next to real apps
+  // at 60 px on a home screen, and an icon iOS cannot load is replaced by a grey
+  // box with her initial in it.
+  const bg = ctx.createLinearGradient(0, 0, size, size);
+  bg.addColorStop(0, '#FFE7F1');
+  bg.addColorStop(0.5, '#FFC4DC');
+  bg.addColorStop(1, '#F292BC');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // A soft light from the top left, so the tile has depth rather than a flat fill.
+  const glow = ctx.createRadialGradient(size * 0.24, size * 0.18, 0, size * 0.24, size * 0.18, size * 0.72);
+  glow.addColorStop(0, 'rgba(255, 255, 255, 0.62)');
+  glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, size, size);
+
+  // Drawn on its own canvas and then blown up, so the mark fills the tile the
+  // way an app icon's mark should — the corners are iOS's job, not ours.
+  const art = createCanvas(size, size);
+  drawEmblem(art.getContext('2d'), size, 0, 0.4, [], detail);
+  const k = 1.12;
+  ctx.drawImage(art, (size - size * k) / 2, (size - size * k) / 2, size * k, size * k);
+
+  return canvas;
+}
+
 const targets = [
   { file: 'icon-512.png', size: 512 },
   { file: 'icon-192.png', size: 192 },
@@ -42,23 +74,10 @@ const targets = [
 ];
 
 for (const { file, size } of targets) {
-  const canvas = createCanvas(size, size);
-  const ctx = canvas.getContext('2d');
-
-  // Same blush field as the splash screen.
-  const bg = ctx.createRadialGradient(size * 0.2, size * 0.16, 0, size * 0.5, size * 0.5, size * 0.95);
-  bg.addColorStop(0, '#FFFFFF');
-  bg.addColorStop(0.46, '#FDF0F7');
-  bg.addColorStop(1, '#EFE4FF');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, size, size);
-
   // Rings and page lines turn to mud under ~180px.
-  drawEmblem(ctx, size, 0, 0.4, [], size >= 180);
-
+  const canvas = renderTile(size, size >= 180);
   await writeFile(path.join(root, 'public', file), canvas.toBuffer('image/png'));
   console.log(`${file}  ${size}x${size}`);
-
 }
 
 // These are flat artwork, so a 256-colour palette is visually identical and
@@ -81,16 +100,7 @@ try {
 // rejects an icon with any transparency in it, so this one is fully opaque.
 const iconset = path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset');
 if (existsSync(iconset)) {
-  const size = 1024;
-  const canvas = createCanvas(size, size);
-  const ctx = canvas.getContext('2d');
-  const bg = ctx.createRadialGradient(size * 0.2, size * 0.16, 0, size * 0.5, size * 0.5, size * 0.95);
-  bg.addColorStop(0, '#FFFFFF');
-  bg.addColorStop(0.46, '#FDF0F7');
-  bg.addColorStop(1, '#EFE4FF');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, size, size);
-  drawEmblem(ctx, size, 0, 0.4, [], true);
+  const canvas = renderTile(1024, true);
   const iconPath = path.join(iconset, 'AppIcon-512@2x.png');
   await writeFile(iconPath, canvas.toBuffer('image/png'));
   console.log('ios AppIcon-512@2x.png  1024x1024');
