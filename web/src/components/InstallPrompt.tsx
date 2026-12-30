@@ -111,9 +111,43 @@ export function InstallPrompt() {
       {guide === 'ios' && (
         <Sheet title="Add LouiseFit to your iPhone" onClose={() => setGuide(null)}>
           <p className="install__lede">
-            Safari installs web apps itself — no link can tap these for you. It takes three taps and
-            then the icon is on your home screen:
+            Safari installs web apps itself — no page can tap these for you. Three taps and the icon
+            is on your home screen:
           </p>
+
+          {/* Where the button is, drawn rather than described: the share glyph in
+              Safari's toolbar, at the bottom of the screen, with a finger on it. */}
+          <div className="install__pointer" aria-hidden="true">
+            <span className="install__bubble">Tap this</span>
+            <svg className="install__arrow" viewBox="0 0 24 18" width="24" height="18">
+              <path
+                d="M12 1v12m0 0-5-5m5 5 5-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <div className="install__toolbar">
+              <span className="install__tool">
+                <Icon name="chevronLeft" size={18} strokeWidth={2} />
+              </span>
+              <span className="install__tool">
+                <Icon name="chevronRight" size={18} strokeWidth={2} />
+              </span>
+              <span className="install__tool install__tool--share">
+                <ShareGlyph />
+                <span className="install__pulse" />
+              </span>
+              <span className="install__tool">
+                <Icon name="book" size={18} strokeWidth={2} />
+              </span>
+              <span className="install__tool">
+                <Icon name="dots" size={18} strokeWidth={2} />
+              </span>
+            </div>
+          </div>
           <ol className="install__steps">
             <li>
               <span className="install__num">1</span>
