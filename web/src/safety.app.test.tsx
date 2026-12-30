@@ -51,7 +51,8 @@ describe('the copy off the phone', () => {
     await pastSplash();
 
     expect(screen.getByText(/only on this phone/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /save a copy/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /keep it safe/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /save a file instead/i })).toBeTruthy();
     expect(screen.getByText(/4 entries/i)).toBeTruthy();
   });
 
@@ -67,13 +68,13 @@ describe('the copy off the phone', () => {
     render(<Root />);
     await pastSplash();
 
-    await userEvent.setup().click(screen.getByRole('button', { name: /save a copy/i }));
+    await userEvent.setup().click(screen.getByRole('button', { name: /save a file instead/i }));
 
     expect(await screen.findByText(/could not make the copy/i)).toBeTruthy();
     // Nothing was recorded as backed up, so the card is still there tomorrow.
     const saved = JSON.parse(localStorage.getItem('louisefit:state') ?? '{}');
     expect(saved.settings.lastBackupAt ?? null).toBeNull();
-    expect(screen.getByRole('button', { name: /save a copy/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /save a file instead/i })).toBeTruthy();
   });
 });
 

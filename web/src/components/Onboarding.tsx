@@ -5,6 +5,7 @@ import { Icon } from './Icon';
 import { haptic } from '../haptics';
 import { markOnboarded } from '../onboarding';
 import { STUDY_SUBJECTS } from '../types';
+import { CloudSheet } from './CloudSheet';
 
 /**
  * The questions after the loading screen, on a phone that has not been set up.
@@ -44,6 +45,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [workouts, setWorkouts] = useState(String(settings.weeklyWorkouts));
   const [move, setMove] = useState(String(settings.weeklyMoveMinutes));
   const [error, setError] = useState<string | null>(null);
+  // A phone that is not new to her, only new to the app: one tap to the log.
+  const [signingIn, setSigningIn] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Escape is the same as Skip, as it is on every sheet in the app, and the card
@@ -138,13 +141,19 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             Skip
           </button>
         </div>
+        {step === 0 && (
+          <button type="button" className="onboard__skip onboard__signin" onClick={() => setSigningIn(true)}>
+            I already have a username and password
+          </button>
+        )}
 
         {step === 0 && (
           <>
             <h2 className="onboard__title">First, you</h2>
             <p className="onboard__line">
-              Only what you want to give. Nothing here leaves this phone, and every answer can be
-              changed in Profile.
+              Only what you want to give. Nothing here leaves this phone unless you later turn on
+              the cloud copy — and even then it is encrypted first. Every answer can be changed in
+              Profile.
             </p>
             <div className="field">
               <label className="field__label" htmlFor="onboard-name">
@@ -327,6 +336,22 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           )}
         </div>
       </div>
+      {signingIn && (
+        <CloudSheet
+          mode="restore"
+          onClose={() => setSigningIn(false)}
+          onDone={() => {
+            // Nothing from these questions is saved: the log that just came
+            // back already has her name, age and goals, and the blank fields on
+            // this card must not overwrite them.
+            haptic('light');
+            markOnboarded();
+            setSigningIn(false);
+            notify('Your log is back');
+            onDone();
+          }}
+        />
+      )}
     </div>
   );
 }

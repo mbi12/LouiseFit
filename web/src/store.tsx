@@ -50,6 +50,16 @@ import { DEFAULT_SUBJECT_INFO, STUDY_SUBJECTS, WORKOUT_ACTIVITIES } from './type
 import { pruneFired } from './reminders';
 import { dayKey } from './date';
 import type { ShareResult } from './shareCard';
+import {
+  type CloudSession,
+  push as pushCloud,
+  readSession,
+  recoverAccount,
+  signIn as signInCloud,
+  turnOff as turnOffCloud,
+  turnOn as turnOnCloud,
+} from './cloudSession';
+import { CloudError } from './cloud';
 
 /** What a check-in form can write. The date and id are derived, never typed. */
 export interface CheckinPatch {
@@ -160,6 +170,24 @@ interface StoreValue {
   storageFailed: boolean;
   /** Merge a parsed backup into what is here. Never replaces, never duplicates. */
   importData: (raw: unknown) => ImportOutcome;
+
+  /* ── The cloud copy ─────────────────────────────────────────────────────── */
+  /** The sign-in this phone holds, or null when the cloud copy is off. */
+  cloud: CloudSession | null;
+  /** The last thing that went wrong with it, in words she can act on. */
+  cloudError: string | null;
+  /** True while a sign-in, restore or recovery is running. */
+  cloudBusy: boolean;
+  /** Switches the cloud copy on and returns the recovery code, shown once. */
+  startCloud: (username: string, password: string) => Promise<string>;
+  /** Signs in on this phone and merges what is in the cloud into what is here. */
+  signInToCloud: (username: string, password: string) => Promise<void>;
+  /** The forgotten-password path: her recovery code, then a new password. */
+  recoverCloud: (username: string, code: string, newPassword: string) => Promise<void>;
+  /** Uploads right now rather than on the next quiet moment. */
+  syncCloud: () => Promise<void>;
+  /** Stops syncing and deletes the cloud row. */
+  stopCloud: () => Promise<void>;
   /** Put a deleted entry back — the undo behind the toast. */
   restoreEntry: (entry: Entry) => void;
   addSubject: (name: string) => void;
@@ -1040,6 +1068,141 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  /* ── The cloud copy ────────────────────────────────────────────────────────
+     Signed in once, then quiet: a few seconds after the last change, the log is
+     encrypted on this phone and the ciphertext goes up. Nothing readable ever
+     leaves. */
+  const [cloud, setCloud] = useState<CloudSession | null>(() => readSession());
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const cloudRef = useRef<CloudSession | null>(cloud);
+  useEffect(() => {
+    cloudRef.current = cloud;
+  }, [cloud]);
+
+  const sayCloudError = useCallback((error: unknown) => {
+    setCloudError(
+      error instanceof CloudError
+        ? error.message
+        : 'The cloud copy failed. It will try again on the next change.',
+    );
+  }, []);
+
+  // Debounced so a session of typing does not upload forty times.
+  useEffect(() => {
+    const session = cloudRef.current;
+    if (!session) return;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const next = await pushCloud(state, session);
+          setCloud((current) => (current ? { ...current, syncedAt: next.syncedAt } : current));
+          setCloudError(null);
+        } catch (error) {
+          sayCloudError(error);
+        }
+      })();
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [state, sayCloudError]);
+
+  const startCloud = useCallback(
+    async (username: string, password: string) => {
+      setCloudBusy(true);
+      setCloudError(null);
+      try {
+        const { session, recoveryCode } = await turnOnCloud({ state: state, username, password });
+        cloudRef.current = session;
+        setCloud(session);
+        return recoveryCode;
+      } catch (error) {
+        sayCloudError(error);
+        throw error;
+      } finally {
+        setCloudBusy(false);
+      }
+    },
+    [state, sayCloudError],
+  );
+
+  /** Merges rather than replaces: a copy from months ago must not delete today. */
+  const adoptCloud = useCallback(
+    (incoming: unknown, session: CloudSession) => {
+      const merged = mergeImport(state, incoming);
+      if (typeof merged === 'string') throw new CloudError(merged);
+      cloudRef.current = session;
+      setCloud(session);
+      setState(merged.state);
+      return merged;
+    },
+    [state],
+  );
+
+  const signInToCloud = useCallback(
+    async (username: string, password: string) => {
+      setCloudBusy(true);
+      setCloudError(null);
+      try {
+        const { state: restored, session } = await signInCloud({ username, password });
+        adoptCloud(restored, session);
+      } catch (error) {
+        sayCloudError(error);
+        throw error;
+      } finally {
+        setCloudBusy(false);
+      }
+    },
+    [adoptCloud, sayCloudError],
+  );
+
+  const recoverCloud = useCallback(
+    async (username: string, code: string, newPassword: string) => {
+      setCloudBusy(true);
+      setCloudError(null);
+      try {
+        const { state: restored, session } = await recoverAccount({ username, code, newPassword });
+        adoptCloud(restored, session);
+      } catch (error) {
+        sayCloudError(error);
+        throw error;
+      } finally {
+        setCloudBusy(false);
+      }
+    },
+    [adoptCloud, sayCloudError],
+  );
+
+  const syncCloud = useCallback(async () => {
+    const session = cloudRef.current;
+    if (!session) return;
+    try {
+      const next = await pushCloud(state, session);
+      setCloud((current) => (current ? { ...current, syncedAt: next.syncedAt } : current));
+      setCloudError(null);
+    } catch (error) {
+      sayCloudError(error);
+    }
+  }, [state, sayCloudError]);
+
+  const stopCloud = useCallback(async () => {
+    const session = cloudRef.current;
+    if (!session) return;
+    setCloudBusy(true);
+    try {
+      await turnOffCloud(session);
+      cloudRef.current = null;
+      setCloud(null);
+      setCloudError(null);
+    } catch (error) {
+      // The phone is signed out either way; the row is the part that failed.
+      cloudRef.current = null;
+      setCloud(null);
+      sayCloudError(error);
+    } finally {
+      setCloudBusy(false);
+    }
+  }, [sayCloudError]);
+
   const clearAllData = useCallback(() => {
     clearState();
     setState(emptyState());
@@ -1165,6 +1328,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearAllData,
       exportData,
       storageFailed,
+      cloud,
+      cloudError,
+      cloudBusy,
+      startCloud,
+      signInToCloud,
+      recoverCloud,
+      syncCloud,
+      stopCloud,
       importData,
       restoreEntry,
       addSubject,
@@ -1200,6 +1371,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearAllData,
       exportData,
       storageFailed,
+      cloud,
+      cloudError,
+      cloudBusy,
+      startCloud,
+      signInToCloud,
+      recoverCloud,
+      syncCloud,
+      stopCloud,
       importData,
       restoreEntry,
       addSubject,

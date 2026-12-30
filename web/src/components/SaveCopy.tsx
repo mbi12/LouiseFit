@@ -5,26 +5,28 @@ import { Icon } from './Icon';
 import { backupIsDue } from '../backup';
 import { useAppReady } from '../ready';
 import { useToast } from './Toast';
+import { CloudSheet } from './CloudSheet';
+import { formatFullDate } from '../date';
 
 /**
  * The one card about losing things, on Home rather than buried in Profile.
  *
- * There is no server. If this phone is lost, wiped, or its website data cleared,
- * the log goes with it — unless a copy exists somewhere else. The share sheet is
- * that somewhere else: on an iPhone it writes to Files or iCloud, or sends the
- * file to a chat, and none of those are touched by clearing Safari.
+ * There is no server behind the everyday app, so this phone holds the only copy
+ * — unless a copy exists somewhere else. Two ways out, both one tap: the cloud
+ * copy (encrypted, with a sign-in she uses once), or a file she can send to
+ * Files, iCloud or a chat.
  *
- * It asks rarely, it does not count up at her, and it goes away the moment a
- * copy has actually left the phone.
+ * Once the cloud copy is on, this card becomes a quiet line of status rather than
+ * an ask.
  */
 export function SaveCopy() {
-  const { entries, settings, exportData } = useStore();
+  const { entries, settings, exportData, cloud, cloudError } = useStore();
   const ready = useAppReady();
   const notify = useToast();
   const [busy, setBusy] = useState(false);
+  const [sheet, setSheet] = useState(false);
 
   if (!ready) return null;
-  if (!backupIsDue(entries.length, settings.lastBackupAt)) return null;
 
   const send = async () => {
     if (busy) return;
@@ -43,27 +45,72 @@ export function SaveCopy() {
     }
   };
 
+  if (cloud) {
+    // On: a status line, no nagging. If it is failing, that is the one thing
+    // worth saying on Home.
+    if (!cloudError) return null;
+    return (
+      <Card>
+        <div className="row-between">
+          <span className="hero__eyebrow">
+            <Icon name="info" size={14} strokeWidth={2} /> Cloud copy needs attention
+          </span>
+        </div>
+        <p className="wellness__line">{cloudError}</p>
+      </Card>
+    );
+  }
+
+  if (!backupIsDue(entries.length, settings.lastBackupAt)) return null;
+
   return (
-    <Card>
-      <div className="row-between">
-        <span className="hero__eyebrow">
-          <Icon name="download" size={14} strokeWidth={2} /> Only on this phone
-        </span>
-        <span className="tiny">{entries.length} entries</span>
-      </div>
-      <p className="wellness__line">
-        There is no server behind this app, so this phone is the only copy. One tap puts a copy
-        somewhere that survives losing it — Files, iCloud, or a message to yourself.
-      </p>
-      <button
-        type="button"
-        className="btn btn--primary btn--sm"
-        onClick={send}
-        disabled={busy}
-        aria-busy={busy}
-      >
-        {busy ? 'Making it…' : 'Save a copy'}
-      </button>
-    </Card>
+    <>
+      <Card>
+        <div className="row-between">
+          <span className="hero__eyebrow">
+            <Icon name="download" size={14} strokeWidth={2} /> Only on this phone
+          </span>
+          <span className="tiny">{entries.length} entries</span>
+        </div>
+        <p className="wellness__line">
+          Turn the cloud copy on and this phone could be lost tomorrow without losing a thing — the
+          entries are encrypted here first, and the sign-in is used once.
+        </p>
+        <div className="row" style={{ gap: 8 }}>
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => setSheet(true)}>
+            Keep it safe
+          </button>
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={() => void send()}
+            disabled={busy}
+            aria-busy={busy}
+          >
+            {busy ? 'Making it…' : 'Save a file instead'}
+          </button>
+        </div>
+      </Card>
+
+      {sheet && (
+        <CloudSheet
+          mode="on"
+          onClose={() => setSheet(false)}
+          onDone={(what) => {
+            if (what === 'on') notify('Cloud copy on — every change goes up from now');
+          }}
+        />
+      )}
+    </>
   );
+}
+
+/** A short, honest line for Profile: when the last copy went up. */
+export function cloudStatusLine(syncedAt: string | null): string {
+  if (!syncedAt) return 'On, but nothing has gone up yet';
+  const at = new Date(syncedAt);
+  const minutes = Math.max(0, Math.round((Date.now() - at.getTime()) / 60_000));
+  if (minutes < 2) return 'Copy in the cloud, just now';
+  if (minutes < 60) return `Copy in the cloud, ${minutes} minutes ago`;
+  return `Copy in the cloud, ${formatFullDate(at)}`;
 }

@@ -8,6 +8,8 @@ import { useToast } from '../components/Toast';
 import { formatFullDate, greeting } from '../date';
 import { backupIsDue } from '../backup';
 import { haptic } from '../haptics';
+import { CloudSheet, type CloudMode } from '../components/CloudSheet';
+import { cloudStatusLine } from '../components/SaveCopy';
 import { readPhoto } from '../avatar';
 import { clearOnboarded } from '../onboarding';
 import { STORAGE_KEYS, privacyInventory, presentKeys, sensitiveThings } from '../privacy';
@@ -22,8 +24,19 @@ function _settingsLine(avatar: string | undefined, busy: boolean, error: string 
 }
 
 export function ProfileScreen() {
-  const { settings, updateSettings, entries, clearAllData, exportData, importData, setCycle } =
-    useStore();
+  const {
+    settings,
+    updateSettings,
+    entries,
+    clearAllData,
+    exportData,
+    importData,
+    setCycle,
+    cloud,
+    cloudBusy,
+    syncCloud,
+    stopCloud,
+  } = useStore();
   const { checkins, habits, assignments, exams, notes, slots, reminders } = useStore();
   const notify = useToast();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -71,6 +84,7 @@ export function ProfileScreen() {
     notify(parts.join(' · '));
   }
   const [remindersOpen, setRemindersOpen] = useState(false);
+  const [cloudSheet, setCloudSheet] = useState<CloudMode | null>(null);
   const upcoming = nextUp(reminders, new Date());
   const remindersOn = reminders.filter((r) => r.enabled).length + (settings.remindersEnabled ? 1 : 0);
 
@@ -150,8 +164,8 @@ export function ProfileScreen() {
             />
           </div>
           <p className="tiny">
-            Asked once on the welcome screen. It is not used to score anything and never leaves this
-            phone.
+            Asked once on the welcome screen. It is not used to score anything, and nobody but you
+            can read it — not the app, not the database.
           </p>
 
           <div className="row-between" style={{ marginTop: 14 }}>
@@ -287,8 +301,8 @@ export function ProfileScreen() {
                 format={(v) => `${v} days`}
               />
               <p className="tiny">
-                Only day counting: no predictions about how you will feel, and nothing leaves this
-                phone. Turn it off and what you entered is kept, but nothing is shown.
+                Only day counting: no predictions about how you will feel, and nobody but you can
+                read it. Turn it off and what you entered is kept, but nothing is shown.
               </p>
             </>
           ) : (
@@ -384,7 +398,7 @@ export function ProfileScreen() {
           </div>
           <p className="tiny">
             Used for one thing only: estimating the calories in a cardio session. It is never shown
-            anywhere else, and it never leaves this device. Leave it blank and no estimate appears.
+            anywhere else, and nobody but you can read it. Leave it blank and no estimate appears.
           </p>
         </Card>
       </Section>
@@ -470,18 +484,20 @@ export function ProfileScreen() {
       <Section title="Privacy">
         <Card>
           <div className="row-between">
-            <span className="hero__eyebrow">Nothing leaves this phone</span>
+            <span className="hero__eyebrow">
+              {cloud ? 'Scrambled before it leaves' : 'Nothing leaves this phone'}
+            </span>
             <Icon name="lock" size={18} />
           </div>
           <p className="wellness__line">
-            LouiseFit has no account, no server and no analytics. There is no sign-in, no tracking
-            script, no crash reporting and no advertising — and the app makes no network requests
-            once it has loaded, which is why it works with the phone in flight mode.
+            {cloud
+              ? 'The cloud copy is on. Every entry is encrypted on this phone first, and the database holds only that scrambled text — no names, no dates, no sentences. Nobody can read it without your password or your recovery code, including whoever runs the database.'
+              : 'The cloud copy is off, so there is nothing to send and nothing is sent. No analytics, no tracking script, no crash reporting and no advertising — and with the copy off the app makes no network requests at all, which is why it works in flight mode.'}
           </p>
           <p className="tiny">
-            Your entries, your name, your photo, your check-ins and anything you wrote are kept in
-            this browser's storage on this device only. Nothing is copied anywhere for a backup
-            unless you choose to save a file yourself.
+            {cloud
+              ? 'Nothing is ever stored in a readable form in the cloud. Your password is not stored anywhere either — only a one-way token made from it, which the database uses to check that a write really came from you.'
+              : 'Your entries, your name, your photo, your check-ins and anything you wrote are kept in this browser on this device only. Turn the cloud copy on above and an encrypted copy goes up too; that is the only thing that ever leaves.'}
           </p>
         </Card>
 
@@ -565,6 +581,70 @@ export function ProfileScreen() {
             install it.
           </p>
         </Card>
+      </Section>
+
+      <Section title="Cloud copy">
+        {cloud ? (
+          <Group>
+            <Row
+              icon="lock"
+              tone="lavender"
+              title={cloud.username}
+              sub={cloudStatusLine(cloud.syncedAt)}
+              value={cloudBusy ? 'Working…' : undefined}
+            />
+            <Row
+              icon="download"
+              title="Copy now"
+              sub="A few seconds after every change it goes up on its own"
+              chevron
+              onClick={() => {
+                void syncCloud().then(() => notify('Copy in the cloud, just now'));
+              }}
+            />
+            <Row
+              icon="close"
+              tone="peach"
+              title="Turn the cloud copy off"
+              sub="Deletes the copy in the cloud — this phone keeps everything"
+              chevron
+              onClick={() => {
+                void stopCloud().then(() => notify('Cloud copy deleted'));
+              }}
+            />
+          </Group>
+        ) : (
+          <Group>
+            <Row
+              icon="lock"
+              tone="lavender"
+              title="Turn the cloud copy on"
+              sub="A username and a password you use once — then it copies itself"
+              chevron
+              onClick={() => setCloudSheet('on')}
+            />
+            <Row
+              icon="upload"
+              title="Sign in and get my log back"
+              sub="On this phone or a new one — what comes back is added, never replaces"
+              chevron
+              onClick={() => setCloudSheet('restore')}
+            />
+            <Row
+              icon="info"
+              tone="muted"
+              title="Forgot your password?"
+              sub="Your recovery code sets a new one and brings the log back"
+              chevron
+              onClick={() => setCloudSheet('recover')}
+            />
+          </Group>
+        )}
+        <p className="tiny">
+          {cloud
+            ? 'The cloud holds ciphertext only. Nobody — not the database, not me — can read an entry without your password or your recovery code.'
+            : 'Encrypted on this phone before it leaves. Your password opens it; your recovery code is the way back if you forget it.'}
+        </p>
       </Section>
 
       <Section title="Your data">
@@ -687,6 +767,17 @@ export function ProfileScreen() {
         </Card>
       </Section>
       {remindersOpen && <RemindersSheet onClose={() => setRemindersOpen(false)} />}
+      {cloudSheet && (
+        <CloudSheet
+          mode={cloudSheet}
+          onClose={() => setCloudSheet(null)}
+          onDone={(what) => {
+            if (what === 'on') notify('Cloud copy on — every change goes up from now');
+            if (what === 'restored') notify('Your log is back');
+            if (what === 'recovered') notify('New password set — your log is back');
+          }}
+        />
+      )}
     </>
   );
 }
