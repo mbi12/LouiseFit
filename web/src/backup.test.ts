@@ -15,9 +15,10 @@ describe('backup nudge', () => {
     expect(backupIsDue(3, undefined, now)).toBe(true);
   });
 
-  it('goes quiet for a month after an export', () => {
+  it('goes quiet for a fortnight after a copy leaves the phone', () => {
     expect(backupIsDue(20, '2026-12-20T10:00:00Z', now)).toBe(false);
-    expect(backupIsDue(20, '2026-10-01T10:00:00Z', now)).toBe(true);
+    expect(backupIsDue(20, '2026-12-16T10:00:00Z', now)).toBe(false);
+    expect(backupIsDue(20, '2026-12-01T10:00:00Z', now)).toBe(true);
   });
 
   it('treats an unreadable date as never having backed up', () => {

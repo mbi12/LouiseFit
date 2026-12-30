@@ -39,6 +39,8 @@ import type {
   WorkoutSession,
 } from './types';
 
+import { keepCopy, keepPreMigration, recoverCopy } from './safety';
+
 const STORAGE_KEY = 'louisefit:state';
 export const SCHEMA_VERSION = 12;
 
@@ -774,14 +776,40 @@ export function loadState(): PersistedState {
   } catch {
     return base; // private mode / storage disabled
   }
-  if (!rawText) return base;
+  // The live key has gone: this is exactly what the copies are for. Anything she
+  // deleted on purpose took the copies with it (clearState removes every
+  // `louisefit:` key), so nothing comes back uninvited.
+  if (!rawText) {
+    const rescued = recoverCopy();
+    const restored = rescued ? sanitizeState(rescued.state) : null;
+    if (restored) {
+      recovered = rescued!.at;
+      return restored;
+    }
+    return base;
+  }
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
   } catch {
+    const copy = recoverCopy();
+    const restored = copy ? sanitizeState(copy.state) : null;
+    if (restored) {
+      recovered = copy!.at;
+      return restored;
+    }
     return base;
   }
   if (!isRecord(parsed)) return base;
+
+  // An older schema is about to be rewritten by this version: keep the exact
+  // bytes first, so a bad upgrade is undoable.
+  const fromVersion = (parsed as { version?: unknown }).version;
+  if (typeof fromVersion === 'number' && fromVersion !== SCHEMA_VERSION) {
+    keepPreMigration(rawText, fromVersion);
+  }
+
   const entries = Array.isArray(parsed.entries)
     ? parsed.entries.map(sanitizeEntry).filter((e): e is Entry => e !== null)
     : [];
@@ -923,12 +951,34 @@ export function mergeImport(current: PersistedState, raw: unknown): ImportResult
   };
 }
 
-export function saveState(state: PersistedState): void {
+/**
+ * Writes the log. Returns false when the write did not happen — a full phone, or
+ * storage switched off — because that is the one failure the app must say out
+ * loud rather than quietly keep showing her entries that will not be there
+ * tomorrow.
+ */
+export function saveState(state: PersistedState): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, version: SCHEMA_VERSION }));
   } catch {
-    // Storage full or unavailable — the UI already shows everything in memory.
+    return false;
   }
+  // A second copy, so one bad write is never the end of her log.
+  keepCopy(state);
+  return true;
+}
+
+/**
+ * The date of the copy the app came back from, when the live key had vanished
+ * and an automatic copy was used instead. Read once, then cleared, so the app
+ * can say what happened without repeating it.
+ */
+let recovered: string | null = null;
+
+export function takeRecovery(): string | null {
+  const at = recovered;
+  recovered = null;
+  return at;
 }
 
 /**

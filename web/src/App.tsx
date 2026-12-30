@@ -19,6 +19,11 @@ import { greeting } from './date';
 import { useKeyboardInset } from './viewport';
 import { ReadyContext } from './ready';
 import { applyTheme } from './theme';
+import { requestPersistence } from './safety';
+import { takeRecovery } from './storage';
+import { formatFullDate } from './date';
+import { useToast } from './components/Toast';
+import { useAppReady } from './ready';
 import type { Entry } from './types';
 
 /** The app's mark: the emblem in miniature plus the name, set once. */
@@ -99,7 +104,22 @@ function Header({
 
 function Shell() {
   useKeyboardInset();
-  const { settings } = useStore();
+  const { settings, storageFailed } = useStore();
+  const ready = useAppReady();
+  const notify = useToast();
+
+  // Ask the browser to stop treating her log as disposable.
+  useEffect(() => {
+    void requestPersistence();
+  }, []);
+
+  // If the live key had gone and an automatic copy brought it back, say so —
+  // once, and only once the splash is out of the way of the message.
+  useEffect(() => {
+    if (!ready) return;
+    const at = takeRecovery();
+    if (at) notify(`Your entries came back from an automatic copy, ${formatFullDate(new Date(at))}`);
+  }, [ready, notify]);
 
   // One place decides the palette. The boot script in index.html has already
   // set it from the saved choice before the first paint; this keeps it true
@@ -125,6 +145,15 @@ function Shell() {
   return (
     <div className="app">
       <Header tab={tab} onNavigate={navigate} onBack={() => setTab(returnTo)} />
+
+      {/* The one thing the app must never do quietly: show her entries that the
+          phone is refusing to keep. */}
+      {storageFailed && (
+        <p className="storage-warning" role="alert">
+          This phone is out of room, so new entries may not be saved. Save a copy from Profile, then
+          free some space — the copy is what keeps them.
+        </p>
+      )}
 
       <main className="main">
         {tab === 'home' && <HomeScreen onNavigate={navigate} onEditEntry={setEditing} />}
