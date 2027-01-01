@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>SCANIA S730 — Highway Legends · 3D</title>
+    <meta name="description" content="A real 3D Scania S730 Highline built from code. Highway Legends skin, full 3D interior with wood & purple trim." />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene"></canvas>
+
+      <!-- Loading screen -->
+      <div id="loader">
+        <div class="loader-inner">
+          <div class="loader-badge">S</div>
+          <h1>SCANIA <span>S730</span></h1>
+          <p>HIGHWAY LEGENDS</p>
+          <div class="loader-bar"><div id="loader-fill"></div></div>
+          <p id="loader-text">Loading skin artwork…</p>
+        </div>
+      </div>
+
+      <!-- Title card -->
+      <header id="title-card">
+        <div class="title-row">
+          <div class="title-badge">S</div>
+          <div>
+            <h1>SCANIA <em>S730</em></h1>
+            <p>Highline · Highway Legends · Power | Pride | Legacy</p>
+          </div>
+        </div>
+        <div id="skin-note">Skin: your uploaded artwork · Interior: wood + purple, matched to your photo</div>
+      </header>
+
+      <!-- Camera presets -->
+      <nav id="cameras" aria-label="Camera views">
+        <button data-cam="orbit" class="active">🚛 Exterior</button>
+        <button data-cam="front">Front</button>
+        <button data-cam="side">Side</button>
+        <button data-cam="rear">Rear</button>
+        <button data-cam="driver">🪑 Driver seat</button>
+        <button data-cam="passenger">Passenger</button>
+        <button data-cam="dash">Dashboard</button>
+        <button data-cam="top">Top</button>
+      </nav>
+
+      <!-- Actions -->
+      <div id="actions">
+        <button id="btn-doors" title="Open / close both doors">🚪 Doors</button>
+        <button id="btn-lights" title="Toggle headlights">💡 Lights</button>
+        <button id="btn-ignition" title="Ignition — dash lights & screen">🔑 Ignition</button>
+        <button id="btn-night" title="Day / night">🌙 Night</button>
+        <button id="btn-rotate" title="Auto rotate">🔄 Rotate</button>
+        <button id="btn-help" title="Help">❓ Help</button>
+      </div>
+
+      <!-- Hint -->
+      <div id="hint">Drag to orbit · Scroll to zoom · Right-drag to pan · Click a door to open it</div>
+
+      <!-- Part label -->
+      <div id="part-label"></div>
+
+      <!-- Help overlay -->
+      <div id="help" hidden>
+        <div class="help-card">
+          <button id="help-close" aria-label="Close help">✕</button>
+          <h2>How to explore</h2>
+          <ul>
+            <li><b>Exterior</b> — drag to orbit around the truck, scroll to zoom.</li>
+            <li><b>Interior</b> — tap <b>Driver seat</b> or <b>Dashboard</b> to sit inside. Drag to look around, scroll to lean closer.</li>
+            <li><b>Doors</b> — tap <b>Doors</b> (or click a door) to open both doors and step inside.</li>
+            <li><b>Ignition</b> — wakes the instrument cluster and centre screen.</li>
+            <li><b>Lights</b> — real headlight beams at night.</li>
+            <li><b>Night</b> — dark showroom with the truck lit up.</li>
+          </ul>
+          <p class="help-note">Built from code with Three.js. The blue/white Highway Legends artwork is your uploaded skin, cropped per panel. The cabin is modelled to match your interior photo: light wood dash, purple metallic trim, wood-rim steering wheel.</p>
+        </div>
+      </div>
+
+      <!-- Interior reference thumbnail -->
+      <figure id="ref-card">
+        <img src="/textures/interior-ref.jpg" alt="Your interior reference photo" />
+        <figcaption>Your interior reference</figcaption>
+      </figure>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
