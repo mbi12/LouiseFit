@@ -25,6 +25,7 @@ scene.fog = new THREE.Fog('#9fb4d8', 30, 90);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 1.0;
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 300);
 camera.position.set(8, 3.6, -8);
