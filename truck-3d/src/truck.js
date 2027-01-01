@@ -37,8 +37,8 @@ function darkPlasticMat() {
 }
 function glassMat() {
   return new THREE.MeshPhysicalMaterial({
-    color: '#101826', metalness: 0.9, roughness: 0.06,
-    transparent: true, opacity: 0.85, envMapIntensity: 1.6, side: THREE.DoubleSide,
+    color: '#1a2836', metalness: 0.6, roughness: 0.08,
+    transparent: true, opacity: 0.42, envMapIntensity: 1.6, side: THREE.DoubleSide,
   });
 }
 function skinMat(tex) {
@@ -175,24 +175,23 @@ function makeDoor(skin, side) {
   body.position.set(0, 0, DOOR_W / 2);
   pivot.add(body);
 
-  // Skin panel (your artwork)
-  const tex = side < 0 ? skin.doorLeft : skin.doorRight;
-  const outer = plane(DOOR_W, DOOR_H, skinMat(tex), side * 0.014, DOOR_Y, 0, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0);
-  body.add(outer);
-
-  // Structure
-  body.add(box(0.06, DOOR_H, DOOR_W, paintMat(), 0, DOOR_Y, 0, 0.02));
-
-  // Window glass over the black area of the artwork + chrome trim
-  const glass = plane(1.42, 0.66, glassMat(), side * 0.02, 3.02, 0, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0);
-  body.add(glass);
   const trimMat = chromeMat();
-  body.add(box(0.015, 0.03, 1.46, trimMat, side * 0.024, 3.33, 0));
-  body.add(box(0.015, 0.03, 1.46, trimMat, side * 0.024, 2.71, 0));
-  body.add(box(0.015, 0.64, 0.03, trimMat, side * 0.024, 3.02, -0.72));
-  body.add(box(0.015, 0.64, 0.03, trimMat, side * 0.024, 3.02, 0.72));
 
-  // Handle + key
+  // Outer skin (your artwork)
+  const tex = side < 0 ? skin.doorLeft : skin.doorRight;
+  body.add(plane(DOOR_W, DOOR_H, skinMat(tex), side * 0.04, DOOR_Y, 0, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
+
+  // Thin structure
+  body.add(box(0.05, DOOR_H, DOOR_W, paintMat(), 0, DOOR_Y, 0, 0.015));
+
+  // Window glass + chrome outline strips
+  body.add(plane(1.42, 0.66, glassMat(), side * 0.02, 3.02, 0, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
+  body.add(box(0.012, 0.025, 1.46, trimMat, side * 0.018, 3.33, 0));
+  body.add(box(0.012, 0.025, 1.46, trimMat, side * 0.018, 2.71, 0));
+  body.add(box(0.012, 0.64, 0.025, trimMat, side * 0.018, 3.02, -0.72));
+  body.add(box(0.012, 0.64, 0.025, trimMat, side * 0.018, 3.02, 0.72));
+
+  // Handle + key barrel
   body.add(box(0.03, 0.05, 0.34, trimMat, side * 0.05, 2.18, 0.62));
   const key = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 12), trimMat);
   key.rotation.x = Math.PI / 2;
@@ -201,6 +200,39 @@ function makeDoor(skin, side) {
 
   // Lower blue trim
   body.add(box(0.02, 0.16, DOOR_W - 0.1, bluePaintMat(), side * 0.045, 1.32, 0));
+
+  /* ---- Inner door card: one contoured panel (wood insert + black card) ---- */
+  const cardMat = new THREE.MeshStandardMaterial({ color: '#1a1b20', roughness: 0.85 });
+  const purpleTrim = new THREE.MeshStandardMaterial({ color: '#6d28d9', metalness: 0.7, roughness: 0.35 });
+  const wood = new THREE.MeshPhysicalMaterial({ map: woodTexture(), roughness: 0.4, metalness: 0.05, clearcoat: 0.5 });
+  const cx = -side * 0.045; // card face (inward of the door)
+
+  const card = new THREE.Group();
+  body.add(card);
+
+  card.add(box(0.05, 2.2, 1.76, cardMat, cx, 2.235, 0, 0.02));
+  // Wood insert with purple surround
+  card.add(box(0.03, 0.85, 1.5, wood, cx + -side * 0.028, 2.88, 0, 0.01));
+  card.add(box(0.012, 0.035, 1.56, purpleTrim, cx + -side * 0.045, 3.325, 0));
+  card.add(box(0.012, 0.035, 1.56, purpleTrim, cx + -side * 0.045, 2.435, 0));
+  card.add(box(0.012, 0.93, 0.035, purpleTrim, cx + -side * 0.045, 2.88, -0.765));
+  card.add(box(0.012, 0.93, 0.035, purpleTrim, cx + -side * 0.045, 2.88, 0.765));
+  // Armrest + window switches
+  card.add(box(0.16, 0.08, 0.8, cardMat, cx + -side * 0.035, 2.16, 0.1, 0.03));
+  card.add(box(0.02, 0.05, 0.34, purpleTrim, cx + -side * 0.06, 2.24, -0.2));
+  // Door pull
+  card.add(box(0.04, 0.045, 0.26, trimMat, cx + -side * 0.045, 2.5, 0.35, 0.015));
+  // Speaker with purple ring
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.02, 10, 28), purpleTrim);
+  ring.rotation.y = Math.PI / 2;
+  ring.position.set(cx + -side * 0.03, 1.66, 0.42);
+  card.add(ring);
+  const cone = new THREE.Mesh(new THREE.CircleGeometry(0.155, 24), cardMat);
+  cone.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+  cone.position.set(cx + -side * 0.032, 1.66, 0.42);
+  card.add(cone);
+  // Lower pocket
+  card.add(box(0.04, 0.32, 0.75, cardMat, cx + -side * 0.02, 1.42, 0.35, 0.01));
 
   pivot.userData = { side, open: false, target: 0, angle: 0 };
   return pivot;
@@ -286,8 +318,6 @@ export function buildTruck(skin) {
 
   // Rear roof cap (thickness at the back)
   cab.add(box(CAB_W - 0.06, 0.26, 0.5, paint, 0, ROOF - 0.14, 0.32, 0.05));
-  // Sunroof
-  cab.add(box(0.7, 0.03, 0.7, dark, 0, ROOF + 0.045, -1.1));
 
   /* ---- Windshield: curved glass, rubber frame, chrome base ---- */
   const rake = 0.2556; // top leans back
@@ -325,18 +355,24 @@ export function buildTruck(skin) {
 
     // Front side block z -3.0..-2.35
     cab.add(box(0.12, ROOF - FLOOR, 0.65, paint, sx, (ROOF + FLOOR) / 2, -2.675, 0.03));
-    // Quarter window on its outer face
+    // Quarter window + chrome outline (not a solid slab)
     cab.add(plane(0.5, 0.62, glassMat(), side * (CAB_X + 0.062), 3.14, -2.68, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
-    cab.add(box(0.02, 0.66, 0.54, rubber, side * (CAB_X + 0.055), 3.14, -2.68));
+    cab.add(box(0.012, 0.03, 0.54, chrome, side * (CAB_X + 0.06), 3.46, -2.68));
+    cab.add(box(0.012, 0.03, 0.54, chrome, side * (CAB_X + 0.06), 2.82, -2.68));
+    cab.add(box(0.012, 0.66, 0.03, chrome, side * (CAB_X + 0.06), 3.14, -2.94));
+    cab.add(box(0.012, 0.66, 0.03, chrome, side * (CAB_X + 0.06), 3.14, -2.42));
   }
 
   /* ---- Rear side panels + windows + skin strips ---- */
   for (const side of [-1, 1]) {
     const sx = side * CAB_X;
     cab.add(box(0.12, ROOF - FLOOR, 1.15, paint, sx, (ROOF + FLOOR) / 2, 0.025, 0.03));
-    // Rear side window
+    // Rear side window + chrome outline
     cab.add(plane(0.7, 0.58, glassMat(), side * (CAB_X + 0.062), 3.14, -0.15, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
-    cab.add(box(0.02, 0.62, 0.74, rubber, side * (CAB_X + 0.055), 3.14, -0.15));
+    cab.add(box(0.012, 0.03, 0.74, chrome, side * (CAB_X + 0.06), 3.44, -0.15));
+    cab.add(box(0.012, 0.03, 0.74, chrome, side * (CAB_X + 0.06), 2.84, -0.15));
+    cab.add(box(0.012, 0.62, 0.03, chrome, side * (CAB_X + 0.06), 3.14, -0.53));
+    cab.add(box(0.012, 0.62, 0.03, chrome, side * (CAB_X + 0.06), 3.14, 0.23));
     // Side skin artwork (lower)
     const stripTex = side < 0 ? skin.stripLeft : skin.stripRight;
     cab.add(plane(1.05, 1.7, skinMat(stripTex), side * (CAB_X + 0.065), 1.95, 0.025, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
@@ -349,12 +385,14 @@ export function buildTruck(skin) {
     // Lower skirt + artwork + steps
     cab.add(box(0.08, 0.34, 1.8, blue, side * (CAB_X - 0.02), 0.95, -1.45, 0.03));
     cab.add(plane(1.7, 0.34, skinMat(skin.stripHighway), side * (CAB_X + 0.03), 0.95, -1.45, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
-    for (let i = 0; i < 3; i++) {
-      cab.add(box(0.36, 0.05, 0.9, dark, side * (CAB_X + 0.12), 0.98 - i * 0.22, -1.45, 0.015));
+    // Steps: attached to the skirt with riser plates
+    for (let i = 0; i < 2; i++) {
+      cab.add(box(0.26, 0.045, 0.95, dark, side * (CAB_X + 0.06), 0.86 - i * 0.2, -1.45, 0.01));
+      cab.add(box(0.02, 0.2, 0.95, dark, side * (CAB_X + 0.17), 0.96 - i * 0.2, -1.45));
     }
-    // Front wheel-arch fender
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.08, 12, 26, Math.PI), blue);
-    arch.position.set(side * (CAB_X + 0.01), 0.52, -2.2);
+    // Front wheel-arch trim hugging the body
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.045, 10, 26, Math.PI), blue);
+    arch.position.set(side * (CAB_X - 0.03), 0.52, -2.2);
     arch.rotation.y = Math.PI / 2;
     arch.castShadow = true;
     cab.add(arch);
@@ -425,43 +463,45 @@ export function buildTruck(skin) {
   front.add(box(0.08, 0.06, 0.1, chrome, -0.6, 1.0, -3.14));
 
   /* ---- Sun visor with roof-front artwork (bent) ---- */
+  /* ---- Sun visor with roof-front artwork (faces out, tucks toward the cab) ---- */
   const visorGeo = new THREE.PlaneGeometry(2.4, 0.5, 14, 4);
-  bendGeometry(visorGeo, (x, y) => -0.10 * ((y + 0.25) / 0.5) ** 2 - 0.02 * (x / 1.2) ** 2);
-  const visor = new THREE.Mesh(visorGeo, paint.clone());
-  visor.material.side = THREE.DoubleSide;
-  visor.rotation.x = 0.5;
-  visor.position.set(0, 3.62, -2.95);
+  bendGeometry(visorGeo, (x, y) => 0.10 * ((y + 0.25) / 0.5) ** 2 + 0.02 * (x / 1.2) ** 2);
+  const visorMat = paint.clone();
+  visorMat.side = THREE.DoubleSide;
+  const visor = new THREE.Mesh(visorGeo, visorMat);
+  visor.rotation.set(0.5, Math.PI, 0);
+  visor.position.set(0, 3.64, -2.98);
   visor.castShadow = true;
   front.add(visor);
 
   const visorArtGeo = new THREE.PlaneGeometry(2.3, 0.46, 14, 4);
-  bendGeometry(visorArtGeo, (x, y) => -0.10 * ((y + 0.23) / 0.46) ** 2 - 0.02 * (x / 1.15) ** 2);
+  bendGeometry(visorArtGeo, (x, y) => 0.10 * ((y + 0.23) / 0.46) ** 2 + 0.02 * (x / 1.15) ** 2);
   const visorArtMat = skinMat(skin.roofFront);
   visorArtMat.side = THREE.DoubleSide;
   const visorArt = new THREE.Mesh(visorArtGeo, visorArtMat);
-  visorArt.rotation.x = 0.5;
-  visorArt.position.set(0, 3.615, -2.98);
+  visorArt.rotation.set(0.5, Math.PI, 0);
+  visorArt.position.set(0, 3.63, -3.0);
   front.add(visorArt);
 
-  /* ---- Mirrors (dual arms + convex) ---- */
+  /* ---- Mirrors (slim dual arms + convex) ---- */
   for (const side of [-1, 1]) {
-    truck.add(box(0.035, 0.035, 0.5, dark, side * 1.3, 3.18, -2.6));
-    truck.add(box(0.035, 0.35, 0.035, dark, side * 1.36, 3.05, -2.83));
-    truck.add(box(0.09, 0.66, 0.32, dark, side * 1.38, 2.9, -2.85, 0.03));
-    truck.add(plane(0.27, 0.6, new THREE.MeshStandardMaterial({ color: '#cfd8e6', metalness: 1, roughness: 0.05 }), side * 1.428, 2.9, -2.85, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
+    truck.add(box(0.03, 0.03, 0.45, dark, side * 1.28, 3.18, -2.62));
+    truck.add(box(0.03, 0.32, 0.03, dark, side * 1.34, 3.04, -2.84));
+    truck.add(box(0.07, 0.6, 0.28, dark, side * 1.37, 2.9, -2.85, 0.02));
+    truck.add(plane(0.25, 0.55, new THREE.MeshStandardMaterial({ color: '#cfd8e6', metalness: 1, roughness: 0.05 }), side * 1.408, 2.9, -2.85, 0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0));
     // Small convex mirror below
-    const convex = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), chromeMat());
+    const convex = new THREE.Mesh(new THREE.SphereGeometry(0.07, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), chromeMat());
     convex.rotation.x = Math.PI / 2;
-    convex.position.set(side * 1.36, 2.52, -2.78);
+    convex.position.set(side * 1.35, 2.54, -2.78);
     truck.add(convex);
-    truck.add(plane(0.2, 0.2, skinMat(skin.badgeSmall), side * 1.336, 2.9, -2.85, 0, side < 0 ? Math.PI / 2 : -Math.PI / 2, 0));
+    truck.add(plane(0.2, 0.2, skinMat(skin.badgeSmall), side * 1.332, 2.9, -2.85, 0, side < 0 ? Math.PI / 2 : -Math.PI / 2, 0));
   }
 
   /* ---- Roof details ---- */
   const markerMat = new THREE.MeshStandardMaterial({ color: '#ffb020', emissive: '#ffb020', emissiveIntensity: 0.4 });
   emissives.push(markerMat);
   for (let i = -2; i <= 2; i++) {
-    truck.add(box(0.09, 0.05, 0.03, markerMat, i * 0.32, 3.8, -2.76));
+    truck.add(box(0.09, 0.05, 0.03, markerMat, i * 0.32, 3.83, -2.7));
   }
   for (const side of [-1, 1]) {
     const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.09, 0.55, 16), chromeMat());
@@ -544,17 +584,6 @@ export function buildTruck(skin) {
       wheels.push(w);
     }
   }
-  // Rear wheel-arch trim over outer duals
-  for (const side of [-1, 1]) {
-    for (const rz of [1.6, 2.8]) {
-      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.06, 10, 26, Math.PI), blue);
-      arch.position.set(side * 1.09, 0.52, rz);
-      arch.rotation.y = Math.PI / 2;
-      arch.castShadow = true;
-      truck.add(arch);
-    }
-  }
-
   /* ================= DOORS ================= */
   const doorL = makeDoor(skin, -1);
   const doorR = makeDoor(skin, 1);

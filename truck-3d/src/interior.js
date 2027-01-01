@@ -256,36 +256,6 @@ export function buildInterior(skin) {
   // Curtain
   cabin.add(plane(2.0, 1.1, new THREE.MeshStandardMaterial({ color: '#1b1e28', roughness: 1, side: THREE.DoubleSide }), 0, 2.7, -0.42));
 
-  /* ---------------- Door inner panels (move with the doors) ---------------- */
-  function doorPanel(side) {
-    const g = new THREE.Group();
-    // g sits in door-pivot space: pivot at (side*1.25, 0, -2.35), door centre z=+0.9
-    const innerX = side * 0.045;
-    // Wood upper panel
-    g.add(rbox(0.04, 0.7, 1.6, wood, innerX, 2.75, 0.9, 0.02));
-    // Dark lower panel
-    g.add(rbox(0.04, 0.9, 1.6, darkTrim, innerX, 1.75, 0.9, 0.02));
-    // Purple speaker ring (like the photo)
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 12, 32), purplePlain);
-    ring.position.set(side * 0.07, 1.55, 0.55);
-    ring.rotation.y = Math.PI / 2;
-    ring.castShadow = true;
-    g.add(ring);
-    const cone = new THREE.Mesh(new THREE.CircleGeometry(0.16, 24), darkTrim);
-    cone.position.set(side * 0.065, 1.55, 0.55);
-    cone.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-    g.add(cone);
-    // Window switches (purple)
-    g.add(box(0.03, 0.05, 0.22, purplePlain, side * 0.07, 2.15, 0.45));
-    // Armrest
-    g.add(rbox(0.1, 0.08, 0.7, darkTrim, side * 0.08, 2.05, 0.9, 0.03));
-    // Grab handle
-    g.add(rbox(0.04, 0.05, 0.3, greyPad, side * 0.07, 2.3, 1.35, 0.01));
-    // Pocket
-    g.add(box(0.03, 0.25, 0.6, darkTrim, side * 0.06, 1.35, 1.2));
-    return g;
-  }
-
   /* ---------------- Interior light ---------------- */
   const cabinLight = new THREE.PointLight('#ffe9c4', 0, 6, 1.6);
   cabinLight.position.set(0, 3.2, -1.4);
@@ -293,7 +263,6 @@ export function buildInterior(skin) {
 
   return {
     group: cabin,
-    doorPanels: { left: doorPanel(-1), right: doorPanel(1) },
     setIgnition(on) {
       clusterMat.emissiveIntensity = on ? 1.1 : 0;
       screenMat.emissiveIntensity = on ? 0.9 : 0;

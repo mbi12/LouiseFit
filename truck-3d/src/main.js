@@ -118,9 +118,6 @@ async function boot() {
 
   interior = buildInterior(skin);
   scene.add(interior.group);
-  // Door inner panels ride with the doors
-  truck.doors.left.add(interior.doorPanels.left);
-  truck.doors.right.add(interior.doorPanels.right);
 
   // Headlight beams
   for (const side of [-1, 1]) {
